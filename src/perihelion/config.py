@@ -1,0 +1,44 @@
+"""Runtime configuration for Perihelion powered by Pydantic Settings."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    """Typed, validated configuration loaded from env vars and optional .env file."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="PERIHELION_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    db_path: Path = Field(default=PROJECT_ROOT / "data" / "perihelion.db")
+    samples_dir: Path = Field(default=PROJECT_ROOT / "data" / "samples")
+    studio_media_root: Path = Field(default=PROJECT_ROOT / "自媒体动效库")
+    api_token: str = Field(default="dev-token", min_length=1)
+    embed_dim: int = Field(default=64, ge=8, le=4096)
+    embed_api_key: str = Field(default="")
+    embed_base_url: str = Field(
+        default="https://dashscope.aliyuncs.com/compatible-mode/v1",
+    )
+    embed_model: str = Field(default="text-embedding-v4")
+    embed_batch_size: int = Field(default=10, ge=1, le=64)
+    intent_weight: float = Field(default=0.88, ge=0.0, le=1.0)
+    utterance_weight: float = Field(default=0.12, ge=0.0, le=1.0)
+    structural_weight: float = Field(default=0.12, ge=0.0, le=0.5)
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached singleton Settings (clear cache in tests when overriding env)."""
+    return Settings()

@@ -1,0 +1,173 @@
+{
+  "draft_cards": [
+    {
+      "card_uid": "FredTalk:a342b855:talk-01",
+      "discourse_tag": "hook",
+      "start": 0.0,
+      "end": 6.2,
+      "materials": [
+        "知识库搭建相关界面：第三周进度、隐形墙示意、本地混合资料缩略图",
+        "两类象征图标：隐形墙 / 让 AI 读懂本地资料"
+      ],
+      "beats": [
+        {
+          "cue": "别再跟 AI 说",
+          "trigger_sec": 0.0
+        },
+        {
+          "cue": "让它扮演角色",
+          "trigger_sec": 0.5
+        },
+        {
+          "cue": "扮演某个角色",
+          "trigger_sec": 2.1
+        },
+        {
+          "cue": "分享两个方法",
+          "trigger_sec": 4.0
+        },
+        {
+          "cue": "提高沟通效率",
+          "trigger_sec": 5.5
+        }
+      ]
+    },
+    {
+      "card_uid": "FredTalk:9bbe237e:request-to-checklist",
+      "discourse_tag": "pain",
+      "start": 6.2,
+      "end": 15.0,
+      "materials": [
+        "单篇 PDF 总结能力示意 + 跨表格对口径、翻聊天记录、找旧截图三项任务工作台状态"
+      ],
+      "beats": [
+        {
+          "cue": "以往要在多个文件寻找",
+          "trigger_sec": 6.2
+        },
+        {
+          "cue": "现在点开就能看",
+          "trigger_sec": 8.9
+        },
+        {
+          "cue": "查看进度",
+          "trigger_sec": 10.2
+        },
+        {
+          "cue": "逐项了解",
+          "trigger_sec": 11.1
+        },
+        {
+          "cue": "比如方案做得好不好",
+          "trigger_sec": 12.2
+        },
+        {
+          "cue": "读完确认",
+          "trigger_sec": 13.4
+        },
+        {
+          "cue": "展示确认结果",
+          "trigger_sec": 14.5
+        }
+      ]
+    },
+    {
+      "card_uid": "FredTalk:01f1ee17:model_alternatives",
+      "discourse_tag": "selection",
+      "start": 15.0,
+      "end": 22.8,
+      "materials": [
+        "四五套知识库工具相关界面示例（测了一圈）",
+        "四个候选标签 Obsidian / Notion / ima / NotebookLM，共同目标为「主力底座」（口播未点名胜出具体品牌）"
+      ],
+      "beats": [
+        {
+          "cue": "举模型产生多样作品",
+          "trigger_sec": 15.0
+        },
+        {
+          "cue": "点明原因",
+          "trigger_sec": 18.2
+        },
+        {
+          "cue": "说明原方案未必可用",
+          "trigger_sec": 19.3
+        },
+        {
+          "cue": "列举其他可用选项",
+          "trigger_sec": 20.5
+        },
+        {
+          "cue": "说明仍然要实现同种成果",
+          "trigger_sec": 21.8
+        }
+      ]
+    },
+    {
+      "card_uid": "柱子哥TzFilm:8bc17010:service_loop",
+      "discourse_tag": "composition",
+      "start": 22.8,
+      "end": 31.8,
+      "materials": [
+        "个人知识库闭环示意：采集入口、双路索引、重排路由、硬校验器、导出反馈五部件"
+      ],
+      "beats": [
+        {
+          "cue": "把两个角色结合",
+          "trigger_sec": 22.8
+        },
+        {
+          "cue": "持续积累资料",
+          "trigger_sec": 24.5
+        },
+        {
+          "cue": "另一位处理客户",
+          "trigger_sec": 26.5
+        },
+        {
+          "cue": "客户提出问题",
+          "trigger_sec": 27.5
+        },
+        {
+          "cue": "给出更深入的了解",
+          "trigger_sec": 28.5
+        },
+        {
+          "cue": "反馈服务结果",
+          "trigger_sec": 29.6
+        },
+        {
+          "cue": "体验持续更新的记忆",
+          "trigger_sec": 30.9
+        }
+      ]
+    },
+    {
+      "card_uid": "FredTalk:9bbe237e:persistent-not-once",
+      "discourse_tag": "summary",
+      "start": 31.8,
+      "end": 36.0,
+      "materials": [
+        "深色结论窗两行对照：「少装任何一块」/「它都只是一个静态文件夹」（无 CTA）"
+      ],
+      "beats": [
+        {
+          "cue": "指出产品特别之处",
+          "trigger_sec": 31.8
+        },
+        {
+          "cue": "持续带教",
+          "trigger_sec": 33.0
+        },
+        {
+          "cue": "不只是一次性的文档整理",
+          "trigger_sec": 34.2
+        }
+      ]
+    }
+  ],
+  "verify": {
+    "passed": true,
+    "violations": []
+  }
+}

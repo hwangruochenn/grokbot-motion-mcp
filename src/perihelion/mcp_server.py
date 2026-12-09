@@ -1,0 +1,472 @@
+"""MCP Server exposing Perihelion routing & verification tools to Grokbot / Claude / Cursor.
+
+Day 7 deliverable:
+- Wraps the exact same `PerihelionStore` + `HybridRouter` + `SubBeatVerifier` kernel
+- Enforces 9-bucket `DiscourseTag` (`Literal[...]`) -> JSON Schema `enum` so LLMs never invent tags
+- Supports local `stdio` subprocess pipe (zero network config) and `streamable-http` / `sse` tunnels
+- Never writes logs to `stdout` so `stdio` JSON-RPC framing stays strictly uncorrupted
+"""
+
+from __future__ import annotations
+
+import argparse
+import secrets
+import sys
+from typing import Annotated, Any, Literal
+from urllib.parse import parse_qs
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import BaseModel, Field
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from perihelion import __version__
+from perihelion.config import Settings, get_settings
+from perihelion.feedback import FeedbackDiffRequest, FeedbackDiffResult, FeedbackLearner
+from perihelion.ingest import create_embedder, ingest_path
+from perihelion.review_sessions import (
+    ReviewCreateRequest,
+    ReviewNotFound,
+    ReviewSegmentInput,
+    ReviewSessionCreated,
+    ReviewSessionResult,
+    ReviewSessionService,
+)
+from perihelion.router import CandidateCard, HybridRouter, RouteQuery
+from perihelion.schemas import (
+    ActionBeat,
+    AsrSegment,
+    ChoreographyCard,
+    DiscourseTag,
+    PlannedCard,
+    VerificationResult,
+)
+from perihelion.store import PerihelionStore
+from perihelion.verifier import SubBeatVerifier
+
+_SERVER_INSTRUCTIONS = (
+    "Perihelion 口播视频组合动效策略与子节拍校验引擎。\n"
+    "标准编排工作流：\n"
+    "1. 按口播修辞段落调用 `search_motion_cards` 检索 Top-3 候选组合动效卡（注意查看 materials 槽位要求、actions 子节拍链与 disambiguation_note 易混辨析提示）；\n"
+    "2. 组装整条时间轴草案后，必须调用 `verify_choreography_plan` 执行零幻觉硬校验；\n"
+    "3. 若返回 `passed=False`，请严格参照每条违规的 `suggested_fix` 局部修正秒数或补齐素材，再次校验直至 `passed=True`。\n"
+    "整期人工选卡时，先将全文按修辞与口播时间切成互不重叠的段落，再调用 "
+    "`create_review_session` 并将 review_url 发给创作者。"
+    "等创作者确认定稿后，调用 `get_review_session`，使用 final_selection 中对应段落的卡片规格编排。"
+)
+
+
+# ======================================================================
+# Agent-Optimized Compact Output Schemas (Token-Efficient Context Supply)
+# ======================================================================
+
+
+class McpCandidateSummary(BaseModel):
+    """Compact candidate card contract tailored for LLM context windows (omits noisy source ASR)."""
+
+    card_uid: str = Field(description="全局唯一卡片 ID，排入时间轴时必须原样引用")
+    id: str = Field(description="短 ID（如 hook / pain / A / parts）")
+    title: str
+    intent: str
+    tags: list[str]
+    duration: float = Field(description="原卡基准时长（秒）")
+    required_material_count: int = Field(description="必须提供的素材槽位最少数量")
+    materials: list[str] = Field(description="各项必需素材槽位说明")
+    cue_chain: str = Field(description="内部子动作口播触发拓扑链")
+    actions: list[ActionBeat] = Field(description="内部子动作列表及相对起始秒数 clip_sec")
+    final_score: float
+    semantic_score: float
+    structural_bonus: float = 0.0
+    bandit_theta: float | None = None
+    recency_penalty: float = 0.0
+    disambiguation_note: str | None = Field(
+        default=None,
+        description="易混卡片对比辨析规则或近期人工换卡纠错提示（若非空请务必遵循）",
+    )
+
+    @classmethod
+    def from_candidate(cls, cand: CandidateCard) -> McpCandidateSummary:
+        c = cand.card
+        return cls(
+            card_uid=c.card_uid,
+            id=c.id,
+            title=c.title,
+            intent=c.intent,
+            tags=c.tags,
+            duration=c.duration,
+            required_material_count=len(c.materials),
+            materials=c.materials,
+            cue_chain=c.cue_chain,
+            actions=c.actions,
+            final_score=round(cand.final_score, 4),
+            semantic_score=round(cand.semantic_score, 4),
+            structural_bonus=round(cand.structural_bonus, 4),
+            bandit_theta=round(cand.bandit_theta, 4) if cand.bandit_theta is not None else None,
+            recency_penalty=round(cand.recency_penalty, 4),
+            disambiguation_note=cand.disambiguation_note,
+        )
+
+
+class McpSearchResult(BaseModel):
+    count: int
+    discourse_tag: DiscourseTag
+    candidates: list[McpCandidateSummary]
+
+
+# ======================================================================
+# MCPServer Factory
+# ======================================================================
+
+
+def create_mcp_server(
+    settings: Settings | None = None,
+    *,
+    auto_seed: bool = False,
+) -> MCPServer:
+    """Create a configured `MCPServer` sharing the Perihelion SQLite WAL kernel."""
+    cfg = settings or get_settings()
+    embedder = create_embedder(cfg)
+    store = PerihelionStore(db_path=cfg.db_path, embed_dim=embedder.dim)
+
+    if auto_seed and store.count_cards() == 0 and cfg.samples_dir.exists():
+        report = ingest_path(cfg.samples_dir, store, embedder=embedder)
+        # IMPORTANT: Always log to stderr, NEVER stdout (stdout carries MCP JSON-RPC frames)
+        print(
+            f"[perihelion-mcp] Auto-seeded {report.inserted} sample cards into {cfg.db_path}",
+            file=sys.stderr,
+        )
+
+    router = HybridRouter(
+        store=store,
+        embedder=embedder,
+        intent_weight=cfg.intent_weight,
+        utterance_weight=cfg.utterance_weight,
+        structural_weight=cfg.structural_weight,
+    )
+    verifier = SubBeatVerifier(store=store)
+    learner = FeedbackLearner(store=store, embedder=embedder)
+    review_sessions = ReviewSessionService(store, router, learner, cfg.studio_media_root)
+
+    server = MCPServer(
+        "perihelion",
+        title="Perihelion Motion Policy & Verifier",
+        description="Hybrid retrieval, Contextual Bandit reranking, and deterministic sub-beat verification for spoken-video motion choreography.",
+        instructions=_SERVER_INSTRUCTIONS,
+        version=__version__,
+    )
+
+    @server.tool(
+        name="search_motion_cards",
+        title="检索口播组合动效候选卡",
+        description=(
+            "根据目标口播段落的台词文本、修辞结构意图、时长与可用素材上限，"
+            "执行双路向量召回 + Contextual Bandit 重排，返回精简 Top-K 组合动效候选卡及易混辨析规则。"
+        ),
+    )
+    def search_motion_cards(
+        asr_text: Annotated[
+            str,
+            Field(description="当前口播段落台词文本；若已传 asr_segments 可留空自动拼接"),
+        ] = "",
+        discourse_hint: Annotated[
+            str,
+            Field(description="修辞结构与叙事转折概括，如'先肯定已有能力，随后话锋转向多个现实痛点'"),
+        ] = "",
+        discourse_tag: Annotated[
+            DiscourseTag,
+            Field(
+                description=(
+                    "修辞场景枚举桶（9选1）：hook(开场悬念) / pain(痛点转折) / contrast(正反对比) / "
+                    "selection(多选一淘汰) / composition(多部件拼装整体) / steps(步骤递进) / "
+                    "demo(实操演示) / summary(金句收束) / general(通用)"
+                )
+            ),
+        ] = "general",
+        asr_segments: Annotated[
+            list[AsrSegment] | None,
+            Field(description="可选逐句 Whisper ASR 时间戳列表；未显式传 duration_sec 时自动推算跨度"),
+        ] = None,
+        duration_sec: Annotated[
+            float | None,
+            Field(gt=0.0, description="目标口播段落时长（秒），触发 [0.5x, 2.0x] 时长容差硬过滤"),
+        ] = None,
+        max_materials: Annotated[
+            int | None,
+            Field(ge=0, description="当前最多可提供的素材槽位数量上限（SQL 预过滤）"),
+        ] = None,
+        used_card_ids: Annotated[
+            list[str] | None,
+            Field(description="同视频前序段落已使用的卡片 ID 列表（按时间顺序传入，用于抑制连撞）"),
+        ] = None,
+        final_top_k: Annotated[
+            int,
+            Field(ge=1, le=10, description="最终返回的候选动效卡数量（默认 3）"),
+        ] = 3,
+        explore: Annotated[
+            bool,
+            Field(
+                description=(
+                    "是否启用 Thompson Sampling 随机探索采样；"
+                    "默认 False 使用后验均值稳定排序（避免千卡冷启动随机抖动）"
+                )
+            ),
+        ] = False,
+    ) -> McpSearchResult:
+        query = RouteQuery(
+            asr_segments=asr_segments or [],
+            asr_text=asr_text,
+            discourse_hint=discourse_hint,
+            discourse_tag=discourse_tag,
+            duration_sec=duration_sec,
+            max_materials=max_materials,
+            used_card_ids=used_card_ids or [],
+            final_top_k=final_top_k,
+        )
+        try:
+            hits = router.route(query, explore=explore)
+        except ValueError as exc:
+            raise ToolError(str(exc)) from exc
+
+        return McpSearchResult(
+            count=len(hits),
+            discourse_tag=discourse_tag,
+            candidates=[McpCandidateSummary.from_candidate(item) for item in hits],
+        )
+
+    @server.tool(
+        name="verify_choreography_plan",
+        title="确定性校验时间轴编排草案",
+        description=(
+            "对编排好的动效时间轴草案执行零幻觉硬检查："
+            "1) 区间合法与同轨零重叠；2) 子节拍严格递增且不越界；"
+            "3) 入句首拍吸附在最近 ASR 句首 ±0.8s 内（已锚定句首的长句内后续连续列举动作可按语速自然铺开，切勿过早挤压在句首导致后半段静止）；"
+            "4) 真实 card_uid 存在性与素材槽位完备性。"
+            "若 passed=False，请按 violations[].suggested_fix 修正后重新校验。"
+        ),
+    )
+    def verify_choreography_plan(
+        draft_cards: Annotated[
+            list[PlannedCard],
+            Field(description="待校验的时间轴动效卡片编排列表"),
+        ],
+        asr_segments: Annotated[
+            list[AsrSegment] | None,
+            Field(description="目标视频逐句 ASR 时间戳列表，用于二分校验句首吸附误差"),
+        ] = None,
+        video_duration_sec: Annotated[
+            float | None,
+            Field(gt=0.0, description="目标视频总时长上限（秒）；未传时默认取 ASR 最大结束秒数"),
+        ] = None,
+    ) -> VerificationResult:
+        return verifier.verify(
+            draft_cards,
+            asr_segments or [],
+            video_duration_sec=video_duration_sec,
+        )
+
+    @server.tool(
+        name="get_motion_card",
+        title="按 ID 查询单张组合动效卡详情",
+        description="根据全局唯一 `card_uid` 获取该组合动效卡的完整 JSON 规格契约。",
+    )
+    def get_motion_card(
+        card_uid: Annotated[
+            str,
+            Field(min_length=1, description="全局唯一卡片 ID，如 'FredTalk:xxxx:pain'"),
+        ],
+    ) -> ChoreographyCard:
+        card = store.get_card(card_uid)
+        if card is None:
+            raise ToolError(
+                f"动效库中不存在 card_uid='{card_uid}'，请先调用 search_motion_cards 获取合法 ID"
+            )
+        return card
+
+    @server.tool(
+        name="record_export_feedback",
+        title="记录创作者定稿修改反馈（Implicit Diff）",
+        description=(
+            "对比 Agent 初稿 `draft_cards` 与人工定稿 `final_cards`，"
+            "自动提取 kept / tweaked / replaced / deleted 偏好信号，更新 Bandit 后验并沉淀错题记忆。"
+            "支持 `event_id` 幂等去重与 `session_only` 临时特例隔离。"
+        ),
+    )
+    def record_export_feedback(
+        event_id: Annotated[
+            str,
+            Field(min_length=1, description="客户端幂等事件 ID（重复提交不会二次修改权重）"),
+        ],
+        draft_cards: Annotated[
+            list[PlannedCard],
+            Field(description="Agent 初选的时间轴卡片列表"),
+        ],
+        final_cards: Annotated[
+            list[PlannedCard],
+            Field(description="创作者微调/换卡后导出的最终时间轴卡片列表"),
+        ],
+        asr_segments: Annotated[
+            list[AsrSegment] | None,
+            Field(description="可选原片或当前视频的逐句 ASR 列表，用于记录换卡语境台词"),
+        ] = None,
+        session_only: Annotated[
+            bool,
+            Field(description="若为 True，视为单期临时风格特例，不写入全局长期 Bandit 与记忆库"),
+        ] = False,
+    ) -> FeedbackDiffResult:
+        return learner.process_diff(
+            FeedbackDiffRequest(
+                event_id=event_id,
+                draft_cards=draft_cards,
+                final_cards=final_cards,
+                asr_segments=asr_segments or [],
+                session_only=session_only,
+            )
+        )
+
+    @server.tool(
+        name="create_review_session",
+        title="创建整期口播选卡会话",
+        description="提交已切分的整期口播段落，返回会话 ID 与浏览器审核链接。",
+    )
+    def create_review_session(
+        title: Annotated[str, Field(min_length=1, max_length=200)],
+        segments: Annotated[list[ReviewSegmentInput], Field(min_length=1, max_length=120)],
+    ) -> ReviewSessionCreated:
+        try:
+            return review_sessions.create(ReviewCreateRequest(title=title, segments=segments))
+        except ValueError as exc:
+            raise ToolError(str(exc)) from exc
+
+    @server.tool(
+        name="get_review_session",
+        title="读取整期选卡定稿",
+        description=(
+            "读取选卡进度和定稿状态。finalized 后的 final_selection 含每段最终卡号、"
+            "时间范围、口播，以及完整 card.actions 与 card.materials，可继续生成最终时间轴。"
+        ),
+    )
+    def get_review_session(session_id: str) -> ReviewSessionResult:
+        try:
+            detail = review_sessions.get(session_id)
+        except ReviewNotFound as exc:
+            raise ToolError(str(exc)) from exc
+        return ReviewSessionResult.model_validate(detail.model_dump(exclude={"segments"}))
+
+    return server
+
+
+class _TokenGuardMiddleware:
+    """Constant-time ASGI token guard supporting Bearer header or `?token=` query param."""
+
+    def __init__(self, app: ASGIApp, expected_token: str) -> None:
+        self.app = app
+        self._expected = expected_token.encode("utf-8")
+
+    def _extract_token(self, scope: Scope) -> str | None:
+        for raw_key, raw_val in scope.get("headers", ()):
+            if raw_key.lower() == b"authorization":
+                text = raw_val.decode("latin-1").strip()
+                if text.lower().startswith("bearer "):
+                    return text[7:].strip()
+        qs = scope.get("query_string", b"").decode("latin-1")
+        if qs:
+            vals = parse_qs(qs).get("token")
+            if vals and vals[0]:
+                return vals[0]
+        return None
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        provided = self._extract_token(scope)
+        if not provided or not secrets.compare_digest(provided.encode("utf-8"), self._expected):
+            resp = JSONResponse(
+                {"detail": "缺少或无效的 MCP Token 认证凭据"},
+                status_code=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            await resp(scope, receive, send)
+            return
+
+        await self.app(scope, receive, send)
+
+
+def create_mcp_http_app(
+    server: MCPServer,
+    *,
+    transport: Literal["streamable-http", "sse"] = "streamable-http",
+    host: str = "127.0.0.1",
+    api_token: str | None = None,
+) -> ASGIApp:
+    """Build Starlette ASGI app compatible with Cloudflare/ngrok reverse-proxy Host headers."""
+    tunnel_security = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+    if transport == "streamable-http":
+        app: ASGIApp = server.streamable_http_app(
+            host=host,
+            transport_security=tunnel_security,
+        )
+    else:
+        app = server.sse_app(
+            host=host,
+            transport_security=tunnel_security,
+        )
+
+    if api_token:
+        return _TokenGuardMiddleware(app, api_token)
+    return app
+
+
+mcp = create_mcp_server()
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Run the Perihelion MCP Server.")
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "streamable-http", "sse"),
+        default="stdio",
+        help="MCP transport: 'stdio' for local subprocess, 'streamable-http'/'sse' for HTTP tunnel.",
+    )
+    parser.add_argument("--host", default="127.0.0.1", help="Bind host for HTTP transports.")
+    parser.add_argument("--port", type=int, default=8001, help="Bind port for HTTP transports.")
+    parser.add_argument(
+        "--no-auto-seed",
+        action="store_true",
+        help="Disable automatic import of samples_dir when database is empty.",
+    )
+    parser.add_argument(
+        "--require-token",
+        action="store_true",
+        help="Enforce Bearer header or ?token= authentication on HTTP tunnel endpoints.",
+    )
+    parser.add_argument(
+        "--token",
+        default=None,
+        help="Explicit token override when --require-token is enabled (defaults to PERIHELION_API_TOKEN).",
+    )
+    args = parser.parse_args(argv)
+
+    cfg = get_settings()
+    server = create_mcp_server(cfg, auto_seed=not args.no_auto_seed)
+    transport: Literal["stdio", "streamable-http", "sse"] = args.transport
+    if transport == "stdio":
+        server.run(transport="stdio")
+    else:
+        import uvicorn
+
+        active_token: str | None = (args.token or cfg.api_token) if args.require_token else None
+        asgi_app: Any = create_mcp_http_app(
+            server,
+            transport=transport,
+            host=args.host,
+            api_token=active_token,
+        )
+        uvicorn.run(asgi_app, host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()

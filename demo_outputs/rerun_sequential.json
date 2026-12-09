@@ -1,0 +1,1998 @@
+{
+  "picks": {
+    "hook": "FredTalk:a342b855:talk-01",
+    "pain": "FredTalk:9bbe237e:request-to-checklist",
+    "selection": "FredTalk:01f1ee17:model_alternatives",
+    "composition": "柱子哥TzFilm:8bc17010:service_loop",
+    "summary": "FredTalk:9bbe237e:persistent-not-once"
+  },
+  "used_chain": [
+    "FredTalk:a342b855:talk-01",
+    "FredTalk:9bbe237e:request-to-checklist",
+    "FredTalk:01f1ee17:model_alternatives",
+    "柱子哥TzFilm:8bc17010:service_loop",
+    "FredTalk:9bbe237e:persistent-not-once"
+  ],
+  "wide_notes": {
+    "hook": {
+      "classic_uid": "FredTalk:28593e54:hook",
+      "rank_in_top20": 7,
+      "classic_scores": {
+        "final_score": 0.6013,
+        "semantic_score": 0.5795,
+        "bandit_theta": 0.6667,
+        "recency_penalty": 0.0,
+        "title": "三句悬念递进，最后揭开主题",
+        "duration": 6.3
+      },
+      "top5": [
+        [
+          "FredTalk:a342b855:talk-01",
+          0.6115,
+          0.5931
+        ],
+        [
+          "FredTalk:48eb9a88:01-hook-to-product",
+          0.6103,
+          0.5914
+        ],
+        [
+          "FredTalk:a342b855:talk-11",
+          0.608,
+          0.5885
+        ],
+        [
+          "柱子哥TzFilm:27126238:tz-09-29-11",
+          0.6055,
+          0.5851
+        ],
+        [
+          "FredTalk:a342b855:talk-13",
+          0.6036,
+          0.5825
+        ]
+      ]
+    },
+    "pain": {
+      "classic_uid": "FredTalk:28593e54:pain",
+      "rank_in_top20": null,
+      "classic_scores": null,
+      "top5": [
+        [
+          "FredTalk:9bbe237e:hub-to-detail",
+          0.6219,
+          0.6069
+        ],
+        [
+          "FredTalk:974b515e:19-detail-proof-series",
+          0.6206,
+          0.6052
+        ],
+        [
+          "FredTalk:9bbe237e:request-to-checklist",
+          0.6203,
+          0.6048
+        ],
+        [
+          "FredTalk:9eeceedf:same_scope_task",
+          0.6108,
+          0.5921
+        ],
+        [
+          "FredTalk:042c3441:saved_flow",
+          0.6078,
+          0.5882
+        ]
+      ]
+    },
+    "selection": {
+      "classic_uid": "FredTalk:28593e54:A",
+      "rank_in_top20": null,
+      "classic_scores": null,
+      "top5": [
+        [
+          "FredTalk:28ceb5e4:inputs-to-graph",
+          0.5759,
+          0.5457
+        ],
+        [
+          "柱子哥TzFilm:17ff1e49:price_and_reliability",
+          0.5689,
+          0.5363
+        ],
+        [
+          "FredTalk:01f1ee17:model_alternatives",
+          0.5583,
+          0.5221
+        ],
+        [
+          "FredTalk:974b515e:08-capability-source-chain",
+          0.5563,
+          0.5195
+        ],
+        [
+          "柱子哥TzFilm:17ff1e49:additional_audio",
+          0.5533,
+          0.5155
+        ]
+      ]
+    },
+    "composition": {
+      "classic_uid": "FredTalk:28593e54:parts",
+      "rank_in_top20": null,
+      "classic_scores": null,
+      "top5": [
+        [
+          "FredTalk:e8bb2e22:ranking-and-rotation",
+          0.6065,
+          0.5864
+        ],
+        [
+          "FredTalk:a12cb1ba:reuse-vs-new",
+          0.5979,
+          0.575
+        ],
+        [
+          "FredTalk:e8bb2e22:search-error-to-matches",
+          0.5942,
+          0.57
+        ],
+        [
+          "FredTalk:9bbe237e:incremental-progress",
+          0.5878,
+          0.5616
+        ],
+        [
+          "柱子哥TzFilm:8bc17010:service_loop",
+          0.5858,
+          0.5588
+        ]
+      ]
+    },
+    "summary": {
+      "classic_uid": "FredTalk:28593e54:ending",
+      "rank_in_top20": 8,
+      "classic_scores": {
+        "final_score": 0.5693,
+        "semantic_score": 0.5369,
+        "bandit_theta": 0.6667,
+        "recency_penalty": 0.0,
+        "title": "两行记忆句收尾，再把入口摆在下方",
+        "duration": 8.4
+      },
+      "top5": [
+        [
+          "FredTalk:042c3441:deployment_limits",
+          0.5882,
+          0.562
+        ],
+        [
+          "FredTalk:c42afd27:request-to-link",
+          0.5863,
+          0.5595
+        ],
+        [
+          "FredTalk:a342b855:talk-08",
+          0.5818,
+          0.5535
+        ],
+        [
+          "FredTalk:28593e54:pain",
+          0.5743,
+          0.5435
+        ],
+        [
+          "FredTalk:9bbe237e:persistent-not-once",
+          0.573,
+          0.5418
+        ]
+      ]
+    }
+  },
+  "results": {
+    "hook": {
+      "tag": "hook",
+      "candidates": [
+        {
+          "card_uid": "FredTalk:a342b855:talk-01",
+          "id": "talk-01",
+          "title": "角色阻止旧做法 → 场景演示 → 两项方法预告",
+          "intent": "开场要否定一种常见习惯，马上用很短的场景演示让观众理解该习惯，再承诺两个改进办法，观众不必先了解技术细节。",
+          "tags": [
+            "开场预告",
+            "情景类比",
+            "素材承接"
+          ],
+          "duration": 6.95,
+          "required_material_count": 2,
+          "materials": [
+            "授权或自有角色素材：第一人称阻止、实际情景、正面两项方法",
+            "能在同一主题下承接的两类象征图标"
+          ],
+          "cue_chain": "别再跟 AI 说 -> 让它扮演角色 -> 扮演某个角色 -> 分享两个方法 -> 提高沟通效率",
+          "actions": [
+            {
+              "source_sec": 0.0,
+              "clip_sec": 0.0,
+              "cue": "别再跟 AI 说",
+              "action": "白底近满幅圆角情景片，角色正面举手。"
+            },
+            {
+              "source_sec": 0.5,
+              "clip_sec": 0.5,
+              "cue": "让它扮演角色",
+              "action": "素材切手和屏幕特写，屏幕简化文本随输入变化。"
+            },
+            {
+              "source_sec": 2.5,
+              "clip_sec": 2.5,
+              "cue": "扮演某个角色",
+              "action": "切过肩视角，屏内图示由小变大成专家标志，角色与背景位置稳定；这是素材内部变化。"
+            },
+            {
+              "source_sec": 4.5,
+              "clip_sec": 4.5,
+              "cue": "分享两个方法",
+              "action": "屏内标志退回简化机器人，镜头切人物正面。"
+            },
+            {
+              "source_sec": 5.5,
+              "clip_sec": 5.5,
+              "cue": "提高沟通效率",
+              "action": "素材内背景换成两块不同颜色、不同符号的板，人物举两指；外部圆角窗不变。"
+            }
+          ],
+          "final_score": 0.6115,
+          "semantic_score": 0.5931,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:48eb9a88:01-hook-to-product",
+          "id": "01-hook-to-product",
+          "title": "固定主题栏 → 氛围快切 → 产品展示窗内横移",
+          "intent": "开场先挑战观众对某事物的狭窄认知，再具体介绍一个新定位或升级。先用抽象氛围画面吸引，再切到带实物或界面的展示素材。适用于需要竖屏承载横向素材、同时让主题始终可见的讲解。",
+          "tags": [
+            "固定版式",
+            "开场",
+            "素材接力",
+            "横移浏览"
+          ],
+          "duration": 11.44,
+          "required_material_count": 4,
+          "materials": [
+            "固定标题及副标题",
+            "3段同类氛围短片",
+            "宽幅产品展示素材且左右分布有可读文字和主体",
+            "双语或普通字幕"
+          ],
+          "cue_chain": "还把AI当百科全书 -> 至少亏掉一半体验 -> 十月底进行了2.0升级 -> 要记得住、盯得牢 -> 能持续跟进事务",
+          "actions": [
+            {
+              "source_sec": 0.0,
+              "clip_sec": 0.0,
+              "cue": "还把AI当百科全书",
+              "action": "竖屏上部三行标题固定，中央横幅播放蓝色机器人素材，下面字幕按句改变；上下暗区不跟随素材运动。"
+            },
+            {
+              "source_sec": 2.0,
+              "clip_sec": 2.0,
+              "cue": "至少亏掉一半体验",
+              "action": "同位置切换为人物操作未来科技的动态画面；之后再切另一人物视角，固定标题一直留在上方。"
+            },
+            {
+              "source_sec": 5.4,
+              "clip_sec": 5.4,
+              "cue": "十月底进行了2.0升级",
+              "action": "中央横幅切入浅底官方产品展示画面，左为说明文字、右缘为持手机的人手，固定版式仍不动。"
+            },
+            {
+              "source_sec": 7.8,
+              "clip_sec": 7.8,
+              "cue": "要记得住、盯得牢",
+              "action": "中央素材整体向左平移，右侧手机从外缘进入并成为主要视觉对象，标题文字部分被横幅左缘裁出；上下标题和字幕位置不动。"
+            },
+            {
+              "source_sec": 9.5,
+              "clip_sec": 9.5,
+              "cue": "能持续跟进事务",
+              "action": "手机附近逐渐出现数个浅色小信息卡，原产品说明与手持画面仍在同一素材内移动；保持到下一条新闻证据。"
+            }
+          ],
+          "final_score": 0.6103,
+          "semantic_score": 0.5914,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:a342b855:talk-11",
+          "id": "talk-11",
+          "title": "章节题换样式 → 三个同主题视觉样本",
+          "intent": "开启第二个办法时明确不同于上一章节的适用条件，再举一项抽象学习或目标作为实例，并用三个实例画面具体化目标。",
+          "tags": [
+            "章节承接",
+            "分组并列",
+            "同类多例"
+          ],
+          "duration": 8.0,
+          "required_material_count": 2,
+          "materials": [
+            "章节编号和名称",
+            "三份同主题的授权动态示例"
+          ],
+          "cue_chain": "第二种情况下已知道自己的情况 -> 把背景讲清楚 -> 直接把背景讲清楚 -> 例如想学做 AIGC 视频 -> 要学一种内容 -> 学习视频制作",
+          "actions": [
+            {
+              "source_sec": 104.0,
+              "clip_sec": 0.2,
+              "cue": "第二种情况下已知道自己的情况",
+              "action": "黑底居中小编号先出现，随后主标题在白色矩形内呈现。"
+            },
+            {
+              "source_sec": 104.75,
+              "clip_sec": 0.95,
+              "cue": "把背景讲清楚",
+              "action": "主标题由黑字白框变为黑底白字，小编号转为白底黑字标签，布局固定。"
+            },
+            {
+              "source_sec": 108.0,
+              "clip_sec": 4.2,
+              "cue": "直接把背景讲清楚",
+              "action": "章节标题继续停留。"
+            },
+            {
+              "source_sec": 109.0,
+              "clip_sec": 5.2,
+              "cue": "例如想学做 AIGC 视频",
+              "action": "切到同色底的主标题，左边第一个示例窗出现，第二个随后加入。"
+            },
+            {
+              "source_sec": 109.5,
+              "clip_sec": 5.7,
+              "cue": "要学一种内容",
+              "action": "第三窗补齐，同尺寸三窗横排，标题固定在上方。"
+            },
+            {
+              "source_sec": 110.5,
+              "clip_sec": 6.7,
+              "cue": "学习视频制作",
+              "action": "各小窗内部切换/播放不同画面，窗框、标题均不动。"
+            }
+          ],
+          "final_score": 0.608,
+          "semantic_score": 0.5885,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "柱子哥TzFilm:27126238:tz-09-29-11",
+          "id": "tz-09-29-11",
+          "title": "同一成品的逐处问题标注与相似案例铺满屏幕",
+          "intent": "口播要讲两类局限，第一类需要指给观众看具体局部，第二类需要看到大量外观相近的变体。",
+          "tags": [
+            "逐项指出",
+            "局部高亮",
+            "编号标注",
+            "矩阵铺展"
+          ],
+          "duration": 7.95,
+          "required_material_count": 1,
+          "materials": [
+            "清晰成品图、可单独标记的问题区域、问题说明列表、相似案例小图组"
+          ],
+          "cue_chain": "会产生两个问题 -> 第一个是有 AI 味 -> 解释第一类局限 -> 说明由代码绘制 -> 结束第一点解释 -> 第二个问题是同质化 -> 强调同质化严重",
+          "actions": [
+            {
+              "source_sec": 97.25,
+              "clip_sec": 0.55,
+              "cue": "会产生两个问题",
+              "action": "白色网页单独在左部放大，右上出现两个问题编号，主体保持完整。"
+            },
+            {
+              "source_sec": 98.75,
+              "clip_sec": 2.05,
+              "cue": "第一个是有 AI 味",
+              "action": "第一个编号变红，右侧出现独立说明面板，网页原位保留。"
+            },
+            {
+              "source_sec": 99.25,
+              "clip_sec": 2.55,
+              "cue": "解释第一类局限",
+              "action": "先整页红虚框，再在标题的一词、右侧编号等位置陆续增加小红框和对应编号；原先标注保留。"
+            },
+            {
+              "source_sec": 100.0,
+              "clip_sec": 3.3,
+              "cue": "说明由代码绘制",
+              "action": "标注增加到左上页眉、底部按钮等局部，右侧说明逐项填入，未放大这些局部。"
+            },
+            {
+              "source_sec": 101.75,
+              "clip_sec": 5.05,
+              "cue": "结束第一点解释",
+              "action": "红色标注淡出，右说明让位，白色成品向中间缩小。"
+            },
+            {
+              "source_sec": 102.75,
+              "clip_sec": 6.05,
+              "cue": "第二个问题是同质化",
+              "action": "中心样例扩散成许多相仿白色小卡，逐步排到三行七列；第二个问题编号点亮。"
+            },
+            {
+              "source_sec": 103.75,
+              "clip_sec": 7.05,
+              "cue": "强调同质化严重",
+              "action": "矩阵中的部分重复特征以红标记显示，右上相似计数累计到 10/21；统一底图和队列保持。"
+            }
+          ],
+          "final_score": 0.6055,
+          "semantic_score": 0.5851,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:a342b855:talk-13",
+          "id": "talk-13",
+          "title": "具体上下文输入 → 逐段标记 → 已发送气泡特写",
+          "intent": "口播读出自己的基础、现有工具、近期目标等上下文信息，希望让观众把每个语义片段对应到真实文字。先看输入框，再看已提交气泡，各段高亮随口播推进。",
+          "tags": [
+            "录屏演示",
+            "文本逐项高亮",
+            "全局到局部",
+            "输入输出"
+          ],
+          "duration": 7.5,
+          "required_material_count": 2,
+          "materials": [
+            "实际输入录屏、已发送长文本消息",
+            "每段文字语义定位；小字在特写中应清晰"
+          ],
+          "cue_chain": "换成这样的说法 -> 已经做了一百多期教程 -> 平时主要用 Codex 做内容 -> 工具背景 -> 现在想补一些基础 -> 先说明目标 -> 接下来进入对话",
+          "actions": [
+            {
+              "source_sec": 119.0,
+              "clip_sec": 0.15,
+              "cue": "换成这样的说法",
+              "action": "白色对话页进入，输入区在底部。"
+            },
+            {
+              "source_sec": 119.5,
+              "clip_sec": 0.65,
+              "cue": "已经做了一百多期教程",
+              "action": "底部出现完整较长文本，随后第一句话被黄色标记，输入区边界不移。"
+            },
+            {
+              "source_sec": 121.5,
+              "clip_sec": 2.65,
+              "cue": "平时主要用 Codex 做内容",
+              "action": "首段黄色强调范围扩大；其他文字仍可读。"
+            },
+            {
+              "source_sec": 122.5,
+              "clip_sec": 3.65,
+              "cue": "工具背景",
+              "action": "切到已发黑色用户消息，随后取景将气泡移到居中较大区域。"
+            },
+            {
+              "source_sec": 123.5,
+              "clip_sec": 4.65,
+              "cue": "现在想补一些基础",
+              "action": "气泡文字中下一段由白转黄，未提及的文字仍白，气泡边界不随标记变化。"
+            },
+            {
+              "source_sec": 125.0,
+              "clip_sec": 6.15,
+              "cue": "先说明目标",
+              "action": "中间一段继续加亮，保留上下两部分作上下文。"
+            },
+            {
+              "source_sec": 126.0,
+              "clip_sec": 7.15,
+              "cue": "接下来进入对话",
+              "action": "气泡缩回偏右上位置，下方初始反馈露出。"
+            }
+          ],
+          "final_score": 0.6036,
+          "semantic_score": 0.5825,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        }
+      ]
+    },
+    "pain": {
+      "tag": "pain",
+      "candidates": [
+        {
+          "card_uid": "FredTalk:9bbe237e:hub-to-detail",
+          "id": "hub-to-detail",
+          "title": "学习台多项卡片进入一份集中详情",
+          "intent": "口播称先把散在多个位置的材料统一整理为可查看内容，随后需要证明一项详情中聚合了哪些来源。",
+          "tags": [
+            "界面证据",
+            "总览到详情",
+            "资料归集"
+          ],
+          "duration": 6.35,
+          "required_material_count": 1,
+          "materials": [
+            "脱敏任务卡式页面全景、来源集中详情窗（清晰文字）"
+          ],
+          "cue_chain": "介绍生成的工作台 -> 提到交接文档及培训材料 -> 历史方案也集中了 -> 材料统一在一处",
+          "actions": [
+            {
+              "source_sec": 16.7,
+              "clip_sec": 0.2,
+              "cue": "介绍生成的工作台",
+              "action": "全景浅色界面，左边分类入口、右边多条任务卡。"
+            },
+            {
+              "source_sec": 19.4,
+              "clip_sec": 2.9,
+              "cue": "提到交接文档及培训材料",
+              "action": "背景压暗，中央白色详情弹窗出现。"
+            },
+            {
+              "source_sec": 20.8,
+              "clip_sec": 4.3,
+              "cue": "历史方案也集中了",
+              "action": "弹窗内文档来源行及黄色段可见，详情随内容切换，原页面位置不动。"
+            },
+            {
+              "source_sec": 22.4,
+              "clip_sec": 5.9,
+              "cue": "材料统一在一处",
+              "action": "保留弹窗完整内容及暗背景。"
+            }
+          ],
+          "final_score": 0.6219,
+          "semantic_score": 0.6069,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:974b515e:19-detail-proof-series",
+          "id": "19-detail-proof-series",
+          "title": "多个细节按顺序更换原文焦点 → 最末演示屏",
+          "intent": "口播连续提出若干具体特点、适用情况或兼容范围；每个特点有独立原文片段，适合保持同一个章节框架，逐次切换证据窗口并标出当前一句，最终用一张示意画面承接。此卡只记录视觉组织，不作为工具操作指南。",
+          "tags": [
+            "原文局部标注",
+            "原文滚动定位",
+            "多证据接力",
+            "解释接力"
+          ],
+          "duration": 12.74,
+          "required_material_count": 4,
+          "materials": [
+            "与口播各项特点对应的说明截图",
+            "简短、不含操作步骤的解释标签",
+            "一张示意截图（只需视觉证据）",
+            "固定小章节标题"
+          ],
+          "cue_chain": "提出网页改版后的情况 -> 提及页面变动后的元素识别 -> 提及网站验证相关功能 -> 数据转为Markdown格式 -> 提到MCP服务 -> 与AI工具组合使用 -> 提及网页数据收集的示意",
+          "actions": [
+            {
+              "source_sec": 121.3,
+              "clip_sec": 0.22,
+              "cue": "提出网页改版后的情况",
+              "action": "清单退场，中央文档窗切到新小节；窗下出现一个黑底问题签。"
+            },
+            {
+              "source_sec": 122.3,
+              "clip_sec": 1.22,
+              "cue": "提及页面变动后的元素识别",
+              "action": "在新窗口内对应英文行添加金色强调和短中文注记；背景及No.5不变。"
+            },
+            {
+              "source_sec": 124.4,
+              "clip_sec": 3.32,
+              "cue": "提及网站验证相关功能",
+              "action": "原文窗口换到另一处功能清单，此前问题签退去；新的局部行变亮，其他行不挪动。"
+            },
+            {
+              "source_sec": 126.8,
+              "clip_sec": 5.72,
+              "cue": "数据转为Markdown格式",
+              "action": "同一窗内再标出与输出相关的一小段，出现第二金色强调；章标和原文上下文继续保留。"
+            },
+            {
+              "source_sec": 128.3,
+              "clip_sec": 7.22,
+              "cue": "提到MCP服务",
+              "action": "切进另一个文档小节，旧高亮不再同屏；窗内添加金色标签。"
+            },
+            {
+              "source_sec": 130.1,
+              "clip_sec": 9.02,
+              "cue": "与AI工具组合使用",
+              "action": "相关句子再加一条金色说明；保持窗口不动，避免为每一句重新建立舞台。"
+            },
+            {
+              "source_sec": 132.3,
+              "clip_sec": 11.22,
+              "cue": "提及网页数据收集的示意",
+              "action": "中央证据窗换为深色文字示意截图，某一行加金框与短解释；保留章标到结尾总览。"
+            }
+          ],
+          "final_score": 0.6206,
+          "semantic_score": 0.6052,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:9bbe237e:request-to-checklist",
+          "id": "request-to-checklist",
+          "title": "对话发起到任务工作台，逐分类确认再回看完成度",
+          "intent": "之前需要在多份资料反复找内容，现在可逐项查看、确认理解并观察进度；适合完整演示一轮查看和状态变化。",
+          "tags": [
+            "前后流程",
+            "界面证据",
+            "逐项确认",
+            "进度反馈",
+            "资料归集",
+            "反馈闭环"
+          ],
+          "duration": 9.47,
+          "required_material_count": 1,
+          "materials": [
+            "脱敏对话请求和答案、任务总览、分类网格、项目详情窗及真实状态"
+          ],
+          "cue_chain": "以往要在多个文件寻找 -> 现在点开就能看 -> 查看进度 -> 逐项了解 -> 比如方案做得好不好 -> 读完确认 -> 展示确认结果",
+          "actions": [
+            {
+              "source_sec": 23.2,
+              "clip_sec": 0.35,
+              "cue": "以往要在多个文件寻找",
+              "action": "聊天输入区有多行请求；随后消息进入右上，底层聊天压灰并只保留消息区域清晰。"
+            },
+            {
+              "source_sec": 25.1,
+              "clip_sec": 2.25,
+              "cue": "现在点开就能看",
+              "action": "回复页出现条目内容及工作台预览，接着切到工作台。"
+            },
+            {
+              "source_sec": 26.6,
+              "clip_sec": 3.75,
+              "cue": "查看进度",
+              "action": "总览顶部可见进展数字，下方列表显示具体任务。"
+            },
+            {
+              "source_sec": 27.6,
+              "clip_sec": 4.75,
+              "cue": "逐项了解",
+              "action": "切不同分类的双列任务卡，左栏保留。"
+            },
+            {
+              "source_sec": 29.7,
+              "clip_sec": 6.85,
+              "cue": "比如方案做得好不好",
+              "action": "背景暗化，选中项详情弹窗出现。"
+            },
+            {
+              "source_sec": 31.1,
+              "clip_sec": 8.25,
+              "cue": "读完确认",
+              "action": "弹窗退出，任务卡显示确认标记。"
+            },
+            {
+              "source_sec": 31.8,
+              "clip_sec": 8.95,
+              "cue": "展示确认结果",
+              "action": "切回总览，进度读数变为更高值。"
+            }
+          ],
+          "final_score": 0.6203,
+          "semantic_score": 0.6048,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:9eeceedf:same_scope_task",
+          "id": "same_scope_task",
+          "title": "真实任务从资料与要求进入，接着展示一系列处理后叠一次完成",
+          "intent": "说清多个来源要按同一标准核对并交付几项结果，实际执行时无需反复干预；以真实录屏和最终完成结论证明。",
+          "tags": [
+            "界面实录",
+            "输入到输出",
+            "结果证据",
+            "结论叠加"
+          ],
+          "duration": 14.9,
+          "required_material_count": 2,
+          "materials": [
+            "实际输入文件、任务要求、执行状态的录屏",
+            "简明完成结论"
+          ],
+          "cue_chain": "说明用同一份需求比较 -> 说明核对范围并输出结果 -> 开始执行三份结果 -> 说明把不同报价自动核对 -> 强调一次完成",
+          "actions": [
+            {
+              "source_sec": 23.0,
+              "clip_sec": 0.1,
+              "cue": "说明用同一份需求比较",
+              "action": "切真实应用首页，选择/资料菜单在输入区上方。"
+            },
+            {
+              "source_sec": 25.0,
+              "clip_sec": 2.1,
+              "cue": "说明核对范围并输出结果",
+              "action": "切到实际任务对话，长要求留在右侧输入气泡。"
+            },
+            {
+              "source_sec": 29.0,
+              "clip_sec": 6.1,
+              "cue": "开始执行三份结果",
+              "action": "画面进入逐段更新的回复过程，侧边区和正文框保持。"
+            },
+            {
+              "source_sec": 32.0,
+              "clip_sec": 9.1,
+              "cue": "说明把不同报价自动核对",
+              "action": "正文在固定界面中继续滚动及补充，显示逐条处理。"
+            },
+            {
+              "source_sec": 36.0,
+              "clip_sec": 13.1,
+              "cue": "强调一次完成",
+              "action": "实际界面整体虚化淡化，中央叠黑色大结论，背景原过程后退。"
+            }
+          ],
+          "final_score": 0.6108,
+          "semantic_score": 0.5921,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:042c3441:saved_flow",
+          "id": "saved_flow",
+          "title": "第一次的步骤卡汇入保存卡，下次重放清单",
+          "intent": "介绍一个新版本能力：第一次逐步完成工作，之后把已做过的几个步骤存下来并重复使用，最后以资料证据补充兼容场景。",
+          "tags": [
+            "流程复用",
+            "步骤累积",
+            "同位替换"
+          ],
+          "duration": 11.7,
+          "required_material_count": 4,
+          "materials": [
+            "版本说明截图",
+            "多个步骤短卡",
+            "保存结果卡",
+            "后续步骤清单与真实资料"
+          ],
+          "cue_chain": "介绍本次更新 -> 说明第一次逐步做 -> 说明步骤已记下来 -> 说明下次可以重复 -> 补充在哪里使用",
+          "actions": [
+            {
+              "source_sec": 47.0,
+              "clip_sec": 0.1,
+              "cue": "介绍本次更新",
+              "action": "终端换为白色版本记录截图，文字在局部被高亮。"
+            },
+            {
+              "source_sec": 50.1,
+              "clip_sec": 3.2,
+              "cue": "说明第一次逐步做",
+              "action": "切到深底示意，顶部提示后四张小步骤卡从左向右陆续出现。"
+            },
+            {
+              "source_sec": 51.9,
+              "clip_sec": 5.0,
+              "cue": "说明步骤已记下来",
+              "action": "步骤卡向中下聚集并淡出，一张白色保存卡在中央出现。"
+            },
+            {
+              "source_sec": 52.6,
+              "clip_sec": 5.7,
+              "cue": "说明下次可以重复",
+              "action": "白卡保留，下面逐行出现后续清单；第一行转为金色强调。"
+            },
+            {
+              "source_sec": 55.7,
+              "clip_sec": 8.8,
+              "cue": "补充在哪里使用",
+              "action": "图示退场，换成资料页，局部说明和兼容工具段落分别被高亮，项目标题固定。"
+            }
+          ],
+          "final_score": 0.6078,
+          "semantic_score": 0.5882,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        }
+      ]
+    },
+    "pain_contrast": {
+      "tag": "contrast",
+      "candidates": [
+        {
+          "card_uid": "FredTalk:9bbe237e:hub-to-detail",
+          "id": "hub-to-detail",
+          "title": "学习台多项卡片进入一份集中详情",
+          "intent": "口播称先把散在多个位置的材料统一整理为可查看内容，随后需要证明一项详情中聚合了哪些来源。",
+          "tags": [
+            "界面证据",
+            "总览到详情",
+            "资料归集"
+          ],
+          "duration": 6.35,
+          "required_material_count": 1,
+          "materials": [
+            "脱敏任务卡式页面全景、来源集中详情窗（清晰文字）"
+          ],
+          "cue_chain": "介绍生成的工作台 -> 提到交接文档及培训材料 -> 历史方案也集中了 -> 材料统一在一处",
+          "actions": [
+            {
+              "source_sec": 16.7,
+              "clip_sec": 0.2,
+              "cue": "介绍生成的工作台",
+              "action": "全景浅色界面，左边分类入口、右边多条任务卡。"
+            },
+            {
+              "source_sec": 19.4,
+              "clip_sec": 2.9,
+              "cue": "提到交接文档及培训材料",
+              "action": "背景压暗，中央白色详情弹窗出现。"
+            },
+            {
+              "source_sec": 20.8,
+              "clip_sec": 4.3,
+              "cue": "历史方案也集中了",
+              "action": "弹窗内文档来源行及黄色段可见，详情随内容切换，原页面位置不动。"
+            },
+            {
+              "source_sec": 22.4,
+              "clip_sec": 5.9,
+              "cue": "材料统一在一处",
+              "action": "保留弹窗完整内容及暗背景。"
+            }
+          ],
+          "final_score": 0.6219,
+          "semantic_score": 0.6069,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:974b515e:19-detail-proof-series",
+          "id": "19-detail-proof-series",
+          "title": "多个细节按顺序更换原文焦点 → 最末演示屏",
+          "intent": "口播连续提出若干具体特点、适用情况或兼容范围；每个特点有独立原文片段，适合保持同一个章节框架，逐次切换证据窗口并标出当前一句，最终用一张示意画面承接。此卡只记录视觉组织，不作为工具操作指南。",
+          "tags": [
+            "原文局部标注",
+            "原文滚动定位",
+            "多证据接力",
+            "解释接力"
+          ],
+          "duration": 12.74,
+          "required_material_count": 4,
+          "materials": [
+            "与口播各项特点对应的说明截图",
+            "简短、不含操作步骤的解释标签",
+            "一张示意截图（只需视觉证据）",
+            "固定小章节标题"
+          ],
+          "cue_chain": "提出网页改版后的情况 -> 提及页面变动后的元素识别 -> 提及网站验证相关功能 -> 数据转为Markdown格式 -> 提到MCP服务 -> 与AI工具组合使用 -> 提及网页数据收集的示意",
+          "actions": [
+            {
+              "source_sec": 121.3,
+              "clip_sec": 0.22,
+              "cue": "提出网页改版后的情况",
+              "action": "清单退场，中央文档窗切到新小节；窗下出现一个黑底问题签。"
+            },
+            {
+              "source_sec": 122.3,
+              "clip_sec": 1.22,
+              "cue": "提及页面变动后的元素识别",
+              "action": "在新窗口内对应英文行添加金色强调和短中文注记；背景及No.5不变。"
+            },
+            {
+              "source_sec": 124.4,
+              "clip_sec": 3.32,
+              "cue": "提及网站验证相关功能",
+              "action": "原文窗口换到另一处功能清单，此前问题签退去；新的局部行变亮，其他行不挪动。"
+            },
+            {
+              "source_sec": 126.8,
+              "clip_sec": 5.72,
+              "cue": "数据转为Markdown格式",
+              "action": "同一窗内再标出与输出相关的一小段，出现第二金色强调；章标和原文上下文继续保留。"
+            },
+            {
+              "source_sec": 128.3,
+              "clip_sec": 7.22,
+              "cue": "提到MCP服务",
+              "action": "切进另一个文档小节，旧高亮不再同屏；窗内添加金色标签。"
+            },
+            {
+              "source_sec": 130.1,
+              "clip_sec": 9.02,
+              "cue": "与AI工具组合使用",
+              "action": "相关句子再加一条金色说明；保持窗口不动，避免为每一句重新建立舞台。"
+            },
+            {
+              "source_sec": 132.3,
+              "clip_sec": 11.22,
+              "cue": "提及网页数据收集的示意",
+              "action": "中央证据窗换为深色文字示意截图，某一行加金框与短解释；保留章标到结尾总览。"
+            }
+          ],
+          "final_score": 0.6206,
+          "semantic_score": 0.6052,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:9bbe237e:request-to-checklist",
+          "id": "request-to-checklist",
+          "title": "对话发起到任务工作台，逐分类确认再回看完成度",
+          "intent": "之前需要在多份资料反复找内容，现在可逐项查看、确认理解并观察进度；适合完整演示一轮查看和状态变化。",
+          "tags": [
+            "前后流程",
+            "界面证据",
+            "逐项确认",
+            "进度反馈",
+            "资料归集",
+            "反馈闭环"
+          ],
+          "duration": 9.47,
+          "required_material_count": 1,
+          "materials": [
+            "脱敏对话请求和答案、任务总览、分类网格、项目详情窗及真实状态"
+          ],
+          "cue_chain": "以往要在多个文件寻找 -> 现在点开就能看 -> 查看进度 -> 逐项了解 -> 比如方案做得好不好 -> 读完确认 -> 展示确认结果",
+          "actions": [
+            {
+              "source_sec": 23.2,
+              "clip_sec": 0.35,
+              "cue": "以往要在多个文件寻找",
+              "action": "聊天输入区有多行请求；随后消息进入右上，底层聊天压灰并只保留消息区域清晰。"
+            },
+            {
+              "source_sec": 25.1,
+              "clip_sec": 2.25,
+              "cue": "现在点开就能看",
+              "action": "回复页出现条目内容及工作台预览，接着切到工作台。"
+            },
+            {
+              "source_sec": 26.6,
+              "clip_sec": 3.75,
+              "cue": "查看进度",
+              "action": "总览顶部可见进展数字，下方列表显示具体任务。"
+            },
+            {
+              "source_sec": 27.6,
+              "clip_sec": 4.75,
+              "cue": "逐项了解",
+              "action": "切不同分类的双列任务卡，左栏保留。"
+            },
+            {
+              "source_sec": 29.7,
+              "clip_sec": 6.85,
+              "cue": "比如方案做得好不好",
+              "action": "背景暗化，选中项详情弹窗出现。"
+            },
+            {
+              "source_sec": 31.1,
+              "clip_sec": 8.25,
+              "cue": "读完确认",
+              "action": "弹窗退出，任务卡显示确认标记。"
+            },
+            {
+              "source_sec": 31.8,
+              "clip_sec": 8.95,
+              "cue": "展示确认结果",
+              "action": "切回总览，进度读数变为更高值。"
+            }
+          ],
+          "final_score": 0.6203,
+          "semantic_score": 0.6048,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:9eeceedf:same_scope_task",
+          "id": "same_scope_task",
+          "title": "真实任务从资料与要求进入，接着展示一系列处理后叠一次完成",
+          "intent": "说清多个来源要按同一标准核对并交付几项结果，实际执行时无需反复干预；以真实录屏和最终完成结论证明。",
+          "tags": [
+            "界面实录",
+            "输入到输出",
+            "结果证据",
+            "结论叠加"
+          ],
+          "duration": 14.9,
+          "required_material_count": 2,
+          "materials": [
+            "实际输入文件、任务要求、执行状态的录屏",
+            "简明完成结论"
+          ],
+          "cue_chain": "说明用同一份需求比较 -> 说明核对范围并输出结果 -> 开始执行三份结果 -> 说明把不同报价自动核对 -> 强调一次完成",
+          "actions": [
+            {
+              "source_sec": 23.0,
+              "clip_sec": 0.1,
+              "cue": "说明用同一份需求比较",
+              "action": "切真实应用首页，选择/资料菜单在输入区上方。"
+            },
+            {
+              "source_sec": 25.0,
+              "clip_sec": 2.1,
+              "cue": "说明核对范围并输出结果",
+              "action": "切到实际任务对话，长要求留在右侧输入气泡。"
+            },
+            {
+              "source_sec": 29.0,
+              "clip_sec": 6.1,
+              "cue": "开始执行三份结果",
+              "action": "画面进入逐段更新的回复过程，侧边区和正文框保持。"
+            },
+            {
+              "source_sec": 32.0,
+              "clip_sec": 9.1,
+              "cue": "说明把不同报价自动核对",
+              "action": "正文在固定界面中继续滚动及补充，显示逐条处理。"
+            },
+            {
+              "source_sec": 36.0,
+              "clip_sec": 13.1,
+              "cue": "强调一次完成",
+              "action": "实际界面整体虚化淡化，中央叠黑色大结论，背景原过程后退。"
+            }
+          ],
+          "final_score": 0.6108,
+          "semantic_score": 0.5921,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:042c3441:saved_flow",
+          "id": "saved_flow",
+          "title": "第一次的步骤卡汇入保存卡，下次重放清单",
+          "intent": "介绍一个新版本能力：第一次逐步完成工作，之后把已做过的几个步骤存下来并重复使用，最后以资料证据补充兼容场景。",
+          "tags": [
+            "流程复用",
+            "步骤累积",
+            "同位替换"
+          ],
+          "duration": 11.7,
+          "required_material_count": 4,
+          "materials": [
+            "版本说明截图",
+            "多个步骤短卡",
+            "保存结果卡",
+            "后续步骤清单与真实资料"
+          ],
+          "cue_chain": "介绍本次更新 -> 说明第一次逐步做 -> 说明步骤已记下来 -> 说明下次可以重复 -> 补充在哪里使用",
+          "actions": [
+            {
+              "source_sec": 47.0,
+              "clip_sec": 0.1,
+              "cue": "介绍本次更新",
+              "action": "终端换为白色版本记录截图，文字在局部被高亮。"
+            },
+            {
+              "source_sec": 50.1,
+              "clip_sec": 3.2,
+              "cue": "说明第一次逐步做",
+              "action": "切到深底示意，顶部提示后四张小步骤卡从左向右陆续出现。"
+            },
+            {
+              "source_sec": 51.9,
+              "clip_sec": 5.0,
+              "cue": "说明步骤已记下来",
+              "action": "步骤卡向中下聚集并淡出，一张白色保存卡在中央出现。"
+            },
+            {
+              "source_sec": 52.6,
+              "clip_sec": 5.7,
+              "cue": "说明下次可以重复",
+              "action": "白卡保留，下面逐行出现后续清单；第一行转为金色强调。"
+            },
+            {
+              "source_sec": 55.7,
+              "clip_sec": 8.8,
+              "cue": "补充在哪里使用",
+              "action": "图示退场，换成资料页，局部说明和兼容工具段落分别被高亮，项目标题固定。"
+            }
+          ],
+          "final_score": 0.6078,
+          "semantic_score": 0.5882,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        }
+      ]
+    },
+    "selection": {
+      "tag": "selection",
+      "candidates": [
+        {
+          "card_uid": "FredTalk:28ceb5e4:inputs-to-graph",
+          "id": "inputs-to-graph",
+          "title": "操作录屏下面累积五类输入，切成密集关系图结果",
+          "intent": "口播说一项操作可以把多种异质材料综合成一个共同结构，依次枚举材料类型再报最终结果；适合输入多、输出一的场景。",
+          "tags": [
+            "多源合一",
+            "逐项列举",
+            "界面证据"
+          ],
+          "duration": 6.4,
+          "required_material_count": 1,
+          "materials": [
+            "真实操作录屏、输入类别标签、清晰可辨的关系图总览"
+          ],
+          "cue_chain": "发起操作 -> 代码 -> 文档与PDF -> 图片和视频 -> 生成一张知识图谱",
+          "actions": [
+            {
+              "source_sec": 38.2,
+              "clip_sec": 0.2,
+              "cue": "发起操作",
+              "action": "切到双栏文件操作录屏，下方金色短操作说明。"
+            },
+            {
+              "source_sec": 39.7,
+              "clip_sec": 1.7,
+              "cue": "代码",
+              "action": "底部首类方牌出现。"
+            },
+            {
+              "source_sec": 40.9,
+              "clip_sec": 2.9,
+              "cue": "文档与PDF",
+              "action": "继续累积第二第三标签，前一标签不退。"
+            },
+            {
+              "source_sec": 42.4,
+              "clip_sec": 4.4,
+              "cue": "图片和视频",
+              "action": "第四第五类补齐，主录屏窗口尺寸不变而内部内容更新。"
+            },
+            {
+              "source_sec": 43.6,
+              "clip_sec": 5.6,
+              "cue": "生成一张知识图谱",
+              "action": "切到密集关系图，输入标签退出，图下出现结果短名。"
+            }
+          ],
+          "final_score": 0.5759,
+          "semantic_score": 0.5457,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "柱子哥TzFilm:17ff1e49:price_and_reliability",
+          "id": "price_and_reliability",
+          "title": "真实方案页叠价格，切回主持人后同位列稳定性两项勾叉",
+          "intent": "介绍选择原因不只价格，还包括两个候选在使用稳定性方面的不同；对比时保持口播背景与短标签位置固定。",
+          "tags": [
+            "数字对比",
+            "前后对照",
+            "来源实证"
+          ],
+          "duration": 12.84,
+          "required_material_count": 1,
+          "materials": [
+            "方案截图、价格标签、两种比较对象与勾叉"
+          ],
+          "cue_chain": "会员价格 -> 月付和年付区别 -> 另有开源方案 -> 试用感受不太稳定 -> 作者认为现方案稳定",
+          "actions": [
+            {
+              "source_sec": 293.4,
+              "clip_sec": 0.52,
+              "cue": "会员价格",
+              "action": "主持人右侧浮真实价目截图。"
+            },
+            {
+              "source_sec": 294.9,
+              "clip_sec": 2.02,
+              "cue": "月付和年付区别",
+              "action": "左大黄月价并补充年付小字，截图仍在右。"
+            },
+            {
+              "source_sec": 297.2,
+              "clip_sec": 4.32,
+              "cue": "另有开源方案",
+              "action": "价目退出，左上出现替代方案短标签。"
+            },
+            {
+              "source_sec": 301.5,
+              "clip_sec": 8.62,
+              "cue": "试用感受不太稳定",
+              "action": "替代项右边红叉出现。"
+            },
+            {
+              "source_sec": 303.9,
+              "clip_sec": 11.02,
+              "cue": "作者认为现方案稳定",
+              "action": "另一项在下方出现，右侧青色勾，原替代项保留。"
+            }
+          ],
+          "final_score": 0.5689,
+          "semantic_score": 0.5363,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:01f1ee17:model_alternatives",
+          "id": "model_alternatives",
+          "title": "以异类例子叠解释，再将不可用工具灰化、替代选项入列并连接共同目标",
+          "intent": "讨论大家看到优质结果却可能自己用不到原方法的情况，说明还有其他可选方法，并强调目标依旧一致。",
+          "tags": [
+            "候选可用性",
+            "关系示意",
+            "聚焦选中"
+          ],
+          "duration": 10.0,
+          "required_material_count": 2,
+          "materials": [
+            "不同作品示例",
+            "三个工具/方法标签及共同目标图标"
+          ],
+          "cue_chain": "举模型产生多样作品 -> 点明原因 -> 说明原方案未必可用 -> 列举其他可用选项 -> 说明仍然要实现同种成果",
+          "actions": [
+            {
+              "source_sec": 62.0,
+              "clip_sec": 0.6,
+              "cue": "举模型产生多样作品",
+              "action": "不同风格成果连续满幅切换。"
+            },
+            {
+              "source_sec": 65.0,
+              "clip_sec": 3.6,
+              "cue": "点明原因",
+              "action": "背景成果被压暗，中央白色原因短句叠加并跨下一例保持。"
+            },
+            {
+              "source_sec": 67.0,
+              "clip_sec": 5.6,
+              "cue": "说明原方案未必可用",
+              "action": "切白底，第一工具名和小叉显示。"
+            },
+            {
+              "source_sec": 68.17,
+              "clip_sec": 6.77,
+              "cue": "列举其他可用选项",
+              "action": "第一工具灰化，黑色第二、第三标签依次排在下方，右端分别加通过标记。"
+            },
+            {
+              "source_sec": 70.0,
+              "clip_sec": 8.6,
+              "cue": "说明仍然要实现同种成果",
+              "action": "整个选项列表缩进笔记本示意框，右侧目标卡出现并通过箭头相连，第一灰项保留。"
+            }
+          ],
+          "final_score": 0.5583,
+          "semantic_score": 0.5221,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:974b515e:08-capability-source-chain",
+          "id": "08-capability-source-chain",
+          "title": "文档逐段证据 → 底部解释 → 能力组合示意",
+          "intent": "口播连续说明一个系统的两个补充属性：它与现有工作能并行、它怎样与已有工具组合。每个属性有原文依据，应在同一证据区域先强调相关句，再用一行简明说明或另一个素材支撑。",
+          "tags": [
+            "原文局部标注",
+            "原文滚动定位",
+            "多证据接力",
+            "解释接力"
+          ],
+          "duration": 7.65,
+          "required_material_count": 4,
+          "materials": [
+            "两处产品说明原文截图（正文局部可读）",
+            "与组合关系相符的界面/演示截图",
+            "简短中文标签",
+            "固定小章节标记"
+          ],
+          "cue_chain": "默认不抢鼠标 -> 你在前台干活、系统在后台 -> 自身不带模型 -> 与已有AI工具组合使用 -> 接入即可使用",
+          "actions": [
+            {
+              "source_sec": 47.0,
+              "clip_sec": 0.55,
+              "cue": "默认不抢鼠标",
+              "action": "双窗演示被同位置说明页局部替换；顶部相关英文行被金色框及中文标签指认。"
+            },
+            {
+              "source_sec": 48.6,
+              "clip_sec": 2.15,
+              "cue": "你在前台干活、系统在后台",
+              "action": "窗下出现中文前后台对照短句，原文高亮保留，背景和章节仍不动。"
+            },
+            {
+              "source_sec": 50.7,
+              "clip_sec": 4.25,
+              "cue": "自身不带模型",
+              "action": "内容区换到另一段原文，相关小句变成新高亮标签；前一段原文与窗下解说退去。"
+            },
+            {
+              "source_sec": 52.1,
+              "clip_sec": 5.65,
+              "cue": "与已有AI工具组合使用",
+              "action": "中央窗口改为深色演示面板，白/蓝文字逐条出现；其下加组合关系解释，前一说明不再同屏。"
+            },
+            {
+              "source_sec": 53.6,
+              "clip_sec": 7.15,
+              "cue": "接入即可使用",
+              "action": "保持演示面板与下方解释，随后切回榜单。"
+            }
+          ],
+          "final_score": 0.5563,
+          "semantic_score": 0.5195,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "柱子哥TzFilm:17ff1e49:additional_audio",
+          "id": "additional_audio",
+          "title": "实际声音工作区内选中功能，右侧能力标签和连接关系递增",
+          "intent": "介绍某工具除核心功能外还有其他相关能力，要在真实界面中逐一定位，再在旁侧用短关系图总结。",
+          "tags": [
+            "界面实录",
+            "局部标记",
+            "并列列举",
+            "关系分支"
+          ],
+          "duration": 6.64,
+          "required_material_count": 1,
+          "materials": [
+            "实际音频工作页面、不同素材预览、功能及连接标识"
+          ],
+          "cue_chain": "还可以生成背景音乐 -> 还能生成音效 -> 说明可连接其他应用 -> 总结额外能力",
+          "actions": [
+            {
+              "source_sec": 235.5,
+              "clip_sec": 0.38,
+              "cue": "还可以生成背景音乐",
+              "action": "白色工作区进入，左栏/对应功能位置被标。"
+            },
+            {
+              "source_sec": 237.0,
+              "clip_sec": 1.88,
+              "cue": "还能生成音效",
+              "action": "右侧新增第二短标签，原界面不动。"
+            },
+            {
+              "source_sec": 239.5,
+              "clip_sec": 4.38,
+              "cue": "说明可连接其他应用",
+              "action": "右侧换为两个接口标记与统一的应用节点，线连接。"
+            },
+            {
+              "source_sec": 240.8,
+              "clip_sec": 5.68,
+              "cue": "总结额外能力",
+              "action": "右侧说明短行加入，左真实窗持续作为来源。"
+            }
+          ],
+          "final_score": 0.5533,
+          "semantic_score": 0.5155,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        }
+      ]
+    },
+    "composition": {
+      "tag": "composition",
+      "candidates": [
+        {
+          "card_uid": "FredTalk:e8bb2e22:ranking-and-rotation",
+          "id": "ranking-and-rotation",
+          "title": "预览卡补来源标，切旧排行、新排行变动，底部重复序列转混排",
+          "intent": "口播指出长期固定排名会导致结果重复、不同批次需要公平轮换；适合同时显示候选种类、前后排名和重复性如何改变，勿把换序等于质量提高。",
+          "tags": [
+            "前后对比",
+            "排序变化",
+            "同级轮流聚焦",
+            "重复减少",
+            "重复迭代"
+          ],
+          "duration": 10.64,
+          "required_material_count": 1,
+          "materials": [
+            "五种候选预览、同式排行五行及各自来源标，旧/新顺序示意小序列"
+          ],
+          "cue_chain": "新组件也需要被用到 -> 之前旧项总在前面 -> 较单一的顺序 -> 现在能轮流排 -> 避免视觉重复 -> 多样性变化",
+          "actions": [
+            {
+              "source_sec": 82.1,
+              "clip_sec": 0.21,
+              "cue": "新组件也需要被用到",
+              "action": "五张预览下方增加来源类小徽章，已有名称保留。"
+            },
+            {
+              "source_sec": 85.3,
+              "clip_sec": 3.41,
+              "cue": "之前旧项总在前面",
+              "action": "切白底五行排行，从上到下依次出现，左侧黑胶囊以前。"
+            },
+            {
+              "source_sec": 86.6,
+              "clip_sec": 4.71,
+              "cue": "较单一的顺序",
+              "action": "完整五行可见，各行右边来源徽章相同/集中。"
+            },
+            {
+              "source_sec": 88.3,
+              "clip_sec": 6.41,
+              "cue": "现在能轮流排",
+              "action": "左黑牌替换为现在，排行内容和位置随换序更新；同一行结构保留。"
+            },
+            {
+              "source_sec": 90.8,
+              "clip_sec": 8.91,
+              "cue": "避免视觉重复",
+              "action": "底部新增多项相似缩略图组成的小序列，随后换为多种不同缩略图。"
+            },
+            {
+              "source_sec": 92.2,
+              "clip_sec": 10.31,
+              "cue": "多样性变化",
+              "action": "新排行保持，底部序列显示混合结果。"
+            }
+          ],
+          "final_score": 0.6065,
+          "semantic_score": 0.5864,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:a12cb1ba:reuse-vs-new",
+          "id": "reuse-vs-new",
+          "title": "已开通路段疾驰，新路段停下处理",
+          "intent": "一个流程由已完成可复用的长部分和新增必须重做的短部分组成；口播分别解释两个状态以及另一类完全新产出的工作。",
+          "tags": [
+            "概念类比",
+            "流程分段",
+            "状态对照",
+            "前缀复用"
+          ],
+          "duration": 18.0,
+          "required_material_count": 4,
+          "materials": [
+            "分成两段的路径和固定长度",
+            "载体、执行角色",
+            "不同状态颜色",
+            "新产出的小块"
+          ],
+          "cue_chain": "输入有两种计价情况 -> 前段已经被处理过 -> 直接复用旧部分 -> 用早已挖通的隧道类比 -> 新内容需要从头处理 -> 给未命中状态命名 -> 输出是新写的",
+          "actions": [
+            {
+              "source_sec": 144.5,
+              "clip_sec": 1.29,
+              "cue": "输入有两种计价情况",
+              "action": "背景仍是矿洞，前景变为长棕路径和末尾斜纹短段，各自有标签。"
+            },
+            {
+              "source_sec": 149.3,
+              "clip_sec": 6.09,
+              "cue": "前段已经被处理过",
+              "action": "长段由棕变亮黄，出现已缓存提示，末端斜纹段不变。"
+            },
+            {
+              "source_sec": 150.7,
+              "clip_sec": 7.49,
+              "cue": "直接复用旧部分",
+              "action": "矿车从左向右在长段上移动并伴随速度线，右上定义牌出现。"
+            },
+            {
+              "source_sec": 153.8,
+              "clip_sec": 10.59,
+              "cue": "用早已挖通的隧道类比",
+              "action": "车在长段右侧停留，强调标签与短段均保留。"
+            },
+            {
+              "source_sec": 156.0,
+              "clip_sec": 12.79,
+              "cue": "新内容需要从头处理",
+              "action": "角色从车旁移到右侧斜纹区，举工具作业；车停在亮黄长段末。"
+            },
+            {
+              "source_sec": 158.0,
+              "clip_sec": 14.79,
+              "cue": "给未命中状态命名",
+              "action": "右侧短段转橙并出现红标签，前段依旧黄。"
+            },
+            {
+              "source_sec": 160.0,
+              "clip_sec": 16.79,
+              "cue": "输出是新写的",
+              "action": "右上新增几个彩块及说明，长短两段仍在底部。"
+            }
+          ],
+          "final_score": 0.5979,
+          "semantic_score": 0.575,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:e8bb2e22:search-error-to-matches",
+          "id": "search-error-to-matches",
+          "title": "从当前文件行切终端错误，高亮故障后清除并输出多个匹配样卡",
+          "intent": "口播先展示原有检索为什么失败，再切修正后的检索中多种常见查询及对应结果；适合错误证据→状态纠正→可辨认匹配结果的闭合。",
+          "tags": [
+            "错误与修正",
+            "输入到结果",
+            "逐项列举",
+            "界面证据"
+          ],
+          "duration": 12.59,
+          "required_material_count": 1,
+          "materials": [
+            "脱敏原错误/新结果的示范录屏或静态素材、五种查询短词及其真实匹配预览"
+          ],
+          "cue_chain": "聚焦当前改动 -> 查找组件 -> 过去这里会坏 -> 现在改正 -> 检索返回匹配内容 -> 各种常见说法也能匹配 -> 多个类别全部都能查",
+          "actions": [
+            {
+              "source_sec": 69.6,
+              "clip_sec": 0.3,
+              "cue": "聚焦当前改动",
+              "action": "树中行独立变成白底窄标签。"
+            },
+            {
+              "source_sec": 70.5,
+              "clip_sec": 1.2,
+              "cue": "查找组件",
+              "action": "切暗色带窗标的输入窗，文字逐步填入。"
+            },
+            {
+              "source_sec": 73.9,
+              "clip_sec": 4.6,
+              "cue": "过去这里会坏",
+              "action": "下方新增错误多行，最后一行变红。"
+            },
+            {
+              "source_sec": 75.4,
+              "clip_sec": 6.1,
+              "cue": "现在改正",
+              "action": "背景灰化突出错误行，随后回白底、旧错误被划掉，窗内清空。"
+            },
+            {
+              "source_sec": 77.2,
+              "clip_sec": 7.9,
+              "cue": "检索返回匹配内容",
+              "action": "相同窗内出现编号结果列表。"
+            },
+            {
+              "source_sec": 78.3,
+              "clip_sec": 9.0,
+              "cue": "各种常见说法也能匹配",
+              "action": "主窗向上，下面陆续新增黑胶囊查询短词及预览小卡。"
+            },
+            {
+              "source_sec": 80.0,
+              "clip_sec": 10.7,
+              "cue": "多个类别全部都能查",
+              "action": "五张小卡并排在终端下，之后终端退出，卡组居中保留。"
+            }
+          ],
+          "final_score": 0.5942,
+          "semantic_score": 0.57,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:9bbe237e:incremental-progress",
+          "id": "incremental-progress",
+          "title": "新请求亮起，再按更新说明、进度、遗留疑问顺序提亮",
+          "intent": "口播强调后续新增资料不需要重做，而是基于原进度补充且保留未完成问题；适合让不同区域的现存状态作为证据。",
+          "tags": [
+            "局部高亮",
+            "过程累积",
+            "连续反馈",
+            "多区轮流聚焦",
+            "反馈闭环"
+          ],
+          "duration": 9.83,
+          "required_material_count": 1,
+          "materials": [
+            "脱敏新增请求、旧项目总览的多区域真实截图、进度与遗留项"
+          ],
+          "cue_chain": "新材料到了 -> 不需要推倒重来 -> 直接补到旧业务框架 -> 续接之前学习进度 -> 保留待问问题 -> 跟着原来的节奏",
+          "actions": [
+            {
+              "source_sec": 52.1,
+              "clip_sec": 0.68,
+              "cue": "新材料到了",
+              "action": "切对话消息近景。"
+            },
+            {
+              "source_sec": 52.9,
+              "clip_sec": 1.48,
+              "cue": "不需要推倒重来",
+              "action": "背景灰化，单条新增消息白色高亮。"
+            },
+            {
+              "source_sec": 53.8,
+              "clip_sec": 2.38,
+              "cue": "直接补到旧业务框架",
+              "action": "切回总览，顶部更新说明横条提亮。"
+            },
+            {
+              "source_sec": 56.5,
+              "clip_sec": 5.08,
+              "cue": "续接之前学习进度",
+              "action": "亮区从说明切换到上排进展数值，其他区域位置不变。"
+            },
+            {
+              "source_sec": 58.0,
+              "clip_sec": 6.58,
+              "cue": "保留待问问题",
+              "action": "高亮转到右侧问题列表，进度卡回灰。"
+            },
+            {
+              "source_sec": 59.8,
+              "clip_sec": 8.38,
+              "cue": "跟着原来的节奏",
+              "action": "切回文档会话，随后只提亮下方整合段落。"
+            }
+          ],
+          "final_score": 0.5878,
+          "semantic_score": 0.5616,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "柱子哥TzFilm:8bc17010:service_loop",
+          "id": "service_loop",
+          "title": "资料栈长期增高，客户发问沿弧线往返，最终形成反馈更新",
+          "intent": "讲需要一方持续积累信息、另一方处理外部请求，并能获得更新后的资料，画面要展示三方及信息双向流转，不只画静态连接。",
+          "tags": [
+            "资料交接",
+            "资料累积",
+            "关系分支",
+            "反馈循环"
+          ],
+          "duration": 17.6,
+          "required_material_count": 1,
+          "materials": [
+            "左右角色的知识/请求堆、多个客户图标、方向不同的连接弧、问题和反馈短条"
+          ],
+          "cue_chain": "把两个角色结合 -> 持续积累资料 -> 另一位处理客户 -> 客户提出问题 -> 给出更深入的了解 -> 反馈服务结果 -> 体验持续更新的记忆",
+          "actions": [
+            {
+              "source_sec": 372.5,
+              "clip_sec": 1.3,
+              "cue": "把两个角色结合",
+              "action": "左边蓝色资料堆和中间较小紫色服务堆分别出现。"
+            },
+            {
+              "source_sec": 376.6,
+              "clip_sec": 5.4,
+              "cue": "持续积累资料",
+              "action": "左侧新白条不断插入增加高度，右堆原位。"
+            },
+            {
+              "source_sec": 379.2,
+              "clip_sec": 8.0,
+              "cue": "另一位处理客户",
+              "action": "右侧竖列客户轮廓逐项出现，两个堆仍在。"
+            },
+            {
+              "source_sec": 381.1,
+              "clip_sec": 9.9,
+              "cue": "客户提出问题",
+              "action": "灰弧线从右侧客户连到服务角色，问题胶囊沿弧线出现。"
+            },
+            {
+              "source_sec": 382.4,
+              "clip_sec": 11.2,
+              "cue": "给出更深入的了解",
+              "action": "另一条弧线连左资料源；资料新条从左侧出现、横向送向服务堆。"
+            },
+            {
+              "source_sec": 384.7,
+              "clip_sec": 13.5,
+              "cue": "反馈服务结果",
+              "action": "青色答复胶囊由服务堆沿曲线送向右侧客户，资料堆不动。"
+            },
+            {
+              "source_sec": 387.1,
+              "clip_sec": 15.9,
+              "cue": "体验持续更新的记忆",
+              "action": "左侧用户标识与资料堆之间增加更新指示及循环线，完整三方关系同屏。"
+            }
+          ],
+          "final_score": 0.5858,
+          "semantic_score": 0.5588,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        }
+      ]
+    },
+    "summary": {
+      "tag": "summary",
+      "candidates": [
+        {
+          "card_uid": "FredTalk:042c3441:deployment_limits",
+          "id": "deployment_limits",
+          "title": "简短部署步骤与时间结论，再单独强调限制",
+          "intent": "快速讲清一个任务需要准备的少量步骤、时间或资源，并在之后提醒明确的适用限制；应避免把限制藏在小字中。",
+          "tags": [
+            "步骤累积",
+            "数量强调",
+            "限制提示"
+          ],
+          "duration": 7.0,
+          "required_material_count": 1,
+          "materials": [
+            "编号步骤、计时数字和所需资源说明、清晰的来源免责声明"
+          ],
+          "cue_chain": "介绍设置方式 -> 说明继续准备 -> 说明耗时及资源要求 -> 提醒作者明确限定用途 -> 强调边界",
+          "actions": [
+            {
+              "source_sec": 100.0,
+              "clip_sec": 0.1,
+              "cue": "介绍设置方式",
+              "action": "黑底正上方出现小计时标题，第一行带编号的横向金框步骤可见。"
+            },
+            {
+              "source_sec": 100.7,
+              "clip_sec": 0.8,
+              "cue": "说明继续准备",
+              "action": "其他两行步骤依次补齐，计时数字变化，已有行固定。"
+            },
+            {
+              "source_sec": 102.0,
+              "clip_sec": 2.1,
+              "cue": "说明耗时及资源要求",
+              "action": "计时定格，三行保留；下方新增资源短语。"
+            },
+            {
+              "source_sec": 102.8,
+              "clip_sec": 2.9,
+              "cue": "提醒作者明确限定用途",
+              "action": "流程场景退出，白色声明卡居中；危险或限制性句子用不同颜色强调，其他文本仍可读。"
+            },
+            {
+              "source_sec": 104.6,
+              "clip_sec": 4.7,
+              "cue": "强调边界",
+              "action": "声明中的关键字出现黄色底纹，卡框和标题不动。"
+            }
+          ],
+          "final_score": 0.5882,
+          "semantic_score": 0.562,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:c42afd27:request-to-link",
+          "id": "request-to-link",
+          "title": "简短请求→实际结果与四项状态→可分享交付",
+          "intent": "口播先说只用一句需求即可开始，然后列出若干必需环节完成，最后给出一个可点击或可分享的交付结果；要把请求、工作、交付区分。",
+          "tags": [
+            "新闻发布",
+            "请求执行",
+            "逐步确认",
+            "交互演示"
+          ],
+          "duration": 5.23,
+          "required_material_count": 3,
+          "materials": [
+            "匿名化请求截图、实际工作成果录屏",
+            "四项状态标签",
+            "可分享结果截图（可用虚构链接）"
+          ],
+          "cue_chain": "说出一句需求 -> 工具开始搭建 -> 逐步完成环节 -> 完成必需环节 -> 给出可分享的交付",
+          "actions": [
+            {
+              "source_sec": 52.8,
+              "clip_sec": 0.55,
+              "cue": "说出一句需求",
+              "action": "编号换 06，白色输入窗口出现，下方名称及短句表述。"
+            },
+            {
+              "source_sec": 54.1,
+              "clip_sec": 1.85,
+              "cue": "工具开始搭建",
+              "action": "切到实际结果录屏窗口，下面 2×2 四项待确认状态。"
+            },
+            {
+              "source_sec": 54.8,
+              "clip_sec": 2.55,
+              "cue": "逐步完成环节",
+              "action": "状态标记依次从暗圈变金色对勾，已完成保持；录屏在上方继续。"
+            },
+            {
+              "source_sec": 55.5,
+              "clip_sec": 3.25,
+              "cue": "完成必需环节",
+              "action": "四项全部亮起，页面录屏不换外层位置。"
+            },
+            {
+              "source_sec": 56.5,
+              "clip_sec": 4.25,
+              "cue": "给出可分享的交付",
+              "action": "切到结果链接页面，四状态卡退出，下方新增交付说明。"
+            }
+          ],
+          "final_score": 0.5863,
+          "semantic_score": 0.5595,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:a342b855:talk-08",
+          "id": "talk-08",
+          "title": "从候选里选一项 → 提交追问 → 右侧生成文档",
+          "intent": "前面已经得到多项建议，接下来口播明确从中选一项继续推进并生成一个文件或更完整产物；要突出选择与产物，不必重复前一张候选说明。",
+          "tags": [
+            "录屏演示",
+            "全局到局部",
+            "输入输出",
+            "结果揭晓"
+          ],
+          "duration": 4.85,
+          "required_material_count": 2,
+          "materials": [
+            "候选结果尾部及选择者提交追问的录屏",
+            "可打开真实产物的预览页面"
+          ],
+          "cue_chain": "最终选择一个继续做 -> 继续开发 -> 结果效率很高 -> 效率很高 -> 展示具体产物",
+          "actions": [
+            {
+              "source_sec": 80.0,
+              "clip_sec": 0.25,
+              "cue": "最终选择一个继续做",
+              "action": "视野推到下方输入区，上一轮回复末尾仍在上部，输入逐字变化。"
+            },
+            {
+              "source_sec": 81.5,
+              "clip_sec": 1.75,
+              "cue": "继续开发",
+              "action": "切到较完整的对话，输入变成新用户消息，空白回复区开始生成。"
+            },
+            {
+              "source_sec": 82.5,
+              "clip_sec": 2.75,
+              "cue": "结果效率很高",
+              "action": "下方多个文本段出现并显示文档附件。"
+            },
+            {
+              "source_sec": 83.5,
+              "clip_sec": 3.75,
+              "cue": "效率很高",
+              "action": "右侧打开新的文档阅读窗，旧对话移至左侧收窄，两个区域同屏。"
+            },
+            {
+              "source_sec": 84.0,
+              "clip_sec": 4.25,
+              "cue": "展示具体产物",
+              "action": "右窗文档正文突出，左对话继续作为来源保留。"
+            }
+          ],
+          "final_score": 0.5818,
+          "semantic_score": 0.5535,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:28593e54:pain",
+          "id": "pain",
+          "title": "已有能力缩到左边，右边补齐现实痛点",
+          "intent": "先肯定已经解决的一两项能力，随后用“可是、真正要做的是……”转向多个仍未解决的实际任务，并希望观众在同一画面看到落差。",
+          "tags": [
+            "痛点",
+            "对照",
+            "并列",
+            "扩展"
+          ],
+          "duration": 8.4,
+          "required_material_count": 4,
+          "materials": [
+            "已具备能力示例卡",
+            "任务截图或竖图",
+            "每项短标签",
+            "完成标记"
+          ],
+          "cue_chain": "列出已有能力 -> 肯定这两件事做得不错 -> 话锋转向真正的工作 -> 连续举具体任务 -> 强调无法触及这些事情",
+          "actions": [
+            {
+              "source_sec": 6.4,
+              "clip_sec": 0.1,
+              "cue": "列出已有能力",
+              "action": "白底中上下排列一张深色代码卡和一张白色文档卡；两张内容都在中心区域。"
+            },
+            {
+              "source_sec": 7.5,
+              "clip_sec": 1.2,
+              "cue": "肯定这两件事做得不错",
+              "action": "代码和文档右上角依次出现深色圆形对勾，两卡位置不变。"
+            },
+            {
+              "source_sec": 9.8,
+              "clip_sec": 3.5,
+              "cue": "话锋转向真正的工作",
+              "action": "原本居中的两张卡一起缩小并向左移，保持上下关系和对勾，右侧腾出空位。"
+            },
+            {
+              "source_sec": 10.5,
+              "clip_sec": 4.2,
+              "cue": "连续举具体任务",
+              "action": "右侧由左向右出现任务截图及下方短名：第一张先出现，然后第二、第三张补齐，左侧能力卡保持不动。"
+            },
+            {
+              "source_sec": 13.6,
+              "clip_sec": 7.3,
+              "cue": "强调无法触及这些事情",
+              "action": "保留左右对照，左侧指示鼠标接近现有卡边缘；淡紫色结论补在下方，随后整组下移淡出。"
+            }
+          ],
+          "final_score": 0.5743,
+          "semantic_score": 0.5435,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        },
+        {
+          "card_uid": "FredTalk:9bbe237e:persistent-not-once",
+          "id": "persistent-not-once",
+          "title": "深色窗口先出结论，下面补上对立说明",
+          "intent": "刚完成一次演示后要明确它是持续过程而非一次性产物，并为后续例子立论；适合一句主张加否定限定。",
+          "tags": [
+            "结论",
+            "反差",
+            "标题揭晓"
+          ],
+          "duration": 3.57,
+          "required_material_count": 1,
+          "materials": [
+            "深色窗口、主标题、简短反差副标题"
+          ],
+          "cue_chain": "指出产品特别之处 -> 持续带教 -> 不只是一次性的文档整理",
+          "actions": [
+            {
+              "source_sec": 48.1,
+              "clip_sec": 0.25,
+              "cue": "指出产品特别之处",
+              "action": "深色拟态窗口盖入白底。"
+            },
+            {
+              "source_sec": 48.7,
+              "clip_sec": 0.85,
+              "cue": "持续带教",
+              "action": "中央主标题逐字补齐。"
+            },
+            {
+              "source_sec": 49.8,
+              "clip_sec": 1.95,
+              "cue": "不只是一次性的文档整理",
+              "action": "标题原位，下方出现较小灰字，末词紫色。"
+            }
+          ],
+          "final_score": 0.573,
+          "semantic_score": 0.5418,
+          "bandit_theta": 0.6667,
+          "recency_penalty": 0.0,
+          "disambiguation_note": null
+        }
+      ]
+    }
+  }
+}

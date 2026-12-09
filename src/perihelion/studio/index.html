@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion Selection Studio · Perihelion</title>
+  <link rel="stylesheet" href="/studio-assets/studio.css?v=review">
+  <script src="/studio-assets/studio.js?v=review" defer></script>
+  <script src="/studio-assets/review.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">◈</span><span>Motion Selection Studio<small>PERIHELION</small></span></div>
+    <div class="connection">
+      <span id="health" class="health" role="status">正在连接</span>
+      <label for="token">Bearer Token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" aria-label="Bearer Token">
+      <button id="save-token" type="button" class="button small">保存</button>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="工作台视图">
+    <button type="button" data-view="review">整期选卡</button>
+    <button type="button" data-view="search" aria-current="page">选卡与原片</button>
+    <button type="button" data-view="feedback">反馈与排名</button>
+    <button type="button" data-view="verify">时间轴校验</button>
+    <button type="button" data-view="eval">评测账本</button>
+  </nav>
+  <main>
+    <section id="view-review" hidden>
+      <div class="section-heading">
+        <div><h1 id="review-title">整期选卡</h1><p id="review-caption">打开 Grokbot 创建的口播会话。</p></div>
+        <button id="review-list-button" class="button" type="button" hidden>返回会话列表</button>
+      </div>
+      <p id="review-status" class="status" role="status"></p>
+      <button id="review-retry" class="button" type="button" hidden>重新加载</button>
+      <div id="review-list" class="panel padded"></div>
+      <div id="review-workspace" hidden>
+        <div class="panel padded review-controls">
+          <div class="review-progress">
+            <strong id="review-progress-label"></strong>
+            <progress id="review-progress" max="1" value="0" aria-labelledby="review-progress-label"></progress>
+          </div>
+          <form id="review-finalize-form">
+            <label for="review-reason">修改原因</label>
+            <select id="review-reason">
+              <option value="style_preference">风格偏好</option>
+              <option value="missing_material">临时缺素材</option>
+            </select>
+            <label class="checkbox"><input id="review-session-only" type="checkbox"> 仅本期，不更新长期偏好</label>
+            <button id="review-finalize" class="button primary" type="submit" disabled>确认定稿并回流偏好</button>
+          </form>
+          <button id="review-copy" class="button primary" type="button" hidden>复制定稿 JSON</button>
+        </div>
+        <section id="review-summary" class="panel padded" aria-label="定稿反馈" hidden></section>
+        <div class="search-layout review-layout">
+          <aside class="panel padded review-sidebar">
+            <h2>口播段落</h2>
+            <ol id="review-segments" class="review-segments"></ol>
+          </aside>
+          <div class="results-area">
+            <div class="panel padded review-script">
+              <div class="section-heading">
+                <div><h2 id="review-segment-title"></h2><p id="review-segment-meta"></p></div>
+                <button id="review-next" class="button small" type="button">下一段</button>
+              </div>
+              <p id="review-asr" class="review-asr"></p>
+              <p id="review-hint" class="muted"></p>
+              <p id="review-repeat" class="callout" hidden></p>
+              <p id="review-relaxed" class="muted" hidden>这个时长没有匹配结果，以下候选已放宽时长限制。</p>
+            </div>
+            <div id="review-cards" class="card-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="view-search" class="search-layout">
+      <form id="search-form" class="panel query-panel">
+        <div class="section-heading"><h1>检索条件</h1></div>
+        <div class="presets" aria-label="一键演示">
+          <button type="button" class="button small" data-preset="pain">痛点转折</button>
+          <button type="button" class="button small" data-preset="selection">候选揭晓</button>
+          <button type="button" class="button small" data-preset="composition">拆解组成</button>
+        </div>
+        <label for="asr-text">口播台词 <code>asr_text</code></label>
+        <textarea id="asr-text" rows="5" placeholder="粘贴要配动效的这一段口播"></textarea>
+        <label for="hint">修辞意图 <code>discourse_hint</code></label>
+        <textarea id="hint" rows="3" placeholder="这段话要表达怎样的内容关系？"></textarea>
+        <label for="tag">修辞桶 <code>discourse_tag</code></label>
+        <select id="tag">
+          <option value="hook">hook · 开场</option>
+          <option value="pain">pain · 痛点</option>
+          <option value="contrast">contrast · 对比</option>
+          <option value="selection">selection · 选择</option>
+          <option value="composition">composition · 组成</option>
+          <option value="steps">steps · 步骤</option>
+          <option value="demo">demo · 演示</option>
+          <option value="summary">summary · 总结</option>
+          <option value="general" selected>general · 通用</option>
+        </select>
+        <div class="form-row">
+          <div><label for="duration">目标时长（秒）</label><input id="duration" type="number" min="0.01" step="0.01" placeholder="不限"></div>
+          <div><label for="top-k">候选数</label><input id="top-k" type="number" required min="1" max="20" value="5"></div>
+        </div>
+        <label for="used">已用卡片 <code>used_card_ids</code></label>
+        <textarea id="used" rows="2" placeholder="按使用顺序填入 UID，支持逗号或换行"></textarea>
+        <button id="search-submit" class="button primary" type="submit">检索动效卡</button>
+      </form>
+      <div class="results-area">
+        <div class="section-heading results-heading">
+          <div><h1>候选动效</h1><p>播放原片，对照口播意图与排序分数。</p></div>
+          <span id="search-count" class="pill">0 张候选</span>
+        </div>
+        <p id="search-status" class="status" role="status"></p>
+        <div id="results" class="card-grid"><div class="empty">填写口播或选择左侧的演示样例，开始检索。</div></div>
+      </div>
+    </section>
+    <section id="view-feedback" hidden>
+      <div class="section-heading"><div><h1>反馈与排名</h1><p>查看人工换卡写入的 Bandit 更新与错题记忆。</p></div></div>
+      <div id="feedback-panel" class="panel padded">
+        <div id="feedback-result" class="empty">在候选卡上选择「采纳此卡替代 #1」，这里会显示反馈结果。</div>
+        <button id="compare-button" class="button primary" type="button" hidden>立即重搜对比排名变化</button>
+        <p id="compare-status" class="status" role="status"></p>
+        <div id="rank-compare"></div>
+      </div>
+    </section>
+    <section id="view-verify" hidden>
+      <div class="section-heading"><div><h1>时间轴校验</h1><p>导入 Grokbot 草稿，对照字幕区间、卡片区间和子节拍。</p></div></div>
+      <form id="verify-form" class="panel padded">
+        <div class="editor-grid">
+          <div><label for="draft-json">动效草稿 <code>draft_cards</code></label><textarea id="draft-json" class="json-editor" rows="9" placeholder="粘贴数组或包含 draft_cards 的 JSON 对象"></textarea></div>
+          <div><label for="asr-json">逐句字幕 <code>asr_segments</code></label><textarea id="asr-json" class="json-editor" rows="9" placeholder="粘贴逐句字幕数组">[]</textarea></div>
+        </div>
+        <div class="form-actions"><label>视频总时长（可选） <input id="verify-duration" type="number" min="0.01" step="0.01" placeholder="秒"></label><button id="verify-submit" type="submit" class="button primary">校验时间轴</button></div>
+      </form>
+      <p id="verify-status" class="status" role="status"></p>
+      <div id="timeline"></div>
+      <div id="violations"></div>
+    </section>
+    <section id="view-eval" hidden>
+      <div class="section-heading"><div><h1>评测账本</h1><p>对比策略版本的召回、首选命中率和子节拍误差。</p></div><button id="refresh-eval" class="button" type="button">刷新账本</button></div>
+      <p id="eval-status" class="status" role="status"></p>
+      <div id="eval-comparison" class="eval-grid"></div>
+      <div id="eval-table" class="panel padded"></div>
+    </section>
+  </main>
+  <dialog id="feedback-dialog">
+    <form id="feedback-form" class="padded">
+      <div class="section-heading"><h2>采纳此卡替代 #1</h2><button id="close-feedback" class="button small" type="button" aria-label="关闭">关闭</button></div>
+      <p id="replace-summary"></p>
+      <label for="edit-reason">修改原因</label>
+      <select id="edit-reason"><option value="style_preference">风格偏好 · style_preference</option><option value="missing_material">临时缺素材 · missing_material</option></select>
+      <label class="checkbox"><input id="session-only" type="checkbox"> 仅本次调试，不更新长期偏好</label>
+      <p id="feedback-status" class="status" role="status"></p>
+      <button id="feedback-submit" type="submit" class="button primary">提交换卡反馈</button>
+    </form>
+  </dialog>
+</body>
+</html>
