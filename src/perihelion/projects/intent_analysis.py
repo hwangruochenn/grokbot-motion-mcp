@@ -1,4 +1,4 @@
-"""Analyze a confirmed M1 snapshot in two model stages."""
+"""Analyze a confirmed M1 snapshot and optionally rewrite retrieval queries."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from .intent import (
     IntentFrame,
     IntentRun,
     IntentSegment,
+    RetrievalHints,
     Segmentation,
     build_query,
     validate_boundaries,
@@ -134,9 +135,13 @@ def revise_intent(
         run.global_context,
         legacy=run.prompt_version == "1",
     )
+    if segment.retrieval_source != "legacy":
+        frame = frame.model_copy(update={"semantic_hint": "", "structure_hint": ""})
     revised = segment.model_copy(
         update={
             "frame": frame,
+            "retrieval_hints": None,
+            "retrieval_source": "legacy" if segment.retrieval_source == "legacy" else "asr",
             "degraded": False,
             "route_query": build_query(segment.subtitles, frame),
         }
@@ -157,17 +162,21 @@ def analyze_project(
     complete: Callable[[str, dict, type[StrictModel]], ModelReply],
     boundaries: Segmentation | None = None,
     max_workers: int = 1,
+    rewrite: bool = False,
 ) -> IntentRun:
     builder = ContextBuilder(project)
     segment_prompt = (_PROMPTS / "segmentation_v1.md").read_text(encoding="utf8")
     extract_prompt = (_PROMPTS / "intent_extraction_v1.md").read_text(encoding="utf8")
+    rewrite_prompt = (
+        (_PROMPTS / "retrieval_hint_v1.md").read_text(encoding="utf8") if rewrite else ""
+    )
     if not 1 <= max_workers <= 16:
         raise ValueError("max_workers must be between 1 and 16")
     attempts: list[IntentAttempt] = []
     subtitles = project.subtitles
 
     def validated[Result: StrictModel](
-        stage: Literal["segment", "extract"],
+        stage: Literal["segment", "extract", "rewrite"],
         number: int | None,
         prompt: str,
         payload: dict,
@@ -192,9 +201,9 @@ def analyze_project(
                 return parsed
             except httpx.HTTPStatusError as exc:
                 code = exc.response.status_code
-                if code not in {408, 429, 500, 502, 503, 504}:
+                if stage != "rewrite" and code not in {408, 429, 500, 502, 503, 504}:
                     raise ValueError(f"intent model API returned HTTP {code}") from exc
-                attempt.error = f"intent model temporarily unavailable (HTTP {code})"
+                attempt.error = f"intent model request failed (HTTP {code})"
                 return None
             except httpx.TransportError as exc:
                 attempt.error = f"intent model connection failed ({type(exc).__name__})"
@@ -268,12 +277,40 @@ def analyze_project(
                 check_frame,
                 log,
             )
+        query = build_query(current, frame)
+        source = "asr" if rewrite else "legacy"
+        hints = None
+        if rewrite and frame is not None:
+            hints = validated(
+                "rewrite",
+                index + 1,
+                rewrite_prompt,
+                builder.retrieval(info, current, frame),
+                RetrievalHints,
+                lambda result: result.validate_for(frame),
+                log,
+            )
+            if hints:
+                source = "model"
+            else:
+                semantic = "；".join(r.description for r in frame.relations)
+                structure = " → ".join(b.description for b in frame.progression)
+                if semantic or structure:
+                    source = "frame"
+                    hints = RetrievalHints(
+                        semantic_hint=semantic or structure,
+                        structure_hint=structure or semantic,
+                        beat_hints=[],
+                    )
+            query.discourse_hint = hints.semantic_hint if hints else ""
         return IntentSegment(
+            retrieval_hints=hints,
+            retrieval_source=source,
             subtitles=current,
             boundary_reason=reason,
             frame=frame,
             degraded=frame is None,
-            route_query=build_query(current, frame),
+            route_query=query,
         ), log
 
     segments = []
@@ -287,7 +324,7 @@ def analyze_project(
         source_revision=project.revision,
         audio_sha256=project.audio.sha256,
         model=model_name,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=PROMPT_VERSION + ("+retrieval_hint_v1" if rewrite else ""),
         segmentation_degraded=segmentation_degraded,
         segments=segments,
         attempts=attempts,

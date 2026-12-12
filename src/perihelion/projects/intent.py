@@ -159,7 +159,36 @@ class IntentFrame(StrictModel):
     structure_hint: str = ""
 
 
+class BeatHint(StrictModel):
+    beat_ids: list[str]
+    hint: str
+
+
+class RetrievalHints(StrictModel):
+    semantic_hint: str
+    structure_hint: str
+    beat_hints: list[BeatHint]
+
+    def validate_for(self, frame: IntentFrame) -> None:
+        if not self.semantic_hint.strip() or not self.structure_hint.strip():
+            raise ValueError("empty semantic or structure hint")
+        ids = [beat.id for beat in frame.progression]
+        seen = set()
+        for item in self.beat_hints:
+            if not item.hint.strip() or not item.beat_ids or item.beat_ids[0] not in ids:
+                raise ValueError(f"empty hint or unknown beat: {item.beat_ids}")
+            start = ids.index(item.beat_ids[0])
+            if ids[start : start + len(item.beat_ids)] != item.beat_ids:
+                raise ValueError(f"expected consecutive beat IDs in order: {item.beat_ids}")
+            key = tuple(item.beat_ids)
+            if key in seen:
+                raise ValueError(f"duplicate beat interval: {key}")
+            seen.add(key)
+
+
 class IntentSegment(StrictModel):
+    retrieval_hints: RetrievalHints | None = None
+    retrieval_source: Literal["legacy", "model", "frame", "asr"] = "legacy"
     subtitles: list[Subtitle]
     boundary_reason: str
     frame: IntentFrame | None = None
@@ -170,7 +199,7 @@ class IntentSegment(StrictModel):
 class IntentAttempt(StrictModel):
     input_refs: dict[str, list[str]] = Field(default_factory=dict)
     prompt_digest: str = ""
-    stage: Literal["segment", "extract"]
+    stage: Literal["segment", "extract", "rewrite"]
     segment_number: int | None
     raw: str | None = None
     error: str | None = None

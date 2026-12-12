@@ -25,9 +25,17 @@ M2.3 每段独立请求一次，携带全局信息、当前段、紧邻的前后
 {"boundaries":[{"end_id":"S002","reason":"完整介绍三个并列对象"},{"end_id":"S004","reason":"进入单项讲解"}]}
 ```
 
-结果按 M1 修订号保存在项目数据库。每段的 `route_query` 可直接构造现有 Router 的查询，适用整卡召回。新结果用原文和 discourse_tag 构造查询，两个 hint 留给 M2.4，历史检索提示仍可读。换字幕或底片后，从新修订重新分析。
+结果按 M1 修订号保存在项目数据库。每段的 `route_query` 可直接构造现有 Router 的查询，适用整卡召回。历史检索提示仍可读。换字幕或底片后，从新修订重新分析。
 
 从结果复制一个段落的 `frame` 到 JSON 文件，修订后用 `revise-intent 1 .\frame.json` 保存为新分析版本。编号从 1 开始。程序保留原始模型尝试和父分析版本。
+
+## M2.4 检索改写
+
+命令行 analyze-intent 默认在各段提取成功后独立改写一次。加 --skip-rewrite 可停在 M2.3。Python 直接调用 analyze_project 时传 rewrite=True 开启。模板在 src/perihelion/prompts/retrieval_hint_v1.md。
+
+在 show-intent 的 segments 中查看 retrieval_hints。semantic_hint 用于 route_query.discourse_hint，structure_hint 记录抽象视觉关系，beat_hints 每项引用一个或多个连续的 beat_ids。局部查询可以为空。结构及局部提示供后续检索使用。本步骤不构建向量索引。
+
+retrieval_source 为 model 表示改写成功。格式或引用校验失败时修复一次，再失败或网络异常时用 frame 的关系和阶段描述回退。无可用分析时标为 asr，使用原文。legacy 代表历史记录或跳过改写。修订已改写的段落会清除旧查询并回退原文。attempts 中 stage 为 rewrite 的记录可追踪输入引用、模板摘要、失败原因及模型用量。
 
 ## 卡库改造样本
 

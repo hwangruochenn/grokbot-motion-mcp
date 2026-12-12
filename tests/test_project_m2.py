@@ -243,3 +243,100 @@ def test_global_ids_survive_distant_reference_and_concurrent_segment_isolation(t
     assert run.segments[-1].frame.progression[0].targets == ["记忆"]
     run_id = store.save_intent(run)
     assert store.load_intent() == (run_id, run)
+
+
+def test_rewrite_repair_and_revision(tmp_path):
+    from perihelion.projects.intent import RetrievalHints
+    from perihelion.projects.intent_analysis import response_schema
+
+    store = ProjectStore(tmp_path)
+    project = _project(store)
+    info = {
+        "topic": "模块",
+        "summary": "列举后展开",
+        "entities": _frame()["entities"],
+        "groups": [],
+    }
+
+    def reply(prompt, payload, schema):
+        if schema is Segmentation:
+            return ModelReply(
+                json.dumps(
+                    {"global_context": info, "boundaries": [{"end_id": "S3", "reason": "组成"}]}
+                )
+            )
+        if schema is IntentFrame:
+            frame = _frame()
+            frame["entities"] = []
+            frame["progression"].append(
+                {
+                    "id": "focus",
+                    "type": "focus",
+                    "targets": ["memory"],
+                    "relation_ids": [],
+                    "description": "进入第二项",
+                    "before_count": None,
+                    "after_count": None,
+                    "evidence": {"subtitle_id": "S3", "quote": "记忆"},
+                }
+            )
+            return ModelReply(json.dumps(frame))
+        assert schema is RetrievalHints
+        assert set(response_schema(schema)["required"]) == {
+            "semantic_hint",
+            "structure_hint",
+            "beat_hints",
+        }
+        assert payload["global_context"]["entities"] == info["entities"]
+        assert "semantic_hint" not in payload["intent_frame"]
+        ids = ["enumerate", "focus"] if "repair" in payload else ["B9"]
+        return ModelReply(
+            json.dumps(
+                {
+                    "semantic_hint": "介绍整体",
+                    "structure_hint": "三项聚焦第二项",
+                    "beat_hints": [{"beat_ids": ids, "hint": "列举后聚焦"}],
+                }
+            )
+        )
+
+    run = analyze_project(project, model_name="fixture", complete=reply, rewrite=True)
+    assert [a.stage for a in run.attempts] == ["segment", "extract", "rewrite", "rewrite"]
+    assert "B9" in run.attempts[-2].error
+    segment = run.segments[0]
+    assert segment.retrieval_source == "model"
+    assert segment.route_query.discourse_hint == "介绍整体"
+    assert segment.retrieval_hints.beat_hints[0].beat_ids == ["enumerate", "focus"]
+    run_id = store.save_intent(run)
+    assert store.load_intent() == (run_id, run)
+    revised = revise_intent(run_id, run, 1, segment.frame)
+    assert revised.segments[0].retrieval_hints is None
+    assert revised.segments[0].route_query.discourse_hint == ""
+
+
+def test_rewrite_fallback_preserves_frame(tmp_path):
+    project = _project(ProjectStore(tmp_path))
+    plan = Segmentation.model_validate({"boundaries": [{"end_id": "S3", "reason": "组成"}]})
+
+    def reply(prompt, payload, schema):
+        if schema is IntentFrame:
+            return ModelReply(json.dumps(_frame()))
+        return ModelReply('{"semantic_hint":" ","structure_hint":"a","beat_hints":[]}')
+
+    run = analyze_project(
+        project, model_name="fixture", complete=reply, boundaries=plan, rewrite=True
+    )
+    segment = run.segments[0]
+    assert not segment.degraded
+    assert segment.retrieval_source == "frame"
+    assert segment.route_query.discourse_hint == segment.frame.progression[0].description
+    assert len(run.attempts) == 3
+    failed = analyze_project(
+        project,
+        model_name="fixture",
+        complete=lambda *_: ModelReply("{}"),
+        boundaries=plan,
+        rewrite=True,
+    )
+    assert failed.segments[0].retrieval_source == "asr"
+    assert all(a.stage == "extract" for a in failed.attempts)

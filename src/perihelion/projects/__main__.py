@@ -49,6 +49,7 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("handoff", help="export confirmed M1 data for intent analysis")
     intent = commands.add_parser("analyze-intent", help="run and save M2 intent analysis")
     intent.add_argument("--boundaries", type=Path, help="optional reviewed semantic boundaries")
+    intent.add_argument("--skip-rewrite", action="store_true", help="stop after M2.3")
     show_intent = commands.add_parser("show-intent", help="read saved M2 intent results")
     show_intent.add_argument("--revision", type=int, help="M1 revision (defaults to current)")
     revise = commands.add_parser("revise-intent", help="save a reviewed intent frame as a new run")
@@ -129,6 +130,7 @@ def _execute(args: argparse.Namespace) -> dict[str, Any]:
                     complete=model,
                     boundaries=boundaries,
                     max_workers=settings.intent_workers,
+                    rewrite=not args.skip_rewrite,
                 )
             return {"run_id": store.save_intent(run), **run.model_dump(mode="json")}
         case "brief":
