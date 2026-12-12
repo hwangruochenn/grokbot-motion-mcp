@@ -68,6 +68,10 @@ class TextEmbedder(Protocol):
     def embed_batch(self, texts: Sequence[str]) -> list[list[float]]: ...
 
 
+class EmbeddingCacheMiss(ValueError):
+    """Required query vectors were unavailable in offline mode."""
+
+
 class HashingTextEmbedder:
     """Deterministic char n-gram feature-hashing embedder (zero external API required)."""
 
@@ -130,6 +134,7 @@ class OpenAICompatibleEmbedder:
         batch_size: int = 10,
         timeout_sec: float = 30.0,
         cache_db_path: Path | None = None,
+        cache_only: bool = False,
     ) -> None:
         self._api_key = api_key
         self._endpoint = f"{base_url.rstrip('/')}/embeddings"
@@ -140,6 +145,7 @@ class OpenAICompatibleEmbedder:
         self._client = self._new_client()
         self._cache: dict[str, list[float]] = {}
         self._cache_db = cache_db_path
+        self._cache_only = cache_only
         if self._cache_db is not None:
             self._init_disk_cache(self._cache_db)
 
@@ -254,6 +260,9 @@ class OpenAICompatibleEmbedder:
                 else:
                     still_missing.append(c)
 
+            if self._cache_only and still_missing:
+                raise EmbeddingCacheMiss(f"本地 embedding 缓存缺少 {len(still_missing)} 条文本的向量")
+
             for start in range(0, len(still_missing), self._batch_size):
                 chunk = still_missing[start : start + self._batch_size]
                 vecs = self._request_chunk(chunk)
@@ -268,8 +277,8 @@ class OpenAICompatibleEmbedder:
         return self.embed_batch([text])[0]
 
 
-def create_embedder(settings: Settings | None = None) -> TextEmbedder:
-    """Create configured API embedder when `PERIHELION_EMBED_API_KEY` is set, else local hash."""
+def create_embedder(settings: Settings | None = None, *, cache_only: bool = False) -> TextEmbedder:
+    """Create the configured cached API embedder, or use local hashing without an API key."""
     cfg = settings or get_settings()
     if cfg.embed_api_key.strip():
         return OpenAICompatibleEmbedder(
@@ -279,6 +288,7 @@ def create_embedder(settings: Settings | None = None) -> TextEmbedder:
             dim=cfg.embed_dim,
             batch_size=cfg.embed_batch_size,
             cache_db_path=cfg.db_path.parent / "embed_cache.db",
+            cache_only=cache_only,
         )
     return HashingTextEmbedder(dim=cfg.embed_dim)
 

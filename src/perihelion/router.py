@@ -171,6 +171,10 @@ class RouteQuery(BaseModel):
         gt=0.0,
         description="目标口播段落时长（秒）；若未传且有 asr_segments 则自动推算",
     )
+    strict_duration_filter: bool = Field(
+        default=False,
+        description="仅用于旧版对照消融；默认 False 不硬丢弃可拉伸动效卡",
+    )
     max_materials: int | None = Field(
         default=None,
         ge=0,
@@ -215,7 +219,7 @@ class RouteQuery(BaseModel):
         raise ValueError("查询内容不能为空")
         
     def resolved_duration_sec(self) -> float | None:
-        """解析用于硬过滤的目标段落时长（秒）。"""
+        """解析用于时长适配的目标段落时长（秒）。"""
         if self.duration_sec:
             return self.duration_sec
 
@@ -234,10 +238,11 @@ class CandidateCard(BaseModel):
     intent_sim: float = Field(description="Channel 1 修辞骨架余弦相似度 [-1, 1]")
     utterance_sim: float = Field(description="Channel 2 口播语感余弦相似度 [-1, 1]")
     semantic_score: float = Field(description="Stage 1 双路加权语义得分")
-    final_score: float = Field(description="最终排序分（Day 3 等于 semantic_score，Day 4 叠加 Bandit）")
+    final_score: float = Field(description="当前阶段的排序分，包含适用的加分与惩罚项")
 
     # Reserved for Day 4+ (Stage 2 Bandit + Structural Bucket + Disambiguation + Memory Margin)
     structural_bonus: float = 0.0
+    duration_penalty: float = 0.0
     bandit_theta: float | None = None
     recency_penalty: float = 0.0
     memory_bonus: float = 0.0
@@ -285,7 +290,7 @@ class HybridRouter:
         self.rng = rng or np.random.default_rng()
 
     def retrieve_stage1(self, query: RouteQuery) -> list[CandidateCard]:
-        """硬过滤+双路向量余弦融合召回"""
+        """按过滤条件和双路语义、结构及时长得分召回。"""
 
         intent_text = query.resolved_intent_text()
         utterance_text = query.resolved_utterance_text() or intent_text
@@ -296,7 +301,7 @@ class HybridRouter:
         where_clauses: list[str] = []
         filter_params: list[object] = []
         duration_sec = query.resolved_duration_sec()
-        if duration_sec is not None:
+        if query.strict_duration_filter and duration_sec is not None:
             where_clauses.append("0.5 * c.duration <= ? AND ? <= 2.0 * c.duration")
             filter_params.extend([duration_sec, duration_sec])
 
@@ -337,6 +342,13 @@ class HybridRouter:
                 if self.structural_weight > 0.0
                 else 0.0
             )
+            duration_penalty = 0.0
+            if duration_sec is not None and not query.strict_duration_filter:
+                ratio = duration_sec / max(card.duration, 0.5)
+                if ratio < 0.25:
+                    duration_penalty = 0.03 * (1.0 - 4.0 * ratio)
+                elif ratio > 4.0:
+                    duration_penalty = 0.03 * (1.0 - 4.0 / ratio)
             candidates.append(
                 CandidateCard(
                     card=card,
@@ -344,7 +356,8 @@ class HybridRouter:
                     utterance_sim=utterance_sim,
                     semantic_score=semantic_score,
                     structural_bonus=struct_bonus,
-                    final_score=semantic_score + struct_bonus,
+                    duration_penalty=duration_penalty,
+                    final_score=semantic_score + struct_bonus - duration_penalty,
                 )
             )
         candidates.sort(key=lambda item: item.final_score, reverse=True)
@@ -466,7 +479,9 @@ class HybridRouter:
                 theta = None
                 base_score = cand.semantic_score
 
-            final_score = base_score + cand.structural_bonus - penalty + mem_bonus
+            final_score = (
+                base_score + cand.structural_bonus - cand.duration_penalty - penalty + mem_bonus
+            )
             reranked.append(
                 cand.model_copy(
                     update={

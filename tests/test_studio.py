@@ -120,7 +120,7 @@ def test_review_segment_input_validation(segments: list[dict], message: str) -> 
 
 def test_review_session_rest_media_and_session_only(studio: tuple[TestClient, Path, dict]) -> None:
     client, _, _ = studio
-    payload = {"title": "两段口播", "segments": [_review_segment(), _review_segment(1, 8.4, 20)]}
+    payload = {"title": "两段口播", "segments": [_review_segment(end=25), _review_segment(1, 25, 36)]}
     assert client.post("/api/v1/sessions", json=payload).status_code == 401
     assert client.get("/api/v1/sessions/missing", headers=HEADERS).status_code == 404
     assert client.get("/studio?session=example").status_code == 200
@@ -130,6 +130,8 @@ def test_review_session_rest_media_and_session_only(studio: tuple[TestClient, Pa
     path = "/api/v1/sessions/" + created.json()["session_id"]
     segments = client.get(path, headers=HEADERS).json()["segments"]
     media = next(c for c in segments[0]["candidates"] if c["card"]["id"] == "pain")
+    assert media["card"]["duration"] == pytest.approx(8.4)
+    assert media["duration_penalty"] == 0.0
     assert client.get(media["preview_url"], headers={"Range": "bytes=0-1"}).content == b"01"
     assert client.get(media["poster_url"]).status_code == 200
     some = [{"segment_index": 0, "final_card_uid": segments[0]["draft_card_uid"]}]
@@ -141,16 +143,78 @@ def test_review_session_rest_media_and_session_only(studio: tuple[TestClient, Pa
         {"segment_index": segment["segment_index"], "final_card_uid": segment["draft_card_uid"]}
         for segment in segments
     ]
+    choices[0]["adaptation_note"] = "只借用命令行逐行推进的样式"
     result = client.post(path + "/finalize", headers=HEADERS, json={
         "selections": choices, "session_only": True,
     }).json()
     assert result["status"] == "finalized"
     assert result["feedback"]["session_only"] is True
     assert result["feedback"]["kept_count"] == 2
+    assert result["final_selection"][0]["adaptation_note"] == choices[0]["adaptation_note"]
+    assert client.get(path, headers=HEADERS).json()["final_selection"] == result["final_selection"]
+    assert client.post(path + "/finalize", headers=HEADERS, json={
+        "selections": choices, "session_only": True,
+    }).status_code == 200
+    choices[0]["adaptation_note"] = "不同的改法"
+    assert client.post(path + "/finalize", headers=HEADERS, json={
+        "selections": choices, "session_only": True,
+    }).status_code == 409
     store = client.app.state.engine.store
     assert all(arm.impressions == 0 for arm in store.get_bandit_arms(
         "pain", [choice["final_card_uid"] for choice in choices],
     ).values())
+
+
+def test_retired_card_is_archived_and_cannot_be_reingested(
+    studio: tuple[TestClient, Path, dict],
+) -> None:
+    client, _, _ = studio
+    store = client.app.state.engine.store
+    card = store.list_cards()[0]
+    uid = card.card_uid
+    count = store.count_cards()
+    assert store.retire_card(uid, reason="用户移除")
+    assert not store.retire_card(uid, reason="重试")
+    assert store.get_card(uid) is None
+    with store.connection() as conn:
+        assert conn.execute("SELECT 1 FROM cards_vec WHERE card_uid = ?", (uid,)).fetchone() is None
+        archived = conn.execute(
+            "SELECT original_row_json, intent_vec, utterance_vec FROM retired_cards WHERE card_uid = ?",
+            (uid,),
+        ).fetchone()
+    assert archived is not None
+    assert json.loads(archived[0])["card_uid"] == uid
+    assert len(archived[1]) == len(archived[2]) == store.embed_dim * 4
+    assert client.post("/api/v1/cards/ingest", headers=HEADERS, json={}).status_code == 200
+    assert store.count_cards() == count - 1
+    assert not store.upsert_card_idempotent(
+        card, author="FredTalk", content_hash="reprocessed",
+        intent_vec=[0.0] * store.embed_dim, utterance_vec=[0.0] * store.embed_dim,
+    )
+
+
+def test_review_can_keep_the_first_stage_candidates(
+    studio: tuple[TestClient, Path, dict], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _, _ = studio
+    router = client.app.state.engine.router
+    original = router.retrieve_stage1
+    seen = []
+
+    def record(query):
+        seen.append(query.top_k)
+        return original(query)
+
+    def fail(*args, **kwargs):
+        pytest.fail("Reranking must be skipped")
+
+    monkeypatch.setattr(router, "retrieve_stage1", record)
+    monkeypatch.setattr(router, "rerank_stage2", fail)
+    result = client.post("/api/v1/sessions", headers=HEADERS, json={
+        "title": "粗召回", "segments": [_review_segment()], "rerank": False,
+    })
+    assert result.status_code == 201
+    assert seen == [10]
 
 
 def test_review_finalize_rolls_back_feedback_on_session_write_failure(

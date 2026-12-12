@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
+from perihelion.config import Settings
 from perihelion.eval_runner import (
     build_eval_dataset,
     evaluate_variant_async,
+    main,
     run_ablation_suite,
     run_rsi_cycle,
     split_videos_deterministically,
@@ -247,18 +250,21 @@ async def test_cross_video_ablation_and_rsi_gatekeeper_prevent_leakage(tmp_path:
         task_mode="cross_video",
         concurrency=4,
     )
-    for sample, pred_uids in preds:
-        assert all(not u.startswith(sample.source_prefix) for u in pred_uids)
+    for outcome in preds:
+        assert all(
+            not hit.card.card_uid.startswith(outcome.sample.source_prefix)
+            for hit in [*outcome.stage1, *outcome.final]
+        )
 
     ablations = await run_ablation_suite(store, samples[:8], task_mode="cross_video", concurrency=4)
     assert len(ablations) == 6
     assert [a.variant for a in ablations] == [
-        "A0_utterance_only",
-        "A1_dual_65_35",
-        "A2_detopic_88_12",
-        "A3_plus_hard_filter",
-        "A4_plus_struct_tag",
-        "A5_plus_bandit_mem",
+        "B0_utterance_only",
+        "B1_intent_only",
+        "M1_old_baseline",
+        "M2_soft_dur_only",
+        "M3_low_struct_only",
+        "M4_both_fixed",
     ]
 
     rsi = await run_rsi_cycle(
@@ -276,3 +282,62 @@ async def test_cross_video_ablation_and_rsi_gatekeeper_prevent_leakage(tmp_path:
     ledger = store.list_eval_runs(limit=5)
     assert len(ledger) == 1
     assert ledger[0].policy_version == "rsi-test-v1"
+
+
+def test_day_one_cli_measures_long_cross_video_matches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = ExtractedCardPack.model_validate_json(SAMPLE_PATH.read_text(encoding="utf-8"))
+    pain = next(card for card in base.cards if card.id == "pain")
+    sources = [SourceMeta(author="Creator", file=f"video_{i}.mp4") for i in range(3)]
+    splits = split_videos_deterministically([source.video_hash for source in sources])
+    dirs = {splits[source.video_hash]: f"ep_{i}" for i, source in enumerate(sources)}
+    dataset = tmp_path / "packs"
+    for source in sources:
+        split = splits[source.video_hash]
+        clip = pain.model_copy(update={
+            "end": pain.start + (25.0 if split == "test" else 8.4),
+            "tags": ["shared-A", "shared-B"] if split != "dev" else ["curated-only"],
+        })
+        pack = ExtractedCardPack(source=source, cards=[clip])
+        dst = dataset / dirs[split] / "cards.json"
+        dst.parent.mkdir(parents=True)
+        dst.write_text(pack.model_dump_json(), encoding="utf-8")
+
+    group_index = tmp_path / "groups.json"
+    group_index.write_text(json.dumps({
+        "selection_groups": [{"depth_groups": [
+            {"possible_visual_groups": {"pain": [f"{dirs[s]}::pain" for s in ("dev", "test")]}},
+            {"card_ids": [f"{dirs[s]}::pain" for s in ("val", "test")]},
+        ]}],
+    }), encoding="utf-8")
+    samples, _, split_map = build_eval_dataset(dataset, group_index_path=group_index)
+    by_split = {split_map[s.video_hash]: s for s in samples}
+    held_out = by_split["test"]
+    assert held_out.target_card.duration == 25.0
+    assert held_out.curated_uids == {by_split["dev"].sample_id}
+    assert held_out.tag_fallback_uids == {by_split["val"].sample_id}
+    assert held_out.acceptable_uids == {by_split["dev"].sample_id, by_split["val"].sample_id}
+
+    monkeypatch.setattr("perihelion.eval_runner.get_settings", lambda: Settings(
+        db_path=tmp_path / "day_one.db", embed_dim=64, embed_api_key="",
+    ))
+    disputes_path = tmp_path / "review" / "disputes.json"
+    main([
+        "--dataset", str(dataset), "--group-index", str(group_index),
+        "--dump-disputes", str(disputes_path),
+    ])
+    output = capsys.readouterr().out
+    assert "Cross-video test set (duration >= 15s)" in output
+    assert "Hit@20" in output and "MRR@3" in output
+    assert output.count(
+        "| M1_old_baseline | all_equiv | 1 | 1 | 0.0% | 0.0% | 0.0% | 0.0000 | 1 | 1 |"
+    ) == 2
+    assert output.count(
+        "| M4_both_fixed | all_equiv | 1 | 1 | 100.0% | 100.0% | 100.0% | 1.0000 | 0 | 1 |"
+    ) == 2
+    assert "| M4_both_fixed | curated | 1 | 1 | 100.0% |" in output
+    [dispute] = json.loads(disputes_path.read_text(encoding="utf-8"))["disputes"]
+    assert dispute["reasons"][0] == "long_segment_recovered"
+    assert dispute["M1_old_baseline"]["stage1_top20"] == []
+    assert set(dispute["M4_both_fixed"]["stage1_top20"]) == held_out.acceptable_uids

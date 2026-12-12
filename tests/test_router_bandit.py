@@ -83,25 +83,45 @@ def test_stage1_duration_hard_filter_with_inclusive_bounds(seeded_router: Hybrid
 
     # Too short (2.0s < 0.5 * 8.4s = 4.2s) -> pain MUST be filtered out even with exact text
     short_hits = seeded_router.retrieve_stage1(
-        RouteQuery(discourse_hint=exact_pain_hint, duration_sec=2.0, top_k=15)
+        RouteQuery(discourse_hint=exact_pain_hint, duration_sec=2.0, strict_duration_filter=True)
     )
     assert "pain" not in [h.card.id for h in short_hits]
 
     # Too long (25.0s > 2.0 * 8.4s = 16.8s) -> pain MUST be filtered out
     long_hits = seeded_router.retrieve_stage1(
-        RouteQuery(discourse_hint=exact_pain_hint, duration_sec=25.0, top_k=15)
+        RouteQuery(discourse_hint=exact_pain_hint, duration_sec=25.0, strict_duration_filter=True)
     )
     assert "pain" not in [h.card.id for h in long_hits]
 
     # Exact boundary values (4.2s and 16.8s) -> pain MUST be kept (inclusive <=)
     low_bound_hits = seeded_router.retrieve_stage1(
-        RouteQuery(discourse_hint=exact_pain_hint, duration_sec=4.2, top_k=3)
+        RouteQuery(discourse_hint=exact_pain_hint, duration_sec=4.2, strict_duration_filter=True)
     )
     high_bound_hits = seeded_router.retrieve_stage1(
-        RouteQuery(discourse_hint=exact_pain_hint, duration_sec=16.8, top_k=3)
+        RouteQuery(discourse_hint=exact_pain_hint, duration_sec=16.8, strict_duration_filter=True)
     )
     assert "pain" in [h.card.id for h in low_bound_hits]
     assert "pain" in [h.card.id for h in high_bound_hits]
+
+
+@pytest.mark.parametrize(
+    ("duration", "expected_penalty"),
+    [(25.0, 0.0), (2.1, 0.0), (33.6, 0.0), (1.05, 0.015), (67.2, 0.015)],
+)
+def test_soft_duration_keeps_semantic_match_and_penalizes_only_extremes(
+    seeded_router: HybridRouter, duration: float, expected_penalty: float
+) -> None:
+    query = RouteQuery(
+        discourse_hint="已有能力缩到左边，右边补齐现实痛点 话锋转向真正的工作",
+        duration_sec=duration,
+    )
+    stage1 = seeded_router.retrieve_stage1(query)
+    stage2 = seeded_router.rerank_stage2(stage1, query, use_bandit=False, use_memory=False)
+    for matches in (stage1[:3], stage2):
+        pain = next(hit for hit in matches if hit.card.id == "pain")
+        assert pain.card.duration == pytest.approx(8.4)
+        assert pain.duration_penalty == pytest.approx(expected_penalty)
+        assert pain.final_score == pytest.approx(pain.semantic_score - expected_penalty)
 
 
 def test_stage1_materials_prefilter_prevents_recall_collapse(seeded_router: HybridRouter) -> None:

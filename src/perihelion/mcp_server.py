@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import argparse
 import secrets
+import sqlite3
 import sys
+from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import parse_qs
 
@@ -26,6 +28,7 @@ from perihelion import __version__
 from perihelion.config import Settings, get_settings
 from perihelion.feedback import FeedbackDiffRequest, FeedbackDiffResult, FeedbackLearner
 from perihelion.ingest import create_embedder, ingest_path
+from perihelion.projects.workflow import Project, ProjectStore
 from perihelion.review_sessions import (
     ReviewCreateRequest,
     ReviewNotFound,
@@ -49,6 +52,8 @@ from perihelion.verifier import SubBeatVerifier
 _SERVER_INSTRUCTIONS = (
     "Perihelion 口播视频组合动效策略与子节拍校验引擎。\n"
     "标准编排工作流：\n"
+    "discourse_hint 必须去题材化，写内部逻辑与表达关系，例如「四个候选横向对比后淘汰选出唯一胜者」"
+    "或「四个模块依次拼装成完整系统」。禁止堆砌无人机、摄像头、分辨率等原稿题材名词。\n"
     "1. 按口播修辞段落调用 `search_motion_cards` 检索 Top-3 候选组合动效卡（注意查看 materials 槽位要求、actions 子节拍链与 disambiguation_note 易混辨析提示）；\n"
     "2. 组装整条时间轴草案后，必须调用 `verify_choreography_plan` 执行零幻觉硬校验；\n"
     "3. 若返回 `passed=False`，请严格参照每条违规的 `suggested_fix` 局部修正秒数或补齐素材，再次校验直至 `passed=True`。\n"
@@ -115,6 +120,39 @@ class McpSearchResult(BaseModel):
     candidates: list[McpCandidateSummary]
 
 
+class McpSubtitleReceipt(BaseModel):
+    project_id: str
+    audio_sha256: str
+    revision: int
+    subtitle_count: int
+    visuals_confirmed: bool
+
+    @classmethod
+    def from_project(cls, project: Project) -> McpSubtitleReceipt:
+        return cls(
+            project_id=project.id,
+            audio_sha256=project.audio.sha256,
+            revision=project.revision,
+            subtitle_count=len(project.subtitles),
+            visuals_confirmed=project.visuals is not None,
+        )
+
+
+class McpSubtitleRequestStatus(BaseModel):
+    status: Literal["committed", "not_found"]
+    receipt: McpSubtitleReceipt | None
+
+
+M1RequestId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
+
+
+def _m1_storage_error(exc: OSError | sqlite3.Error) -> ToolError:
+    code = getattr(exc, "sqlite_errorcode", 0) & 0xFF
+    if code in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
+        return ToolError("M1_RETRYABLE_BUSY: 项目数据库繁忙，请保留原 request_id 重试。")
+    return ToolError("无法读写 M1 项目，检查本地项目目录和数据库。")
+
+
 # ======================================================================
 # MCPServer Factory
 # ======================================================================
@@ -172,7 +210,10 @@ def create_mcp_server(
         ] = "",
         discourse_hint: Annotated[
             str,
-            Field(description="修辞结构与叙事转折概括，如'先肯定已有能力，随后话锋转向多个现实痛点'"),
+            Field(description=(
+                "必须用去题材化的内部逻辑与表达关系，如「四个候选横向对比后淘汰选出唯一胜者」"
+                "或「四个模块依次拼装成完整系统」。禁止堆砌无人机、摄像头、分辨率等原稿题材名词。"
+            )),
         ] = "",
         discourse_tag: Annotated[
             DiscourseTag,
@@ -190,7 +231,7 @@ def create_mcp_server(
         ] = None,
         duration_sec: Annotated[
             float | None,
-            Field(gt=0.0, description="目标口播段落时长（秒），触发 [0.5x, 2.0x] 时长容差硬过滤"),
+            Field(gt=0.0, description="目标口播段落时长（秒），仅对极端时长比例施加软惩罚"),
         ] = None,
         max_materials: Annotated[
             int | None,
@@ -328,14 +369,15 @@ def create_mcp_server(
     @server.tool(
         name="create_review_session",
         title="创建整期口播选卡会话",
-        description="提交已切分的整期口播段落，返回会话 ID 与浏览器审核链接。",
+        description="提交已切分的整期口播段落，返回审核链接。默认从前十重排到前五，rerank=false 查看粗召回前十。",
     )
     def create_review_session(
         title: Annotated[str, Field(min_length=1, max_length=200)],
         segments: Annotated[list[ReviewSegmentInput], Field(min_length=1, max_length=120)],
+        rerank: bool = True,
     ) -> ReviewSessionCreated:
         try:
-            return review_sessions.create(ReviewCreateRequest(title=title, segments=segments))
+            return review_sessions.create(ReviewCreateRequest(title=title, segments=segments, rerank=rerank))
         except ValueError as exc:
             raise ToolError(str(exc)) from exc
 
@@ -353,6 +395,61 @@ def create_mcp_server(
         except ReviewNotFound as exc:
             raise ToolError(str(exc)) from exc
         return ReviewSessionResult.model_validate(detail.model_dump(exclude={"segments"}))
+
+    if cfg.m1_project_dir is not None:
+        project_store = ProjectStore(cfg.m1_project_dir)
+
+        @server.tool(
+            name="submit_m1_subtitles",
+            title="回传已确认录音的最终 SRT 字幕",
+            description=(
+                "提交创作者已确认录音对应的完整 SRT 正文，保留字幕和时间码，省略 Markdown 围栏。"
+                "从最新 M1 brief 原样复制 project_id、audio_sha256 和 revision。"
+                "为每次新提交生成 request_id。超时后先用 get_m1_subtitle_request 查询，"
+                "重试时复用相同 request_id 和原始参数。"
+                "成功后请创作者确认正式底片。"
+            ),
+        )
+        def submit_m1_subtitles(
+            project_id: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")],
+            audio_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")],
+            expected_revision: Annotated[int, Field(ge=1, description="最新 M1 brief 的 revision")],
+            srt_text: Annotated[str, Field(min_length=1, description="完整标准 SRT 文本")],
+            request_id: M1RequestId | None = None,
+        ) -> McpSubtitleReceipt:
+            try:
+                project = project_store.receive_srt(
+                    project_id, audio_sha256, expected_revision, srt_text, request_id
+                )
+            except ValueError as exc:
+                raise ToolError(str(exc)) from exc
+            except (OSError, sqlite3.Error) as exc:
+                raise _m1_storage_error(exc) from exc
+            return McpSubtitleReceipt.from_project(project)
+
+        @server.tool(
+            name="get_m1_subtitle_request",
+            title="查询历史字幕提交回执",
+            description="按项目和 request_id 查询是否已提交及当时的回执。not_found 表示暂未查到提交记录。",
+        )
+        def get_m1_subtitle_request(
+            project_id: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")],
+            request_id: M1RequestId,
+            expected_payload_hash: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = None,
+        ) -> McpSubtitleRequestStatus:
+            try:
+                project = project_store.get_subtitle_request(
+                    project_id, request_id, expected_payload_hash
+                )
+            except ValueError as exc:
+                raise ToolError(str(exc)) from exc
+            except (OSError, sqlite3.Error) as exc:
+                raise _m1_storage_error(exc) from exc
+            if project is None:
+                return McpSubtitleRequestStatus(status="not_found", receipt=None)
+            return McpSubtitleRequestStatus(
+                status="committed", receipt=McpSubtitleReceipt.from_project(project)
+            )
 
     return server
 
@@ -433,6 +530,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--host", default="127.0.0.1", help="Bind host for HTTP transports.")
     parser.add_argument("--port", type=int, default=8001, help="Bind port for HTTP transports.")
+    parser.add_argument("--m1-project", type=Path, help="Local project directory for M1 callbacks.")
     parser.add_argument(
         "--no-auto-seed",
         action="store_true",
@@ -451,6 +549,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     cfg = get_settings()
+    if args.m1_project is not None:
+        cfg = cfg.model_copy(update={"m1_project_dir": args.m1_project})
     server = create_mcp_server(cfg, auto_seed=not args.no_auto_seed)
     transport: Literal["stdio", "streamable-http", "sse"] = args.transport
     if transport == "stdio":

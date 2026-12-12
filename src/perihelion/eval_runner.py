@@ -1,12 +1,4 @@
-"""Concurrent offline ablation evaluator & Proposer-Verifier-Gatekeeper RSI loop.
-
-Day 9 & Day 10 deliverables:
-- Leakage-free two-track evaluation (`self_retrieval` regression vs `cross_video` transfer)
-- Video-grouped `dev / val / test` splits preventing intra-video segment leakage
-- Single-factor controlled ablation (`A0_utterance` -> `A1_dual` -> `A2_filter` -> `A3_bandit` -> `A4_memory`)
-- `asyncio.Semaphore` bounded concurrency over frozen SQLite WAL snapshots
-- Trigger-aware RSI Gatekeeper tracking `(triggered_cases, flipped_correct, flipped_wrong)`
-"""
+"""Two-stage cross-video ablation evaluation and optional RSI gatekeeping."""
 
 from __future__ import annotations
 
@@ -17,6 +9,7 @@ import json
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 from typing import Literal
 
@@ -30,7 +23,7 @@ from perihelion.ingest import (
     discover_pack_files,
     ingest_path,
 )
-from perihelion.router import HybridRouter, RouteQuery
+from perihelion.router import CandidateCard, HybridRouter, RouteQuery
 from perihelion.schemas import (
     AsrSegment,
     ChoreographyCard,
@@ -73,23 +66,48 @@ class EvalSample:
     video_hash: str
     source_prefix: str
     target_card: ChoreographyCard
-    acceptable_uids: frozenset[str]
     discourse_tag: str
     inferred_hint: str
+    curated_uids: frozenset[str] = frozenset()
+    tag_fallback_uids: frozenset[str] = frozenset()
+
+    @property
+    def acceptable_uids(self) -> frozenset[str]:
+        return self.curated_uids | self.tag_fallback_uids
 
 
-class AblationMetrics(BaseModel):
+@dataclass(frozen=True, slots=True)
+class EvalOutcome:
+    sample: EvalSample
+    stage1: list[CandidateCard]
+    final: list[CandidateCard]
+
+    @property
+    def final_uids(self) -> list[str]:
+        return [hit.card.card_uid for hit in self.final]
+
+
+class RankingMetrics(BaseModel):
+    answerable_queries: int
+    hit_at_20: float
+    hit_at_1: float
+    hit_at_3: float
+    mrr_at_3: float
+    recall_at_3: float
+
+
+class AblationMetrics(RankingMetrics):
     """Single-factor evaluation metrics with explicit answerable denominator."""
 
     variant: str
     task_mode: EvalTaskMode
     split: SplitName
     total_queries: int
-    answerable_queries: int
     unanswerable_queries: int
-    hit_at_1: float
-    hit_at_3: float
-    recall_at_3: float
+    zero_candidate_queries: int
+    short_result_queries: int
+    duration_fit_top1_rate: float
+    curated: RankingMetrics
     inexecutable_top1_rate: float
     subbeat_mae: float
     missing_beat_rate: float
@@ -132,7 +150,7 @@ def split_videos_deterministically(video_hashes: Sequence[str]) -> dict[str, Spl
     if n < 3:
         return {vh: "dev" for vh in unique}
 
-    dev_end = max(1, round(n * 0.60))
+    dev_end = min(n - 2, max(1, round(n * 0.60)))
     val_end = max(dev_end + 1, round(n * 0.80))
     val_end = min(val_end, n - 1) if n >= 3 else n
 
@@ -150,68 +168,47 @@ def split_videos_deterministically(video_hashes: Sequence[str]) -> dict[str, Spl
 def load_cross_video_clusters(
     packs: Sequence[tuple[Path, ExtractedCardPack]],
     group_index_path: Path | None = None,
-) -> dict[str, set[str]]:
-    """Build `card_uid -> set of acceptable equivalent card_uids from OTHER videos`."""
+) -> tuple[dict[str, frozenset[str]], dict[str, frozenset[str]]]:
+    """Return separate curated and shared-tag cross-video answer maps."""
     dir_id_to_uid: dict[str, str] = {}
-    uid_to_prefix: dict[str, str] = {}
+    uid_to_video: dict[str, str] = {}
     all_cards: list[ChoreographyCard] = []
 
     for path, pack in packs:
-        prefix = f"{pack.source.author}:{pack.source.video_hash}:"
         for card in pack.materialize_cards():
             all_cards.append(card)
-            uid_to_prefix[card.card_uid] = prefix
+            uid_to_video[card.card_uid] = pack.source.video_hash
             dir_id_to_uid[f"{path.parent.name}::{card.id}"] = card.card_uid
 
-    clusters: list[set[str]] = []
+    curated_groups: list[set[str]] = []
     if group_index_path is not None and group_index_path.exists():
         raw = json.loads(group_index_path.read_text(encoding="utf-8"))
         for sg in raw.get("selection_groups", []):
             for dg in sg.get("depth_groups", []):
-                vis_groups = dg.get("possible_visual_groups") or {}
-                if vis_groups:
-                    for members in vis_groups.values():
-                        mapped = {dir_id_to_uid[m] for m in members if m in dir_id_to_uid}
-                        if len(mapped) >= 2:
-                            clusters.append(mapped)
-                else:
-                    mapped = {
-                        dir_id_to_uid[m] for m in dg.get("card_ids", []) if m in dir_id_to_uid
-                    }
+                for members in (dg.get("possible_visual_groups") or {}).values():
+                    mapped = {dir_id_to_uid[m] for m in members if m in dir_id_to_uid}
                     if len(mapped) >= 2:
-                        clusters.append(mapped)
-
-        for dec in raw.get("contextual_user_decisions", []):
-            for cl in dec.get("clusters", []):
-                mapped = {dir_id_to_uid[m] for m in cl.get("cards", []) if m in dir_id_to_uid}
-                if len(mapped) >= 2:
-                    clusters.append(mapped)
+                        curated_groups.append(mapped)
 
     # Fallback / supplement: cards sharing >= 2 normalized rhetorical tags across different videos
     tag_buckets: dict[tuple[str, str], set[str]] = defaultdict(set)
     for card in all_cards:
-        stags = sorted(set(card.tags))
-        for i in range(len(stags)):
-            for j in range(i + 1, len(stags)):
-                tag_buckets[(stags[i], stags[j])].add(card.card_uid)
-    for members in tag_buckets.values():
-        if 2 <= len(members) <= 40:
-            clusters.append(members)
+        for pair in combinations(sorted(set(card.tags)), 2):
+            tag_buckets[pair].add(card.card_uid)
 
-    equiv: dict[str, set[str]] = defaultdict(set)
-    card_by_uid = {c.card_uid: c for c in all_cards}
-    for group in clusters:
-        for uid in group:
-            src_prefix = uid_to_prefix[uid]
-            src_dur = card_by_uid[uid].duration
-            for cand_uid in group:
-                if uid_to_prefix[cand_uid] == src_prefix:
-                    continue
-                cand_dur = card_by_uid[cand_uid].duration
-                # Must also be temporally executable within [0.5x, 2.0x] of target span
-                if 0.5 * cand_dur <= src_dur <= 2.0 * cand_dur:
-                    equiv[uid].add(cand_uid)
-    return equiv
+    def cross_video_equiv(groups: Sequence[set[str]]) -> dict[str, frozenset[str]]:
+        equiv: dict[str, set[str]] = defaultdict(set)
+        for group in groups:
+            for uid in group:
+                equiv[uid].update(
+                    cand_uid for cand_uid in group if uid_to_video[cand_uid] != uid_to_video[uid]
+                )
+        return {uid: frozenset(values) for uid, values in equiv.items() if values}
+
+    return (
+        cross_video_equiv(curated_groups),
+        cross_video_equiv([group for group in tag_buckets.values() if 2 <= len(group) <= 40]),
+    )
 
 
 def build_eval_dataset(
@@ -229,9 +226,11 @@ def build_eval_dataset(
         pack = ExtractedCardPack.model_validate_json(raw_bytes.decode("utf-8"))
         packs.append((f, pack))
 
+    if group_index_path is not None and group_index_path.exists():
+        hasher.update(group_index_path.read_bytes())
     dataset_hash = hasher.hexdigest()[:12]
     split_map = split_videos_deterministically([p.source.video_hash for _, p in packs])
-    equiv_map = load_cross_video_clusters(packs, group_index_path=group_index_path)
+    curated_map, tag_map = load_cross_video_clusters(packs, group_index_path=group_index_path)
 
     samples: list[EvalSample] = []
     for _, pack in packs:
@@ -248,9 +247,10 @@ def build_eval_dataset(
                     video_hash=vhash,
                     source_prefix=prefix,
                     target_card=card,
-                    acceptable_uids=frozenset(equiv_map.get(card.card_uid, set())),
                     discourse_tag=tag,
                     inferred_hint=hint,
+                    curated_uids=curated_map.get(card.card_uid, frozenset()),
+                    tag_fallback_uids=tag_map.get(card.card_uid, frozenset()),
                 )
             )
     return samples, dataset_hash, split_map
@@ -325,6 +325,86 @@ def compute_subbeat_mae(
     return sum(errors) / len(errors), missing_rate
 
 
+def _ranking_metrics(
+    outcomes: Sequence[EvalOutcome], task_mode: EvalTaskMode, *, curated_only: bool = False
+) -> RankingMetrics:
+    answerable = hit20 = hit1 = hit3 = 0
+    reciprocal_rank = recall3 = 0.0
+    for outcome in outcomes:
+        sample = outcome.sample
+        if task_mode == "self_retrieval":
+            gold = {sample.target_card.card_uid}
+        else:
+            gold = sample.curated_uids if curated_only else sample.acceptable_uids
+        if not gold:
+            continue
+
+        answerable += 1
+        hit20 += any(hit.card.card_uid in gold for hit in outcome.stage1[:20])
+        ranks = [i for i, uid in enumerate(outcome.final_uids[:3], 1) if uid in gold]
+        if ranks:
+            hit1 += ranks[0] == 1
+            hit3 += 1
+            reciprocal_rank += 1 / ranks[0]
+        recall3 += len(ranks) / min(3, len(gold))
+
+    denom = max(1, answerable)
+    return RankingMetrics(
+        answerable_queries=answerable,
+        hit_at_20=round(hit20 / denom, 4),
+        hit_at_1=round(hit1 / denom, 4),
+        hit_at_3=round(hit3 / denom, 4),
+        mrr_at_3=round(reciprocal_rank / denom, 4),
+        recall_at_3=round(recall3 / denom, 4),
+    )
+
+
+def _summarize_outcomes(
+    outcomes: Sequence[EvalOutcome], variant: str, task_mode: EvalTaskMode, split: SplitName
+) -> AblationMetrics:
+    ranking = _ranking_metrics(outcomes, task_mode)
+    zero_candidates = short_results = top1_count = duration_fits = 0
+    inexec_sum = mae_sum = miss_beat_sum = 0.0
+    for outcome in outcomes:
+        target = outcome.sample.target_card
+        top1 = outcome.final[0].card if outcome.final else None
+        fits = top1 is not None and 0.5 * top1.duration <= target.duration <= 2.0 * top1.duration
+        zero_candidates += top1 is None
+        short_results += len(outcome.final) < 3
+        top1_count += top1 is not None
+        duration_fits += fits
+
+        # Keep the legacy plan diagnostics available to the RSI ledger.
+        if task_mode == "cross_video" and not outcome.sample.acceptable_uids:
+            continue
+        inexec_sum += not fits
+        if top1 is None:
+            mae_sum += target.duration
+            miss_beat_sum += 1.0
+        else:
+            planned = synthesize_aligned_plan(top1, target.start, target.end, target.asr)
+            mae, miss = compute_subbeat_mae(planned.beats, target)
+            mae_sum += mae
+            miss_beat_sum += miss
+
+    denom = max(1, ranking.answerable_queries)
+    return AblationMetrics(
+        **ranking.model_dump(),
+        variant=variant,
+        task_mode=task_mode,
+        split=split,
+        total_queries=len(outcomes),
+        unanswerable_queries=len(outcomes) - ranking.answerable_queries,
+        zero_candidate_queries=zero_candidates,
+        short_result_queries=short_results,
+        duration_fit_top1_rate=round(duration_fits / max(1, top1_count), 4),
+        curated=_ranking_metrics(outcomes, task_mode, curated_only=True),
+        inexecutable_top1_rate=round(inexec_sum / denom, 4),
+        subbeat_mae=round(mae_sum / denom, 4),
+        missing_beat_rate=round(miss_beat_sum / denom, 4),
+    )
+
+
 async def evaluate_variant_async(
     store: PerihelionStore,
     samples: Sequence[EvalSample],
@@ -335,14 +415,17 @@ async def evaluate_variant_async(
     split: SplitName = "all",
     intent_weight: float = 0.88,
     utterance_weight: float = 0.12,
-    structural_weight: float = 0.12,
-    apply_hard_filter: bool = True,
-    use_bandit: bool = True,
-    use_memory: bool = True,
+    structural_weight: float = 0.04,
+    strict_duration_filter: bool = False,
+    apply_soft_duration_penalty: bool = True,
+    apply_material_filter: bool = True,
+    use_bandit: bool = False,
+    use_memory: bool = False,
     oracle_intent: bool = False,
     concurrency: int = 8,
-) -> tuple[AblationMetrics, list[tuple[EvalSample, list[str]]]]:
-    """Evaluate a single controlled router configuration concurrently with `asyncio.Semaphore`."""
+    top_k: int = 20,
+) -> tuple[AblationMetrics, list[EvalOutcome]]:
+    """Evaluate a router configuration and collect both stages from each query."""
     emb = embedder or HashingTextEmbedder(dim=store.embed_dim)
     router = HybridRouter(
         store=store,
@@ -351,119 +434,53 @@ async def evaluate_variant_async(
         utterance_weight=utterance_weight,
         structural_weight=structural_weight,
     )
+    sem = asyncio.Semaphore(max(1, concurrency))
 
-    # Pre-warm batch embeddings on main thread so concurrent workers hit cache with zero 429s
+    def _query(sample: EvalSample) -> RouteQuery:
+        card = sample.target_card
+        return RouteQuery(
+            asr_text=" ".join(s.text for s in card.asr if s.text),
+            discourse_hint=card.intent if oracle_intent else sample.inferred_hint,
+            discourse_tag=(
+                router.taxonomy.infer_primary_bucket(card) if oracle_intent else sample.discourse_tag
+            ),
+            duration_sec=(
+                card.duration if strict_duration_filter or apply_soft_duration_penalty else None
+            ),
+            strict_duration_filter=strict_duration_filter,
+            max_materials=len(card.materials) + 2 if apply_material_filter else None,
+            exclude_card_prefixes=[sample.source_prefix] if task_mode == "cross_video" else [],
+            top_k=top_k,
+            final_top_k=3,
+        )
+
+    def _route(sample: EvalSample, query: RouteQuery) -> EvalOutcome:
+        stage1 = router.retrieve_stage1(query)
+        final = router.rerank_stage2(
+            stage1, query, explore=False, use_bandit=use_bandit, use_memory=use_memory
+        )
+        return EvalOutcome(sample, stage1, final)
+
+    async def _eval_one(sample: EvalSample, query: RouteQuery) -> EvalOutcome:
+        async with sem:
+            return await asyncio.to_thread(_route, sample, query)
+
+    queries = [_query(sample) for sample in samples]
+    # Warm the embedding cache before concurrent retrieval.
     warm_texts: list[str] = []
-    for s in samples:
-        u_txt = " ".join(seg.text for seg in s.target_card.asr if seg.text)
-        h_txt = (s.target_card.intent if oracle_intent else s.inferred_hint) or u_txt
-        warm_texts.extend((h_txt, u_txt or h_txt))
+    for query in queries:
+        hint = query.resolved_intent_text()
+        utterance = query.resolved_utterance_text()
+        warm_texts.extend((hint, utterance or hint))
         if use_memory:
-            warm_texts.append(f"{h_txt} {u_txt}".strip())
+            warm_texts.append(f"{hint} {utterance}".strip())
     if warm_texts:
         emb.embed_batch(warm_texts)
 
-    sem = asyncio.Semaphore(max(1, concurrency))
-
-    async def _eval_one(sample: EvalSample) -> tuple[EvalSample, list[ChoreographyCard]]:
-        async with sem:
-            card = sample.target_card
-            hint = card.intent if oracle_intent else sample.inferred_hint
-            d_tag = (
-                router.taxonomy.infer_primary_bucket(card)
-                if oracle_intent
-                else sample.discourse_tag
-            )
-            q = RouteQuery(
-                asr_segments=card.asr if apply_hard_filter else [],
-                asr_text=" ".join(s.text for s in card.asr if s.text),
-                discourse_hint=hint,
-                discourse_tag=d_tag,
-                duration_sec=card.duration if apply_hard_filter else None,
-                max_materials=len(card.materials) + 2 if apply_hard_filter else None,
-                exclude_card_prefixes=(
-                    [sample.source_prefix] if task_mode == "cross_video" else []
-                ),
-                top_k=30,
-                final_top_k=3,
-            )
-            hits = await asyncio.to_thread(
-                router.route,
-                q,
-                explore=False,
-                use_bandit=use_bandit,
-                use_memory=use_memory,
-            )
-            return sample, [h.card for h in hits]
-
-    outcomes = await asyncio.gather(*(_eval_one(s) for s in samples))
-
-    answerable = 0
-    unanswerable = 0
-    hit1_sum = 0.0
-    hit3_sum = 0.0
-    recall3_sum = 0.0
-    inexec_sum = 0.0
-    mae_sum = 0.0
-    miss_beat_sum = 0.0
-    predictions: list[tuple[EvalSample, list[str]]] = []
-
-    for sample, pred_cards in outcomes:
-        pred_uids = [c.card_uid for c in pred_cards]
-        predictions.append((sample, pred_uids))
-
-        gold = (
-            frozenset({sample.target_card.card_uid})
-            if task_mode == "self_retrieval"
-            else sample.acceptable_uids
-        )
-        if not gold:
-            unanswerable += 1
-            continue
-
-        answerable += 1
-        if pred_uids and pred_uids[0] in gold:
-            hit1_sum += 1.0
-        overlap = sum(1 for u in pred_uids[:3] if u in gold)
-        if overlap > 0:
-            hit3_sum += 1.0
-        recall3_sum += overlap / min(3, len(gold))
-
-        if pred_cards:
-            top1 = pred_cards[0]
-            t_dur = sample.target_card.duration
-            if not (0.5 * top1.duration <= t_dur <= 2.0 * top1.duration):
-                inexec_sum += 1.0
-            planned = synthesize_aligned_plan(
-                top1,
-                sample.target_card.start,
-                sample.target_card.end,
-                sample.target_card.asr,
-            )
-            mae, miss = compute_subbeat_mae(planned.beats, sample.target_card)
-            mae_sum += mae
-            miss_beat_sum += miss
-        else:
-            inexec_sum += 1.0
-            mae_sum += sample.target_card.duration
-            miss_beat_sum += 1.0
-
-    denom = max(1, answerable)
-    metrics = AblationMetrics(
-        variant=variant,
-        task_mode=task_mode,
-        split=split,
-        total_queries=len(samples),
-        answerable_queries=answerable,
-        unanswerable_queries=unanswerable,
-        hit_at_1=round(hit1_sum / denom, 4),
-        hit_at_3=round(hit3_sum / denom, 4),
-        recall_at_3=round(recall3_sum / denom, 4),
-        inexecutable_top1_rate=round(inexec_sum / denom, 4),
-        subbeat_mae=round(mae_sum / denom, 4),
-        missing_beat_rate=round(miss_beat_sum / denom, 4),
+    outcomes = await asyncio.gather(
+        *(_eval_one(sample, query) for sample, query in zip(samples, queries, strict=True))
     )
-    return metrics, predictions
+    return _summarize_outcomes(outcomes, variant, task_mode, split), outcomes
 
 
 async def run_ablation_suite(
@@ -474,35 +491,41 @@ async def run_ablation_suite(
     task_mode: EvalTaskMode = "cross_video",
     split: SplitName = "all",
     concurrency: int = 8,
+    traces: dict[str, list[EvalOutcome]] | None = None,
 ) -> list[AblationMetrics]:
-    """Run 6 single-factor controlled ablations isolating each architectural component."""
+    """Compare channel baselines and the 2x2 duration/structure matrix."""
     emb = embedder or HashingTextEmbedder(dim=store.embed_dim)
     configs = (
-        ("A0_utterance_only", 0.0, 1.0, 0.0, False, False, False),
-        ("A1_dual_65_35", 0.65, 0.35, 0.0, False, False, False),
-        ("A2_detopic_88_12", 0.88, 0.12, 0.0, False, False, False),
-        ("A3_plus_hard_filter", 0.88, 0.12, 0.0, True, False, False),
-        ("A4_plus_struct_tag", 0.88, 0.12, 0.12, True, False, False),
-        ("A5_plus_bandit_mem", 0.88, 0.12, 0.12, True, True, True),
+        # Variant, intent, utterance, structure, strict duration, soft duration
+        ("B0_utterance_only", 0.00, 1.00, 0.00, False, False),
+        ("B1_intent_only", 1.00, 0.00, 0.00, False, False),
+        ("M1_old_baseline", 0.88, 0.12, 0.12, True, False),
+        ("M2_soft_dur_only", 0.88, 0.12, 0.12, False, True),
+        ("M3_low_struct_only", 0.88, 0.12, 0.04, True, False),
+        ("M4_both_fixed", 0.88, 0.12, 0.04, False, True),
     )
     results: list[AblationMetrics] = []
-    for name, iw, uw, sw, hf, ub, um in configs:
-        m, _ = await evaluate_variant_async(
+    for name, intent, utterance, structure, strict_duration, soft_duration in configs:
+        metrics, outcomes = await evaluate_variant_async(
             store,
             samples,
             embedder=emb,
             variant=name,
             task_mode=task_mode,
             split=split,
-            intent_weight=iw,
-            utterance_weight=uw,
-            structural_weight=sw,
-            apply_hard_filter=hf,
-            use_bandit=ub,
-            use_memory=um,
+            intent_weight=intent,
+            utterance_weight=utterance,
+            structural_weight=structure,
+            strict_duration_filter=strict_duration,
+            apply_soft_duration_penalty=soft_duration,
+            apply_material_filter=True,
+            use_bandit=False,
+            use_memory=False,
             concurrency=concurrency,
         )
-        results.append(m)
+        results.append(metrics)
+        if traces is not None:
+            traces[name] = outcomes
     return results
 
 
@@ -532,6 +555,11 @@ async def run_rsi_cycle(
         variant="rsi_dev_base",
         task_mode="cross_video",
         split="dev",
+        structural_weight=0.12,
+        strict_duration_filter=True,
+        use_bandit=True,
+        use_memory=True,
+        top_k=30,
         concurrency=concurrency,
     )
     val_before, val_preds_before = await evaluate_variant_async(
@@ -541,6 +569,11 @@ async def run_rsi_cycle(
         variant="rsi_val_before",
         task_mode="cross_video",
         split="val",
+        structural_weight=0.12,
+        strict_duration_filter=True,
+        use_bandit=True,
+        use_memory=True,
+        top_k=30,
         concurrency=concurrency,
     )
 
@@ -548,7 +581,8 @@ async def run_rsi_cycle(
     pair_counts: Counter[tuple[str, str]] = Counter()
     pair_triggers: defaultdict[tuple[str, str], list[str]] = defaultdict(list)
 
-    for sample, pred_uids in dev_preds:
+    for outcome in dev_preds:
+        sample, pred_uids = outcome.sample, outcome.final_uids
         if not pred_uids or pred_uids[0] in sample.acceptable_uids:
             continue
         wrong_uid = pred_uids[0]
@@ -611,6 +645,11 @@ async def run_rsi_cycle(
         variant="rsi_val_after",
         task_mode="cross_video",
         split="val",
+        structural_weight=0.12,
+        strict_duration_filter=True,
+        use_bandit=True,
+        use_memory=True,
+        top_k=30,
         concurrency=concurrency,
     )
 
@@ -623,9 +662,9 @@ async def run_rsi_cycle(
     verifier = SubBeatVerifier(store=store)
     hard_failures = 0
 
-    for (sample, before_uids), (_, after_uids) in zip(
-        val_preds_before, val_preds_after, strict=True
-    ):
+    for before, after in zip(val_preds_before, val_preds_after, strict=True):
+        sample = before.sample
+        before_uids, after_uids = before.final_uids, after.final_uids
         involved = bool((set(before_uids) | set(after_uids)) & active_uids)
         if involved:
             triggered_cases += 1
@@ -714,13 +753,105 @@ async def run_rsi_cycle(
     return report
 
 
+def _print_ablation_table(title: str, metrics: Sequence[AblationMetrics]) -> None:
+    print(f"\n### {title}")
+    print(
+        "| Variant | Gold | Total | Answerable | Hit@20 | Hit@1 | Hit@3 | MRR@3 | "
+        "Zero | <3 results | Duration fit Top-1 |"
+    )
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for m in metrics:
+        for label, ranks in (("curated", m.curated), ("all_equiv", m)):
+            print(
+                f"| {m.variant} | {label} | {m.total_queries} | {ranks.answerable_queries} | "
+                f"{ranks.hit_at_20:.1%} | {ranks.hit_at_1:.1%} | {ranks.hit_at_3:.1%} | "
+                f"{ranks.mrr_at_3:.4f} | {m.zero_candidate_queries} | {m.short_result_queries} | "
+                f"{m.duration_fit_top1_rate:.1%} |"
+            )
+
+
+def _dump_disputes(
+    path: Path, old: Sequence[EvalOutcome], new: Sequence[EvalOutcome], dataset_hash: str
+) -> int:
+    def _candidates(outcome: EvalOutcome) -> dict:
+        return {
+            "stage1_top20": [hit.card.card_uid for hit in outcome.stage1],
+            "final_top3": [
+                {
+                    "card_uid": hit.card.card_uid,
+                    "title": hit.card.title,
+                    "duration": hit.card.duration,
+                    "final_score": hit.final_score,
+                    "duration_penalty": hit.duration_penalty,
+                }
+                for hit in outcome.final
+            ],
+        }
+
+    buckets: dict[str, list[dict]] = {
+        "long_segment_recovered": [],
+        "new_top1_unlabeled": [],
+        "new_top1_tag_only": [],
+        "old_hit_lost": [],
+    }
+    for before, after in zip(old, new, strict=True):
+        sample = after.sample
+        target = sample.target_card
+        gold = sample.acceptable_uids
+        new_uids = after.final_uids
+        old_hits = gold.intersection(before.final_uids)
+        new_hits = gold.intersection(new_uids)
+        top1 = new_uids[0] if new_uids else None
+        reasons = []
+        if target.duration >= 15.0 and new_hits and not old_hits:
+            reasons.append("long_segment_recovered")
+        if top1 and top1 not in gold:
+            reasons.append("new_top1_unlabeled")
+        if top1 in sample.tag_fallback_uids and top1 not in sample.curated_uids:
+            reasons.append("new_top1_tag_only")
+        if old_hits and not new_hits:
+            reasons.append("old_hit_lost")
+        if not reasons:
+            continue
+
+        dispute = {
+            "sample_id": sample.sample_id,
+            "title": target.title,
+            "duration": target.duration,
+            "asr_text": " ".join(seg.text for seg in target.asr if seg.text),
+            "discourse_tag": sample.discourse_tag,
+            "discourse_hint": sample.inferred_hint,
+            "curated_uids": sorted(sample.curated_uids),
+            "tag_fallback_uids": sorted(sample.tag_fallback_uids),
+            "acceptable_uids": sorted(gold),
+            "reasons": reasons,
+            "M1_old_baseline": _candidates(before),
+            "M4_both_fixed": _candidates(after),
+        }
+        buckets[reasons[0]].append(dispute)
+
+    # Round-robin by reason so a common dispute type cannot crowd out the rest.
+    disputes = [
+        bucket[i] for i in range(8) for bucket in buckets.values() if i < len(bucket)
+    ][:8]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"dataset_hash": dataset_hash, "disputes": disputes}, ensure_ascii=False, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
+    return len(disputes)
+
+
 async def _cli_main_async(args: argparse.Namespace) -> None:
     cfg = get_settings()
     db_path = args.db or cfg.db_path
-    dataset_path = args.dataset or cfg.samples_dir
+    library_packs = cfg.studio_media_root / "videos"
+    default_dataset = library_packs if library_packs.is_dir() else cfg.samples_dir
+    dataset_path = args.dataset or default_dataset
     group_idx = args.group_index
     if group_idx is None:
-        default_group_idx = cfg.db_path.parents[1] / "自媒体动效库" / "整理" / "选型组合索引.json"
+        default_group_idx = cfg.studio_media_root / "整理" / "选型组合索引.json"
         if default_group_idx.exists():
             group_idx = default_group_idx
 
@@ -735,20 +866,8 @@ async def _cli_main_async(args: argparse.Namespace) -> None:
         f"dim={embedder.dim} | eval_samples={len(samples)} | videos={len(split_map)}"
     )
 
-    self_reg, _ = await evaluate_variant_async(
-        store,
-        samples[: min(200, len(samples))],
-        embedder=embedder,
-        variant="Regression_SelfRetrieval_ASR",
-        task_mode="self_retrieval",
-        concurrency=args.concurrency,
-    )
-    print(
-        f"[Self-Retrieval Regression] queries={self_reg.answerable_queries} | "
-        f"Hit@1={self_reg.hit_at_1:.1%} | Hit@3={self_reg.hit_at_3:.1%} | MAE={self_reg.subbeat_mae:.2f}s"
-    )
-
-    test_samples = [s for s in samples if split_map.get(s.video_hash) == "test"] or samples
+    test_samples = [s for s in samples if split_map.get(s.video_hash) == "test"]
+    traces: dict[str, list[EvalOutcome]] = {}
     ablations = await run_ablation_suite(
         store,
         test_samples,
@@ -756,15 +875,27 @@ async def _cli_main_async(args: argparse.Namespace) -> None:
         task_mode="cross_video",
         split="test",
         concurrency=args.concurrency,
+        traces=traces,
     )
-    print("\n[Cross-Video Transfer Single-Factor Ablation (Excludes Same-Video Cards)]")
-    for m in ablations:
-        print(
-            f"  {m.variant:<22} | ans={m.answerable_queries}/{m.total_queries} | "
-            f"Hit@1={m.hit_at_1:.1%} | Hit@3={m.hit_at_3:.1%} | Recall@3={m.recall_at_3:.1%} | "
-            f"Inexec={m.inexecutable_top1_rate:.1%} | MAE={m.subbeat_mae:.2f}s"
+    long_segment_metrics = [
+        _summarize_outcomes(
+            [outcome for outcome in traces[m.variant] if outcome.sample.target_card.duration >= 15],
+            m.variant,
+            m.task_mode,
+            m.split,
         )
+        for m in ablations
+    ]
+    _print_ablation_table("Cross-video test set (all segments)", ablations)
+    _print_ablation_table("Cross-video test set (duration >= 15s)", long_segment_metrics)
+    if args.dump_disputes is not None:
+        count = _dump_disputes(
+            args.dump_disputes, traces["M1_old_baseline"], traces["M4_both_fixed"], ds_hash
+        )
+        print(f"\n[Disputes] {count} segments -> {args.dump_disputes}")
 
+    if not args.run_rsi:
+        return
     rsi = await run_rsi_cycle(
         store,
         samples,
@@ -788,6 +919,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--dataset", type=Path, help="Extracted card JSON file or directory.")
     parser.add_argument("--db", type=Path, help="SQLite database path.")
     parser.add_argument("--group-index", type=Path, default=None, help="Optional 选型组合索引.json path.")
+    parser.add_argument("--dump-disputes", type=Path, help="Write up to eight disputes as JSON.")
+    parser.add_argument("--run-rsi", action="store_true", help="Also run RSI and write its ledger.")
     parser.add_argument("--policy-version", default="rsi-v1", help="Policy version tag.")
     parser.add_argument("--min-support", type=int, default=2, help="Min Dev error count to activate rule.")
     parser.add_argument("--concurrency", type=int, default=8, help="Max concurrent evaluation coroutines.")

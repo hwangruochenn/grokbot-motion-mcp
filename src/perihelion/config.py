@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     db_path: Path = Field(default=PROJECT_ROOT / "data" / "perihelion.db")
     samples_dir: Path = Field(default=PROJECT_ROOT / "data" / "samples")
     studio_media_root: Path = Field(default=PROJECT_ROOT / "自媒体动效库")
+    m1_project_dir: Path | None = None
     api_token: str = Field(default="dev-token", min_length=1)
     embed_dim: int = Field(default=64, ge=8, le=4096)
     embed_api_key: str = Field(default="")
@@ -33,9 +34,14 @@ class Settings(BaseSettings):
     )
     embed_model: str = Field(default="text-embedding-v4")
     embed_batch_size: int = Field(default=10, ge=1, le=64)
+    intent_model: str = "qwen-plus"
+    intent_workers: int = Field(default=4, ge=1, le=16)
+    intent_base_url: str | None = None
+    intent_api_key: str = ""
+    intent_timeout_sec: float = Field(default=90, gt=0)
     intent_weight: float = Field(default=0.88, ge=0.0, le=1.0)
     utterance_weight: float = Field(default=0.12, ge=0.0, le=1.0)
-    structural_weight: float = Field(default=0.12, ge=0.0, le=0.5)
+    structural_weight: float = Field(default=0.04, ge=0.0, le=0.5)
 
 
 @lru_cache(maxsize=1)

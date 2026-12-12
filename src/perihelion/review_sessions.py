@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from functools import partial
 from itertools import pairwise
 from pathlib import Path
 from typing import Literal
@@ -52,6 +53,7 @@ class ReviewCreateRequest(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     segments: list[ReviewSegmentInput] = Field(min_length=1, max_length=120)
+    rerank: bool = True
 
     @model_validator(mode="after")
     def check_segment_order(self) -> ReviewCreateRequest:
@@ -114,6 +116,7 @@ class ReviewDraftSelection(BaseModel):
 class ReviewFinalChoice(BaseModel):
     segment_index: int = Field(ge=0)
     final_card_uid: str = Field(min_length=1)
+    adaptation_note: str = Field(default="", max_length=2000)
 
 
 class ReviewFinalizeRequest(BaseModel):
@@ -181,6 +184,7 @@ class ReviewSessionService:
 
     def create(self, req: ReviewCreateRequest) -> ReviewSessionCreated:
         segments: list[ReviewSegment] = []
+        retrieve = partial(self.router.route, explore=False) if req.rerank else self.router.retrieve_stage1
         used: list[str] = []
         ordered = sorted(req.segments, key=lambda segment: segment.segment_index)
         draft_specs = {}
@@ -198,14 +202,13 @@ class ReviewSessionService:
                 discourse_tag=segment.discourse_tag,
                 duration_sec=segment.end - segment.start,
                 used_card_ids=used,
+                top_k=10,
                 final_top_k=5,
             )
-            hits = self.router.route(query, explore=False)
+            hits = retrieve(query)
             relaxed = not hits
             if relaxed:
-                hits = self.router.route(
-                    query.model_copy(update={"duration_sec": None}), explore=False
-                )
+                hits = retrieve(query.model_copy(update={"duration_sec": None}))
             if not hits and segment.draft_card_uid is None:
                 raise ReviewInputError(f"段落 {segment.segment_index} 无可用候选，请先导入动效卡")
             candidates = [
@@ -278,6 +281,9 @@ class ReviewSessionService:
                  for selection in session.final_selection}
         if (
             chosen == final
+            and {choice.segment_index: choice.adaptation_note for choice in req.selections}
+            == {selection.segment_index: selection.adaptation_note
+                for selection in session.final_selection}
             and req.edit_reason == session.edit_reason
             and session.feedback is not None
             and req.session_only == session.feedback.session_only
@@ -294,6 +300,7 @@ class ReviewSessionService:
             return self._check_replay(session, req, chosen)
         if chosen.keys() != {segment.segment_index for segment in session.segments}:
             raise ReviewInputError("定稿请求须包含本会话的全部段落")
+        choices_by_segment = {choice.segment_index: choice for choice in req.selections}
 
         draft: list[PlannedCard] = []
         final: list[PlannedCard] = []
@@ -310,6 +317,7 @@ class ReviewSessionService:
             subtitles.append(AsrSegment(start=segment.start, end=segment.end, text=segment.asr_text))
             selection.append(ReviewFinalCard(
                 segment_index=segment.segment_index, final_card_uid=uid,
+                adaptation_note=choices_by_segment[segment.segment_index].adaptation_note,
                 asr_text=segment.asr_text, **timing, **selected.model_dump(),
             ))
 

@@ -1,0 +1,1222 @@
+[
+  {
+    "card_uid": "FredTalk:16631d29:promise-vs-reality-quote",
+    "content_hash": "bb3c28da06983398afe5f672b581e7d4eacf3fe087cbbbfdff3181e5e0b3a93e",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "单人讲述窗居中建立叙述。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "用同屏的原引文和译文替换人物窗，提出承诺。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "将既有承诺降对比并加划线，在下方增加独立结果块。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "撤下文字层并切入支撑结论的现场画面。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "保留现场小窗，在其下叠加简短判断。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "comparison",
+          "action_numbers": [
+            2,
+            3
+          ],
+          "text": "承诺与实际结果在同一版面形成上下对照，划线仍作用于承诺。"
+        },
+        {
+          "type": "cause_effect",
+          "action_numbers": [
+            4,
+            5
+          ],
+          "text": "现场画面作为独立证据承载下方判断。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          4,
+          5
+        ],
+        "text": "现场画面小窗与下方结论同在，前面的引语已经撤下。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "在原承诺下增加实际结果，同时削弱原承诺",
+          "entry_state": "画面已有可识别的一条承诺",
+          "exit_state": "被划线的承诺与结果块同屏"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "FredTalk:4b1af103:problem_fake",
+    "content_hash": "93bc9405d784050ecbac558cd5bb9255db24ad4045c3e653a76695207f967bcf",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "进入新章节，固定外窗里出现含三个局部的示意界面。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "在固定外窗内推近第一个局部，顶部标识及窗口外边界保持。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "保持内部高倍率，移到下面的第二个局部。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "在相近倍率横移至第三个局部，外框与标题继续固定。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "拉回全图使三个局部重新同屏，并在全图上叠加否定标记。"
+        },
+        {
+          "action_numbers": [
+            6
+          ],
+          "text": "将示意界面换成实际例子，旁边补入关联图。"
+        },
+        {
+          "action_numbers": [
+            7
+          ],
+          "text": "将三个真实例子并排，按讲述顺序增加边框和名称，已强调项保留。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "sequence",
+          "action_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "text": "同一个承载窗口内三个局部依次成为焦点，最后恢复共同总览。"
+        },
+        {
+          "type": "comparison",
+          "action_numbers": [
+            5,
+            6,
+            7
+          ],
+          "text": "带否定标记的示意和后续实际例子分时呈现，由上一组过渡到下一组。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          7
+        ],
+        "text": "三张真实例卡并排，前序着框和命名保持。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "text": "固定窗口内巡览三个局部并回到总览",
+          "entry_state": "窗口已包含可独立定位的三个区域",
+          "exit_state": "恢复各局部同屏；需要否定时才添加标记"
+        },
+        {
+          "action_numbers": [
+            7
+          ],
+          "text": "并排例子逐项框选且累积保留",
+          "entry_state": "三份例子素材可同屏展示",
+          "exit_state": "三例并排，已强调对象的标志继续保留"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "FredTalk:8f4b0f9e:08-autonomous-output-and-render",
+    "content_hash": "1fe3b76dcdf33442f3f40fb87ac90c7ad023e149171e9088bbdba871257cf0d6",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "左侧建立带外围文字的固定播放窗。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "只改变窗内内容，从单画面叠进一组缩略图。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "右侧加入第二个固定面板，六个单元各持一个预览和进度。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "左窗继续播放，右侧六个单元独立更新。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "左窗内容弱化并显现收尾文字和完成标记；右侧面板切换整体阶段，网格继续更新。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "parallel",
+          "action_numbers": [
+            3,
+            4,
+            5
+          ],
+          "text": "左侧结果演示与右侧多任务状态并行，各自更新且外框稳定。"
+        },
+        {
+          "type": "composition",
+          "action_numbers": [
+            3,
+            4
+          ],
+          "text": "任务总面板组织六个有独立进度的子单元。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          3,
+          5
+        ],
+        "text": "左窗停留在收尾文案和完成标记，右窗显示新阶段并继续更新单元。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            3,
+            4
+          ],
+          "text": "在已有演示旁加入持续更新的多任务状态网格",
+          "entry_state": "左侧有稳定演示窗口，右侧有可放网格的空间",
+          "exit_state": "固定双窗同时可见，单元进度各自更新"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "FredTalk:a66de489:result_opening",
+    "content_hash": "f24707f8d4ada50342d410a8a2b792681510d552dc3ace75e6a639e67105fb77",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "在底层输入上叠档位选择面板，滑块走过多级状态并停于高档位。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "切至成果总览墙，推近选中的单个样例，外围邻项逐渐离开。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "单个样例占主画面，另一个阶段在相同主体的小窗中出现。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "主辅窗交换尺度和位置，标签随唯一主画面切换，两种视图继续同步演示。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "selection",
+          "action_numbers": [
+            2,
+            3
+          ],
+          "text": "从多对象总览中取单个样例成为主画面。"
+        },
+        {
+          "type": "comparison",
+          "action_numbers": [
+            3,
+            4
+          ],
+          "text": "同一对象的两个阶段保有可切换主次的对照视图。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          3,
+          4
+        ],
+        "text": "两路画面继续播放，原副视图升为主体，原主视图收在角落，阶段标签已经更新。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "从成果网格推进到单个样例",
+          "entry_state": "有共享坐标的缩略图和可定位的主选项",
+          "exit_state": "单个样例占据焦点，其他项退出视野"
+        },
+        {
+          "action_numbers": [
+            3,
+            4
+          ],
+          "text": "固定主副槽之间交换两路画面",
+          "entry_state": "同一对象有两路可对照画面",
+          "exit_state": "副画面升为主画面，原主画面收进角落"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "柱子哥TzFilm:27126238:tz-09-29-16",
+    "content_hash": "3f57866e8bb9328ce1df8877e9234bf6a0a3c088141961aa45696388c75454a8",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "既有面板缩小让位，新面板进入组成双窗。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "选中其中一窗，移出另一窗并补入输入来源及汇入通道。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "输入样例经筛选通道变成小标签，标签移入目标窗输入区。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "给同一目标窗加入第二批参考，已入项保留。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "文档展开后缩小加入输入集合，旧输入不消失。"
+        },
+        {
+          "action_numbers": [
+            6
+          ],
+          "text": "规则标签逐项加入既有输入，输入区增长挤压另一工作区。"
+        },
+        {
+          "action_numbers": [
+            7
+          ],
+          "text": "进一步累积输入，在受压工作区显示限制标识。"
+        },
+        {
+          "action_numbers": [
+            8
+          ],
+          "text": "上部预览连续迭代，每版另存为向侧边叠放的缩略图，计数增长。"
+        },
+        {
+          "action_numbers": [
+            9
+          ],
+          "text": "保留迭代堆栈的累计状态和受限工作区，随后准备转场。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "many_to_one",
+          "action_numbers": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "text": "来自多个来源的不同类型输入累积到同一个目标容器。"
+        },
+        {
+          "type": "cause_effect",
+          "action_numbers": [
+            6,
+            7
+          ],
+          "text": "下部输入占用增长，上部创作区被压缩并标出限制。"
+        },
+        {
+          "type": "sequence",
+          "action_numbers": [
+            8,
+            9
+          ],
+          "text": "各次预览依次变成版本堆栈并累加计数。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          7,
+          8,
+          9
+        ],
+        "text": "版本缩略图叠放且带累计数量，主面板仍显示参考输入与有限的工作区。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "text": "多种约束和参考连续送入同一容器并保留此前输入",
+          "entry_state": "目标有可放入项目的输入区，来源素材可单独呈现",
+          "exit_state": "目标输入区累计保存多种来源，其他区间可能被挤压"
+        },
+        {
+          "action_numbers": [
+            8,
+            9
+          ],
+          "text": "把连续变更的预览留作侧边版本堆栈",
+          "entry_state": "有可更新的预览窗和堆栈容器",
+          "exit_state": "最新预览、历史版本和累计状态可同时读出"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "柱子哥TzFilm:6c1f982b:tz-01-11",
+    "content_hash": "2a9ff951716c300e87c9f8205cc609f0b8e538eaad0bd6f2f61de3bdc90f0642",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "长文本持续增长，附带累计数量提示。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "将输入改为经固定接收体流入并从另一端流出的粒子。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "接收体只留下少量填充，粒子流持续，形成通过量与实际留存的区别。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "侧面逐项叠加百分比和损失提示，维持原有流动示意。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "切换入口控制件并加下阶段标签，此时下阶段结果还未出现。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "cause_effect",
+          "action_numbers": [
+            2,
+            3,
+            4
+          ],
+          "text": "流入量经接收体只保留小部分，旁边量化流失。"
+        },
+        {
+          "type": "sequence",
+          "action_numbers": [
+            4,
+            5
+          ],
+          "text": "先展示旧过程的损失，再以控件状态提示后续流程。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          4,
+          5
+        ],
+        "text": "既有过程示意旁出现控件切换和新阶段标签，后续结果未展示。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            2,
+            3,
+            4
+          ],
+          "text": "以持续流入和少量留存演示处理损耗",
+          "entry_state": "有可表示为粒子的输入和具有入口出口的接收体",
+          "exit_state": "原流向保持，少量留存及量化损失可同屏读取"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "柱子哥TzFilm:8f9061ed:tz-09-19-01",
+    "content_hash": "2e98be35e7b6f5f4123c53770de1f2b668d532a86d5f7fb51ca082554de6a74c",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "进入大屏内部的不等大多格拼贴，总格局带可见分隔。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "多格并行播放，外轮廓固定。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "替换个别格子的内部素材，外形、位置与其他格保持。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "继续只在部分格内换例，其余格独立延续。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "离开铺满屏幕的拼贴视角，返回讲述画面。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "parallel",
+          "action_numbers": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "text": "多格展示独立素材，个别格换片时其他格不随之重排。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          5
+        ],
+        "text": "拼贴离场并回到讲述画面。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            2,
+            3,
+            4
+          ],
+          "text": "固定拼贴的格子边界并在各格内独立换片",
+          "entry_state": "已有格子布局和多路演示素材",
+          "exit_state": "拼贴外观稳定，局部格内容更新"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "柱子哥TzFilm:e5164ffa:tz-10-04",
+    "content_hash": "40e5cdf081459cd4bda26490d21e3d0d1e9d6138deaea94347f358aa046590ad",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "在固定访谈背景上短暂显示第一个数值。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "撤掉第一个数值，保留原构图形成间隔。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "在近似同一叠加位显示第二个数值并停留。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "撤掉第二个数值，结束该次数字强调。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "comparison",
+          "action_numbers": [
+            1,
+            2,
+            3
+          ],
+          "text": "保持背景和数值位置，分时比较两个读数，中间保留空档。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          4
+        ],
+        "text": "第二个数字层已经退出，当前方案未形成并排数字展示。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            1,
+            2,
+            3
+          ],
+          "text": "在相近位置依次亮出两个数量，中间留出无字间隔",
+          "entry_state": "底层构图稳定且两项使用相同参考位置",
+          "exit_state": "后一个读数占据叠加位，前一个已退出"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "FredTalk:a342b855:talk-06",
+    "content_hash": "4fc4fc7c4405724cf8a73612f8cc03555edf5d7eab2d7bb2785a37ebc7cb3863",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "固定窗逐行显露全文。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "给首个字段增加当前高亮，窗尺寸不变。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "整窗放大，当前高亮转至第二行，已读行留弱色。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "缩回全景并推进到下一句，前一项从瞬时高亮变为已读。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "依次把焦点交给相应短句，历史读过的色态和全篇位置都保留。"
+        },
+        {
+          "action_numbers": [
+            6
+          ],
+          "text": "在窗体静止时把焦点交给下一行，前行留为已读。"
+        },
+        {
+          "action_numbers": [
+            7
+          ],
+          "text": "再整体推进，切入列表首项高亮，旧色态随比例保留。"
+        },
+        {
+          "action_numbers": [
+            8
+          ],
+          "text": "回到全景后推进到列表下一项，先前读过的仍可辨识。"
+        },
+        {
+          "action_numbers": [
+            9
+          ],
+          "text": "高亮移到第三项，已读与未读继续分色。"
+        },
+        {
+          "action_numbers": [
+            10
+          ],
+          "text": "焦点交接给最底部要求，保留完整窗和历史色态。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "sequence",
+          "action_numbers": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "text": "同一文字窗内的焦点按内容顺序移动，形成当前、已读和未读三种状态。"
+        },
+        {
+          "type": "composition",
+          "action_numbers": [
+            3,
+            4,
+            7,
+            8
+          ],
+          "text": "整体缩放作用于文本容器，各行相对位置与已有着色跟随。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          8,
+          9,
+          10
+        ],
+        "text": "全文完整可见，最后一条为当前高亮，前序已读项保持退阶标记。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            5,
+            6
+          ],
+          "text": "逐条转移瞬时标记，并留下可辨的已读状态",
+          "entry_state": "存在固定全文和一组可独立定位的文字条目",
+          "exit_state": "下一条在前景高亮，历史条目标为已读，未来条目仍在原位"
+        },
+        {
+          "action_numbers": [
+            7,
+            8,
+            9
+          ],
+          "text": "将目标列表整体推近再返回全景，且保留阅读状态",
+          "entry_state": "已有可整体变换的文本窗与当前条目状态",
+          "exit_state": "全窗可见，焦点继续在后项，已读状态没有重置"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "柱子哥TzFilm:930da338:tz-17-21",
+    "content_hash": "761ad2081972ef1c5fae7e074f5c6e75a2df24d16e27284ebe719182019736ee",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "撤下引入卡，放大空白记录板并放入主体标志。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "左列逐行填入条目及对应判定。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "保留左栏，在右栏累加分析及长度编码。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "给已有记录板增加系统标题和初版徽记。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "将记录板整体缩小左移，右侧补上三节点循环图。"
+        },
+        {
+          "action_numbers": [
+            6
+          ],
+          "text": "左侧突出两处失败记录，右侧同步区分试错与学习阶段。"
+        },
+        {
+          "action_numbers": [
+            7
+          ],
+          "text": "记录板展开一条修订并变为下一版本，右侧突出迭代节点，原记录保留。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "parallel",
+          "action_numbers": [
+            2,
+            3
+          ],
+          "text": "左侧条目与右侧分析在同一记录板累积。"
+        },
+        {
+          "type": "sequence",
+          "action_numbers": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "text": "维持同一记录板的历史内容，同时从初版推进到经反馈的下一版。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          6,
+          7
+        ],
+        "text": "左侧板呈现新版本及原记录，右侧循环图突出迭代节点。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            5,
+            6,
+            7
+          ],
+          "text": "为已有记录板让出流程示意区并把修改过程对应到节点",
+          "entry_state": "已有可整体移动的记录板，流程节点可单独绘制",
+          "exit_state": "修改后的记录板与强调当前阶段的流程示意并列，早先证据仍可看"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "FredTalk:c42afd27:paper-detail-tour",
+    "content_hash": "a90653f977e1a4b995647e36cb9676bd2bec33b9565e284e14711cb0074424d4",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "出现一份带主题和来源的总览图，同时推进章节编号。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "切至同一材料的局部特写，叠加独立的条件章。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "切入同一材料的流程区域，显示第一条解释。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "并列加入第二条解释，保留第一条和背景的当前区域。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "将视野引向流程后段，弱化无关区域并在下方显示结论。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "sequence",
+          "action_numbers": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "text": "从同源总览进入中间证据区域，最终停在对应后段的结论。"
+        },
+        {
+          "type": "parallel",
+          "action_numbers": [
+            3,
+            4
+          ],
+          "text": "同一个局部下的两条解释同级并列且保留。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          5
+        ],
+        "text": "图示焦点转向后段，部分画面降低对比，结论位于下方。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            3,
+            4,
+            5
+          ],
+          "text": "沿同源流程图由输入区域过渡至结果并叠结论",
+          "entry_state": "原材料含可分别取用的流程前段与后段",
+          "exit_state": "后段成为注意中心，结论在下面独立可读"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "FredTalk:01f1ee17:audio_reason",
+    "content_hash": "049be5693a0642666ab67197d3de7ce2d723dfe5bbe599a38df999adabede013",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "用中心标题建立即将解释的问题。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "在标题下加入第一项原因。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "补齐另外两项，三张同级原因卡横排且标题固定。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "将三项移至左侧阶梯，三条关系线分别汇入同一个右侧解决对象。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "淡出原因和连线，只保留解决对象与简短结论。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "parallel",
+          "action_numbers": [
+            2,
+            3
+          ],
+          "text": "三条原因在同一层级逐项加入。"
+        },
+        {
+          "type": "many_to_one",
+          "action_numbers": [
+            3,
+            4,
+            5
+          ],
+          "text": "三个独立原因通过对应线路指向一个解决对象，最终只保留该对象与结论。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          5
+        ],
+        "text": "只有公共解决对象和下方结论保留。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            4,
+            5
+          ],
+          "text": "让多项原因汇到同一方案，再淡出原因收束",
+          "entry_state": "三张原因卡已可单独移动，有一个明确的解决对象",
+          "exit_state": "来源节点和连线撤下，解决对象和结论留场"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "FredTalk:f5f828d6:practice_case",
+    "content_hash": "cfd4608e88706cc071f36857a4509335f0a89470cd36960d2fd097239e651354",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "在场景中央建立主节点。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "缩移主节点，拉出连接第一项的边。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "补齐另两条边及相应子节点，第一项不移位。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "将第一分支提升至中心放大，主节点和其他分支缩弱退下。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "保持中心对象并增加两行说明。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "one_to_many",
+          "action_numbers": [
+            1,
+            2,
+            3
+          ],
+          "text": "一个主节点依次连到三个不同的子节点。"
+        },
+        {
+          "type": "selection",
+          "action_numbers": [
+            3,
+            4,
+            5
+          ],
+          "text": "展示分支总览后选中第一项作为下一段详细说明的主体。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          4,
+          5
+        ],
+        "text": "选中的分支及两行细节居中，先前节点和其他分支已退出。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            2,
+            3
+          ],
+          "text": "由单个主节点逐一展开三个分支",
+          "entry_state": "主节点已在画面中，并有可用的三个子项",
+          "exit_state": "主节点与三条独立分支同在"
+        },
+        {
+          "action_numbers": [
+            4,
+            5
+          ],
+          "text": "从分支总览聚焦一项并补充说明",
+          "entry_state": "画面存在可单独变换的分支且后文已指定其中一项",
+          "exit_state": "只聚焦目标分支及局部说明"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  },
+  {
+    "card_uid": "柱子哥TzFilm:038dcfcd:checklist_result",
+    "content_hash": "86b8d1c8b51b269341131e3109d747627f2ccb7a8507130cbf7b5822caddc2e7",
+    "annotation": {
+      "action_sequence": [
+        {
+          "action_numbers": [
+            1
+          ],
+          "text": "左侧进入实际演示，中右区维持旧的条件结构。"
+        },
+        {
+          "action_numbers": [
+            2
+          ],
+          "text": "旧结构撤线，条件对象移入新表；右侧放独立证据。"
+        },
+        {
+          "action_numbers": [
+            3
+          ],
+          "text": "条件成为行，各候选成为列，格内累积判定，其他区域继续演示。"
+        },
+        {
+          "action_numbers": [
+            4
+          ],
+          "text": "用提醒替换右侧证据，中部条件表仍可读。"
+        },
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "在保留整个表的情况下，框出通过列并高亮该列输出。"
+        },
+        {
+          "action_numbers": [
+            6
+          ],
+          "text": "对右侧提醒内的日期单独强调，全局布局继续保留。"
+        }
+      ],
+      "object_relations": [
+        {
+          "type": "composition",
+          "action_numbers": [
+            2,
+            3
+          ],
+          "text": "已有条件对象映射为共享的表格行，各候选以独立列接受相同检查。"
+        },
+        {
+          "type": "selection",
+          "action_numbers": [
+            3,
+            5,
+            6
+          ],
+          "text": "在多候选对照中框定满足条件的一列，其余列留作参照。"
+        }
+      ],
+      "exit_state": {
+        "action_numbers": [
+          5,
+          6
+        ],
+        "text": "三块内容仍同屏，通过列保持突出，侧栏提醒的日期已点亮。"
+      },
+      "reusable_intervals": [
+        {
+          "action_numbers": [
+            5
+          ],
+          "text": "在候选矩阵中框定通过者并增强对应输出",
+          "entry_state": "同一表格已显示多列候选及可见判定结果",
+          "exit_state": "通过列和对应输出显著，其余列保持可见"
+        }
+      ],
+      "pending_verification": [
+        "据原卡动作文字逐项校核。原片的精确边界和实际可移植性待验证。"
+      ]
+    }
+  }
+]

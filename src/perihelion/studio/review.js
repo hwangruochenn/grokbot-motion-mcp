@@ -186,7 +186,15 @@ function renderReviewSegment() {
 }
 
 function paintReviewChoices() {
-  const picked = reviewSession.segments[reviewSegmentPosition].selected_card_uid;
+  const segment = reviewSession.segments[reviewSegmentPosition];
+  const picked = segment.selected_card_uid;
+  const notes = segment.adaptationNotes ??= new Map();
+  const adaptation = $("review-adaptation-note");
+  const finalChoice = reviewSession.final_selection.find(item => item.segment_index === segment.segment_index);
+  adaptation.value = finalChoice?.adaptation_note ?? notes.get(picked) ?? "";
+  adaptation.disabled = !picked || reviewBusy;
+  adaptation.readOnly = reviewSession.status === "finalized";
+  adaptation.oninput = () => { if (picked) notes.set(picked, adaptation.value); };
   for (const tile of $("review-cards").querySelectorAll("[data-review-uid]")) {
     const selected = picked === tile.dataset.reviewUid;
     tile.classList.toggle("review-selected", selected);
@@ -280,6 +288,7 @@ async function finalizeReview(event) {
       selections: session.segments.map((segment) => ({
         segment_index: segment.segment_index,
         final_card_uid: segment.selected_card_uid,
+      adaptation_note: segment.adaptationNotes?.get(segment.selected_card_uid)?.trim() ?? "",
       })),
       edit_reason: $("review-reason").value,
       session_only: $("review-session-only").checked,

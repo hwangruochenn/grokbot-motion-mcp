@@ -160,6 +160,17 @@ class PerihelionStore:
                 created_at TEXT NOT NULL
             )
             """,
+            """
+            CREATE TABLE IF NOT EXISTS retired_cards (
+                card_uid TEXT PRIMARY KEY,
+                content_hash TEXT NOT NULL UNIQUE,
+                original_row_json TEXT NOT NULL,
+                intent_vec BLOB,
+                utterance_vec BLOB,
+                reason TEXT NOT NULL,
+                retired_at TEXT NOT NULL
+            )
+            """,
             f"""
             CREATE VIRTUAL TABLE IF NOT EXISTS cards_vec USING vec0(
                 card_uid TEXT PRIMARY KEY,
@@ -253,6 +264,11 @@ class PerihelionStore:
         packed_utterance = pack_vector(utterance_vec)
 
         with self.transaction() as conn:
+            if conn.execute(
+                "SELECT 1 FROM retired_cards WHERE card_uid = ? OR content_hash = ?",
+                (card.card_uid, content_hash),
+            ).fetchone() is not None:
+                return False
             existing = conn.execute(
                 "SELECT 1 FROM cards WHERE content_hash = ?",
                 (content_hash,),
@@ -284,6 +300,29 @@ class PerihelionStore:
             )
             return True
 
+    def retire_card(self, card_uid: str, *, reason: str) -> bool:
+        """Remove a card from live retrieval and keep an exact recovery record."""
+        with self.transaction() as conn:
+            card = conn.execute("SELECT * FROM cards WHERE card_uid = ?", (card_uid,)).fetchone()
+            if card is None:
+                return False
+            vectors = conn.execute(
+                "SELECT intent_vec, utterance_vec FROM cards_vec WHERE card_uid = ?",
+                (card_uid,),
+            ).fetchone()
+            intent_vec, utterance_vec = tuple(vectors) if vectors is not None else (None, None)
+            conn.execute(
+                """INSERT INTO retired_cards (
+                    card_uid, content_hash, original_row_json, intent_vec, utterance_vec,
+                    reason, retired_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (card_uid, card["content_hash"], json.dumps(dict(card), ensure_ascii=False),
+                 intent_vec, utterance_vec, reason, utc_now_iso()),
+            )
+            conn.execute("DELETE FROM cards_vec WHERE card_uid = ?", (card_uid,))
+            conn.execute("DELETE FROM cards WHERE card_uid = ?", (card_uid,))
+            return True
+
     def count_cards(self) -> int:
         with self.connection() as conn:
             row = conn.execute("SELECT COUNT(*) AS cnt FROM cards").fetchone()
@@ -292,8 +331,9 @@ class PerihelionStore:
     def has_content_hash(self, content_hash: str) -> bool:
         with self.connection() as conn:
             row = conn.execute(
-                "SELECT 1 FROM cards WHERE content_hash = ?",
-                (content_hash,),
+                "SELECT 1 FROM cards WHERE content_hash = ? "
+                "UNION ALL SELECT 1 FROM retired_cards WHERE content_hash = ?",
+                (content_hash, content_hash),
             ).fetchone()
             return row is not None
 
