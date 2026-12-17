@@ -28,6 +28,7 @@ from perihelion import __version__
 from perihelion.config import Settings, get_settings
 from perihelion.feedback import FeedbackDiffRequest, FeedbackDiffResult, FeedbackLearner
 from perihelion.ingest import create_embedder, ingest_path
+from perihelion.motion.director import Board, Director, Segment, Visual
 from perihelion.projects.workflow import Project, ProjectStore
 from perihelion.review_sessions import (
     ReviewCreateRequest,
@@ -162,6 +163,7 @@ def create_mcp_server(
     settings: Settings | None = None,
     *,
     auto_seed: bool = False,
+    director: Director | None = None,
 ) -> MCPServer:
     """Create a configured `MCPServer` sharing the Perihelion SQLite WAL kernel."""
     cfg = settings or get_settings()
@@ -210,10 +212,12 @@ def create_mcp_server(
         ] = "",
         discourse_hint: Annotated[
             str,
-            Field(description=(
-                "必须用去题材化的内部逻辑与表达关系，如「四个候选横向对比后淘汰选出唯一胜者」"
-                "或「四个模块依次拼装成完整系统」。禁止堆砌无人机、摄像头、分辨率等原稿题材名词。"
-            )),
+            Field(
+                description=(
+                    "必须用去题材化的内部逻辑与表达关系，如「四个候选横向对比后淘汰选出唯一胜者」"
+                    "或「四个模块依次拼装成完整系统」。禁止堆砌无人机、摄像头、分辨率等原稿题材名词。"
+                )
+            ),
         ] = "",
         discourse_tag: Annotated[
             DiscourseTag,
@@ -227,7 +231,9 @@ def create_mcp_server(
         ] = "general",
         asr_segments: Annotated[
             list[AsrSegment] | None,
-            Field(description="可选逐句 Whisper ASR 时间戳列表；未显式传 duration_sec 时自动推算跨度"),
+            Field(
+                description="可选逐句 Whisper ASR 时间戳列表；未显式传 duration_sec 时自动推算跨度"
+            ),
         ] = None,
         duration_sec: Annotated[
             float | None,
@@ -377,7 +383,9 @@ def create_mcp_server(
         rerank: bool = True,
     ) -> ReviewSessionCreated:
         try:
-            return review_sessions.create(ReviewCreateRequest(title=title, segments=segments, rerank=rerank))
+            return review_sessions.create(
+                ReviewCreateRequest(title=title, segments=segments, rerank=rerank)
+            )
         except ValueError as exc:
             raise ToolError(str(exc)) from exc
 
@@ -451,7 +459,120 @@ def create_mcp_server(
                 status="committed", receipt=McpSubtitleReceipt.from_project(project)
             )
 
+    if director is not None:
+        register_director(server, director)
     return server
+
+
+def register_director(server: MCPServer, director: Director) -> None:
+    """Install only on a host-authorized, project-bound director session."""
+
+    def invoke(fn, *args):
+        try:
+            return fn(*args)
+        except FileNotFoundError:
+            code, retry = ("index_missing" if fn == director.search else "not_found"), False
+        except KeyError:
+            code, retry = "not_found", False
+        except PermissionError:
+            code, retry = "forbidden", False
+        except ValueError as exc:
+            from perihelion.runtime.workflow_v4 import Rejected
+
+            if isinstance(exc, Rejected):
+                return exc.detail
+            code, retry = (
+                ("conflict" if str(exc) == "immutable revision conflict" else "invalid_reference"),
+                False,
+            )
+        except Exception:  # noqa: BLE001 - redact provider and host errors at the MCP boundary
+            code, retry = "service_failed", True
+        return {
+            "code": code,
+            "message": code.replace("_", " "),
+            "retryable": retry,
+            "current_version": None,
+        }
+
+    @server.tool(name="director_intents")
+    def intents(segments: list[Segment]) -> dict[str, Any]:
+        """Validate Codex segments against project subtitles and save intent bundles."""
+        return invoke(director.intents, segments)
+
+    @server.tool(name="director_search")
+    def search(bundle_id: str, segment_id: str) -> dict[str, Any]:
+        """Retrieve full and local candidates. A failed search blocks planning."""
+        return invoke(director.search, bundle_id, segment_id)
+
+    @server.tool(name="director_evidence")
+    def evidence(query_id: str, candidate_id: str) -> dict[str, Any]:
+        """Read actions and original media for a ranked candidate."""
+        return invoke(director.evidence, query_id, candidate_id)
+
+    @server.tool(name="director_frame")
+    def frame(query_id: str, candidate_id: str, action_index: int) -> dict[str, Any]:
+        """Extract a JPEG from the original clip at the selected action."""
+        return invoke(director.frame, query_id, candidate_id, action_index)
+
+    @server.tool(name="director_visual")
+    def visual(bundle_id: str, plan: Visual) -> dict[str, Any]:
+        """Check mandatory retrieval and save an immutable visual proposal."""
+        return invoke(director.visual, bundle_id, plan)
+
+    @server.tool(name="director_storyboard")
+    def storyboard(board: Board, save: bool = False) -> dict[str, Any]:
+        """Validate or save a storyboard. Does not approve or dispatch."""
+        return invoke(director.storyboard, board, save)
+
+    @server.tool(name="director_read")
+    def read(kind: Literal["intents", "query", "visual", "board"], key: str) -> dict[str, Any]:
+        """Read a project record by bundle, query or revision ID."""
+        return invoke(director.get, kind, key)
+
+    @server.tool(name="director_submit")
+    def submit(
+        revision_id: str, command_id: str, expected_version: int, target_revision_id: str
+    ) -> dict[str, Any]:
+        """Submit a saved proposal to the bound workflow for user review only."""
+        return invoke(
+            director.submit, revision_id, command_id, expected_version, target_revision_id
+        )
+
+    def install(name):
+        def dispatch(payload: dict) -> dict[str, Any]:
+            """Call a scoped host service. Authorization and version checks live in the service."""
+            if name in ("project_task", "project_revision") and (
+                payload.get("op", "read") not in {"status", "list", "read"} or "actor" in payload
+            ):
+                return {
+                    "code": "forbidden",
+                    "message": "operation denied",
+                    "retryable": False,
+                    "current_version": None,
+                }
+            fn = director.services.get(name)
+            if fn is None:
+                return {
+                    "code": "unavailable",
+                    "message": name,
+                    "retryable": False,
+                    "current_version": None,
+                }
+            return invoke(fn, payload)
+
+        server.tool(name=name)(dispatch)
+
+    for name in (
+        "project_snapshot",
+        "project_task",
+        "project_revision",
+        "render_group",
+        "extract_frame",
+        "compose_cut",
+        "recall_preferences",
+        "record_feedback",
+    ):
+        install(name)
 
 
 class _TokenGuardMiddleware:

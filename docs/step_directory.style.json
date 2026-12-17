@@ -1,0 +1,63 @@
+{
+  "schema_version": "style.v1",
+  "family": "numbered-directory",
+  "source_sha256": "82f7d941ccdd31b4742a483690e4a36c0beed88e3b9690ce635ed4460833e8eb",
+  "sample_ms": 2250,
+  "focus_ms": 5150,
+  "sample_boxes": [
+    [
+      66,
+      238,
+      217,
+      454
+    ],
+    [
+      230,
+      238,
+      384,
+      454
+    ],
+    [
+      394,
+      238,
+      548,
+      454
+    ],
+    [
+      565,
+      238,
+      714,
+      454
+    ],
+    [
+      732,
+      238,
+      881,
+      454
+    ],
+    [
+      899,
+      238,
+      1048,
+      454
+    ],
+    [
+      1065,
+      238,
+      1214,
+      454
+    ]
+  ],
+  "fill": "#171719",
+  "text": "#fdfdfe",
+  "accent": "#d6c2ff",
+  "stroke": "#2d2d2d",
+  "aspect": 0.6898,
+  "gap": 0.1141,
+  "radius": 0.0753,
+  "inset": 0.1409,
+  "number_top": 0.0972,
+  "number_height": 0.3009,
+  "label_top": 0.5972,
+  "label_height": 0.1296
+}

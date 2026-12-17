@@ -1,0 +1,23 @@
+{
+  "schema_version": "motion.v1",
+  "project_id": "demo",
+  "source_revision": 0,
+  "intent_run_id": 0,
+  "group_id": "memory",
+  "revision": 1,
+  "status": "approved",
+  "issues": [],
+  "start_ms": 12000,
+  "end_ms": 20000,
+  "base_kind": "background",
+  "locks": ["base", "caption_zone"],
+  "safe_rect": [0.08, 0.09, 0.84, 0.52],
+  "entities": {"e1": "规划", "e2": "记忆", "e3": "工具调用"},
+  "entry_state": {"visible": [], "focus": null},
+  "actions": [
+    {"action_id": "a1", "op": "stagger_slide", "targets": ["e1", "e2", "e3"], "start_ms": 1400, "end_ms": 2600, "params": {"direction": "right", "stagger_ms": 200}},
+    {"action_id": "a2", "op": "bounce", "targets": ["e1", "e2", "e3"], "start_ms": 2600, "end_ms": 2900, "params": {"amplitude_ratio": 0.06}},
+    {"action_id": "a3", "op": "focus", "targets": ["e2"], "start_ms": 6200, "end_ms": 6700, "params": {"scale": 1.25, "others": "dim"}}
+  ],
+  "exit_state": {"visible": ["e1", "e2", "e3"], "focus": "e2"}
+}

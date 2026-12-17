@@ -1,0 +1,84 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Perihelion · M7 Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f7;color:#202125;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}header,nav,.row,button,.tabs,.transport,.flow{display:flex;align-items:center;gap:10px}header{padding:16px 3%;background:#ffffffdc;border-bottom:1px solid #e5e6ea}strong{font-size:18px;letter-spacing:-.5px}.logo{width:33px;height:33px;background:linear-gradient(145deg,#72caff,#0062ef);border-radius:10px;display:grid;place-items:center;color:white}.grow{flex:1}button{border:0;background:#ededf0;padding:9px 15px;border-radius:22px;font:inherit;cursor:pointer;justify-content:center;color:inherit}button:hover{filter:brightness(.955)}button:disabled{opacity:.45;cursor:default}.primary{background:#007aff;color:white}svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}main{width:94%;max-width:1570px;margin:auto}nav{margin:25px 0 20px}h1{font-size:26px;letter-spacing:-.8px;margin:0}small,.muted{color:#72757f;font-size:12px}section{display:grid;grid-template-columns:232px minmax(0,1fr) 290px;gap:16px}article{background:white;box-shadow:0 2px 8px #19284d06,0 0 0 1px #15173508;border-radius:21px;padding:20px;min-width:0}h3{margin:0;font-size:16px}.badge{color:#0672db;background:#eaf4ff;padding:5px 10px;border-radius:16px;font-size:12px}.flow{width:100%;background:white;text-align:left;justify-content:flex-start;padding:12px 9px;border-radius:13px;position:relative;gap:13px}.flow.active{background:#edf5ff;color:#0066db}.flow i{font:13px Arial;display:grid;place-items:center;width:28px;height:28px;border:1px solid #dedfe4;border-radius:50%;color:#858795}.flow:not(:last-child):after{content:"";position:absolute;left:22px;bottom:-10px;height:20px;border-left:1px solid #dadde4}.flow.active i{background:#007aff;color:white;border:none}.flow.done i{background:#e1f8ea;color:#13844c;border:none}.flow.warn i{background:#fff1db;color:#b65e00}.flow small{display:block;margin-top:4px}#nodes{margin:14px -7px}.tabs{background:#eeeef1;padding:3px;border-radius:10px;gap:0}.tabs button{background:none;padding:5px 11px;border-radius:8px;font-size:12px}.tabs .on{background:white;box-shadow:0 1px 4px #0002}
+#stage{margin:16px 0 10px;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:15px;background:radial-gradient(ellipse at 95% 90%,#ffc4dc,transparent 48%),radial-gradient(ellipse at 15% 10%,#b2fcff,transparent 55%),linear-gradient(145deg,#4a9bff,#797cfb 58%,#d5c2fe);display:flex;align-items:center;justify-content:center;gap:4%;container-type:inline-size}
+#stage:before{content:"";position:absolute;width:130%;height:90%;top:51%;transform:rotate(-18deg);border-radius:50%;background:linear-gradient(#ffffff55,#ffffff00 40%);box-shadow:0 -12px 70px #e7faff77}
+.tile{position:relative;width:23%;aspect-ratio:.84;display:grid;place-content:center;justify-items:center;gap:2cqw;background:linear-gradient(150deg,#ffffffed,#ffffff99);border:1px solid #fff9;border-radius:3.4cqw;box-shadow:0 2cqw 6cqw #30397a25;font-size:2.65cqw;font-weight:600}.tile svg{width:8cqw;height:8cqw;color:#2275ef;stroke-width:1.5}.tile:nth-child(2) svg{color:#7355ec}.tile:nth-child(3) svg{color:#e16390}video{position:absolute;width:100%;height:100%;background:black}.transport{font:12px Consolas;color:#636875}.transport button{padding:7px;background:none;color:#222}input{flex:1;min-width:0;accent-color:#007aff}p{line-height:1.65}.pair{display:flex;justify-content:space-between;margin:16px 0;font-size:13px}.pair span{color:#777982}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#f6f7fa;color:#445066;padding:13px;border-radius:12px;font:12px/1.6 Consolas,monospace}#log{margin:16px 0 30px}#events{max-height:220px;overflow:auto;margin-top:12px}summary{cursor:pointer;display:grid;grid-template-columns:60px 1fr 1fr 70px;padding:11px 6px;border-top:1px solid #eee;font:13px Consolas;gap:8px;overflow-wrap:anywhere}summary:hover{background:#f6faff}#notice{color:#a64704} [hidden]{display:none!important}
+@media(max-width:1050px){section{grid-template-columns:210px minmax(0,1fr)}#info{grid-column:1/-1}}@media(max-width:700px){section{display:flex;flex-direction:column}header,nav{flex-wrap:wrap}#nodes{display:grid;grid-template-columns:1fr 1fr}.flow:after{display:none}article{padding:14px}summary{grid-template-columns:36px 1fr 1fr 32px}header strong{font-size:15px}}
+</style>
+<header><span class="logo"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-36 12 12)"/><circle cx="12" cy="12" r="3" fill="white"/></svg></span><strong>Perihelion</strong><span class="muted">/　M7 Studio</span><div class="grow"></div><button id="reset" title="重新开始" aria-label="重新开始">↺</button><button id="step">▷│ 单步</button><button class="primary" id="run">▶　运行</button></header>
+<main><nav><h1>记忆与工具调用</h1><span class="badge">离线演示</span><div class="grow"></div><span id="status"></span></nav><p id="notice" role="alert"></p>
+<section><article><div class="row"><h3 class="grow">执行流程</h3><small id="count"></small></div><div id="nodes"></div><small>从 M5 示例方案开始 · 模拟工具</small></article>
+<article><div class="row"><h3 class="grow">预览</h3><div class="tabs"><button id="design" class="on">方案示意</button><button id="result" disabled>测试片</button></div></div>
+<div id="stage">
+<div class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="4"/><path d="M8 2v4m8-4v4M3 9h18M8 15l3 3 5-6"/></svg>规划</div>
+<div class="tile"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg>记忆</div>
+<div class="tile"><svg viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>工具调用</div><video hidden controls></video></div>
+<div class="transport"><button id="play" aria-label="播放或暂停">▶</button><span id="clock"></span><input aria-label="时间轴" type="range" min="0" max="8000" step="10" value="3500"><span>08.00</span></div>
+<p class="muted" id="hint"></p></article>
+<article id="info"><div class="row"><h3 class="grow">节点详情</h3><span class="badge" id="rev"></span></div><div id="detail"></div><button class="primary" hidden id="confirm">确认示例素材 sample</button></article></section>
+<article id="log"><div class="row"><h3>运行记录</h3><small class="grow" id="total"></small><div class="tabs"><button class="on" id="logs">事件</button><button id="graph">执行图</button><button id="state">状态</button></div></div><div id="events"></div></article></main>
+<script>
+const $=s=>document.querySelector(s),by=id=>$('#'+id),json=x=>JSON.stringify(x,null,2)
+let data,auto=false,busy=false,sel=0,tab='logs',timer,frame
+const names={preflight:'渲染预检',preview:'生成预览',search:'查找素材',confirm_asset:'应用素材'},ops=['preflight','preview','search','confirm_asset','preflight','preview']
+const desc={preflight:'检查画面尺寸、时长与渲染参数。',preview:'尝试生成测试片，首次执行会模拟背景素材缺失。',search:'查找背景素材，等待你确认候选。',confirm_asset:'把确认的素材写入新版本，再次预检。'}
+function el(tag,t){let e=document.createElement(tag);e.textContent=t;return e}
+function render(){
+ const {state:s,steps,work,candidates,events}=data,n=steps.length,ask=s.next_actions.includes('confirm_asset')
+ by('status').textContent=(ask?'等待素材确认':data.video?'预览就绪':auto?'正在运行':work?'下一步 · '+names[work.op]:s.status)+'　·　'+Math.round(steps.reduce((a,x)=>a+x.ms,0))+' ms'
+ by('count').textContent=n+' / 6';by('nodes').replaceChildren()
+ ops.forEach((op,i)=>{
+ let a=steps[i],warn=i===1&&(steps[2]?.input.op==='search'||work?.op==='search')
+ let b=el('button','');b.className='flow'+(sel===i?' active':'')+(warn?' warn':a?' done':'')
+ let label=el('span',names[op]);label.append(el('small',warn?'缺少背景素材':a?a.ms+' ms':i===n?(ask?'等待确认':'待执行'):'等待中'))
+ b.append(el('i',warn?'!':a?'✓':i+1),label);b.onclick=()=>{sel=i;render()};by('nodes').append(b)
+ })
+ const a=steps[sel],op=ops[sel]
+ by('rev').textContent='版本 '+(a?.revision??s.revision)
+ by('detail').replaceChildren(el('h3',''),el('p',names[op]+' · '+op),el('p',desc[op]),el('small',a?'步骤输入与返回状态':sel===n?'当前输入':'预计步骤'),el('pre',json(a??(sel===n?work??candidates:{op}))))
+ by('confirm').hidden=!ask;by('result').disabled=!data.video
+ by('step').disabled=busy||auto||!work;by('run').disabled=!auto&&(!work||busy);by('run').textContent=auto?'Ⅱ　暂停':'▶　运行'
+ by('confirm').disabled=by('reset').disabled=busy
+ by('total').textContent=events.length+' 条 · 最新在前'
+ const box=by('events');box.replaceChildren()
+ for(let k of ['logs','graph','state'])by(k).classList.toggle('on',tab===k)
+ if(tab!=='logs')box.append(el('pre',json(data[tab])))
+ else for(let e of [...events].reverse()){
+ let row=el('details',''),head=el('summary','')
+ for(let val of ['#'+e.seq,e.type,e.payload.tool||e.payload.reason||e.payload.decision||'—','v'+e.revision])head.append(el('span',val))
+ row.append(head,el('pre',json(e)));box.append(row)}
+}
+async function call(op){
+ if(busy)return
+ busy=true;by('notice').textContent='';if(data)render()
+ try{
+ let r=await fetch('/control/'+op+'?token='+(data?data.state.run_id+'-'+data.state.state_version:''),{method:'POST'})
+ if(!r.ok)throw Error(r.status===409?'状态已更新，请刷新页面':'请求失败 '+r.status)
+ data=await r.json();sel=Math.min(data.steps.length,5)
+ if(!data.work)auto=false
+ if(op==='reset')show(false)
+ }catch(e){auto=false;by('notice').textContent=e.message}
+ finally{busy=false;if(data)render();if(auto)timer=setTimeout(()=>call('step'),550)}
+}
+for(let k of ['logs','graph','state'])by(k).onclick=()=>{tab=k;render()}
+for(let k of ['step','confirm','reset'])by(k).onclick=()=>{clearTimeout(timer);auto=false;call(k)}
+by('run').onclick=()=>{auto=!auto;clearTimeout(timer);if(auto)call('step');else render()}
+const range=$('input'),v=$('video')
+function draw(){
+ let t=+range.value;by('clock').textContent=(t/1000).toFixed(2)
+ document.querySelectorAll('.tile').forEach((e,i)=>{
+ let p=Math.min(1,Math.max(0,(t-1400-i*200)/800)),f=Math.max(0,Math.min(1,(t-6200)/500)),b=t>2600&&t<2900?Math.sin((t-2600)/300*Math.PI)*6:0
+ e.style.opacity=p*(i===1?1:1-.6*f);e.style.transform='translate('+(-60*(1-p)**3)+'%,'+-b+'%) scale('+(i===1?1+.25*f:1)+')'
+ })}
+function stop(){cancelAnimationFrame(frame);frame=0;by('play').textContent='▶'}
+range.oninput=()=>{stop();draw()}
+by('play').onclick=()=>{if(frame)return stop();let start=performance.now()-(+range.value===8000?0:+range.value);by('play').textContent='Ⅱ'
+ function loop(){range.value=performance.now()-start;draw();if(+range.value>=8000)stop();else frame=requestAnimationFrame(loop)}loop()}
+function show(movie){stop();v.pause();v.hidden=!movie;$('.transport').hidden=movie;if(movie)v.src='/video/'+data.state.run_id
+ by('design').classList.toggle('on',!movie);by('result').classList.toggle('on',movie)
+ by('hint').textContent=movie?'FFmpeg 合成测试图 · 仅验证视频输出，不含实际动效':'浏览器示意 · 1.4 秒依次入场，2.6 秒回弹，6.2 秒聚焦记忆。运行完成后可查看测试片。'}
+by('design').onclick=()=>show(false);by('result').onclick=()=>show(true)
+show(false);draw();call('read')
+</script></html>
+

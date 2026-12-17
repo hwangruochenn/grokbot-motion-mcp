@@ -1,0 +1,171 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>分镜审阅 · Perihelion</title>
+<link rel=stylesheet href="/review.css">
+<style>
+main{max-width:1580px;width:95%;margin-top:22px}section{grid-template-columns:minmax(195px,1fr) minmax(0,2.4fr) minmax(300px,1.33fr);gap:16px}
+article{padding:19px;min-width:0}section>*{min-width:0}button,a{padding:8px 13px;font-size:13px}small{display:block}h2{margin-bottom:12px}
+.row{gap:7px;margin:10px 0}.shot{width:100%;text-align:left;display:block;border-radius:14px;padding:14px;margin:6px 0;background:#f6f7f9;overflow-wrap:anywhere}
+.selected{background:#eaf4ff;box-shadow:inset 0 0 0 1px #007aff;color:#065dbc}.shot img{width:72px;aspect-ratio:16/9;object-fit:cover;float:left;margin-right:10px;border-radius:6px}
+#screen{background:#151a24;aspect-ratio:16/9;border-radius:16px;color:#bbc5d7;display:grid;place-items:center;overflow:hidden}video{margin:0;max-height:100%}
+#err{color:#a33909;overflow-wrap:anywhere}#status{color:#0066cc}#shots{max-height:72vh;overflow:auto}input,select{margin:4px 0}label{margin:10px 0 0}input[type=checkbox]{width:auto}
+header{padding:9px 3%}#project{overflow-wrap:anywhere}#tools{position:sticky;top:12px}body.busy button{pointer-events:none;opacity:.58}
+@media(max-width:1000px){section{display:block}#shots{display:flex;max-height:none}#shots button{min-width:205px;margin:3px}#tools{position:static}header{gap:6px}article{padding:15px}}
+</style>
+<header><b class=grow>Perihelion</b><a href="/">新建与历史</a><a id=copy>复制文案</a></header>
+<main><nav><div class=grow><small id=project></small><h1>分镜审阅</h1></div><span id=status>正在载入…</span></nav>
+<p id=err role=alert></p>
+<section><article><h2>分镜</h2><div id=shots></div></article>
+<div><div id=tools><article><div class=row id=tabs></div><div id=screen></div><div class=row id=controls></div><p id=script class=copy></p><div class=row id=actions></div></article>
+<article><h2>整片交付</h2><div id=delivery></div></article>
+<article id="codexPanel"></article><article id="cxHistory" hidden></article>
+<style>
+#codexPanel{background:linear-gradient(145deg,#f1f7ff,#fff 72%);border:1px solid #dceaff}
+#cxHistory section{display:block;padding:12px 0;border-top:1px solid #e5e7ec}
+#cxHistory p{overflow-wrap:anywhere;margin:7px 0}
+#cxHistory button{margin:6px 5px 0 0;font-size:12px}
+#cxHistory small{display:block;line-height:1.8}
+.cxStep{border-left:2px solid #4798fa;padding:3px 10px;margin:6px 0;font-size:13px}
+</style>
+<article><details><summary>开发者 · 运行记录</summary><div id=debug></div></details></article></div></div>
+<article><h2>本段决策</h2><div id=decision></div></article></section></main>
+<script>
+const $=id=>document.getElementById(id),key=new URLSearchParams(location.search).get('job'),url='/m8/'+key
+let d,i=0,busy=false,loop=false,mode='current',media=[],choice=0,seen=new Set(),observer
+function el(tag,text='',cls=''){let e=document.createElement(tag);e.textContent=text;e.className=cls;return e}
+function btn(label,fn,cls=''){let b=el('button',label,cls);b.onclick=()=>{if(!busy)fn()};return b}
+function link(label,path){let e=el('a',label);e.href=path;return e}
+function field(box,name,value,type='text'){let l=el('label',name),e=el('input');e.type=type;e.value=value;l.append(e);box.append(l);return e}
+async function api(body,path=url){
+ let r=await fetch(path,body?{method:'POST',headers:{'X-Studio':'creator','Content-Type':'application/json'},body:JSON.stringify({version:d.version,index:i,...body})}:{cache:'no-store'})
+ if(!r.ok)throw Error((await r.json()).detail||'请求失败');return r.json()
+}
+function track(body){if(!busy&&!d.running)api(body).catch(()=>{})}
+async function load(op,patch={}){
+ if(busy)return
+ busy=true;document.body.classList.add('busy')
+ try{
+ d=await api(op?{op,...patch}:null)
+ if(!d.workflow_run_id&&!d.running)d=await api({op:'open'})
+ if(d.running){$('status').textContent='处理中 · 完成后自动刷新';await activity();setTimeout(()=>load(),1000);return}
+ if(!d.workflow_run_id)throw Error('请先在首页完成选卡')
+ i=Math.min(i,d.parts.length-1)
+ mode=d.delivery?.result?.status==='export_verified'?'final':op==='rough'?'rough':'current'
+ draw()
+ }catch(e){$('err').textContent=e.message+' · 可刷新恢复';if(!op)setTimeout(()=>load(),2400)}
+ finally{busy=false;if(!d?.running)document.body.classList.remove('busy')}
+}
+function src(kind){return url+'/media/'+kind+'?index='+i+'&v='+d.version}
+function show(kind){
+ mode=kind
+ let p=d.parts[i],file=kind==='reference'?media[choice]?.preview_url:({current:p.path,previous:p.previous,rough:d.rough,final:d.delivery?.result?.status==='export_verified'})[kind]?src(kind):null
+ $('screen').replaceChildren(el('span',kind==='reference'?'未找到原片或媒体索引':'暂无此版本，请先生成预览'))
+ if(file){let v=el('video');v.controls=true;v.playsInline=true;v.loop=loop;v.src=file;v.onplay=()=>track({op:'play',preview:kind});v.onerror=()=>$('screen').replaceChildren(el('span','媒体不可用，请重新生成'));$('screen').replaceChildren(v)}
+ $('tabs').replaceChildren(...Object.entries({reference:'参考原片',current:'当前',previous:'上一版',rough:'粗剪',final:'整片'}).map(([k,t])=>btn(t,()=>show(k),kind===k?'blue':'')))
+}
+function select(j){if(j<0||j>=d.parts.length)return;i=j;mode='current';draw()}
+async function activity(input){
+ const box=$('cxHistory'),path=url+'/codex/activity',part=d.parts[i]
+ try{
+ const feed=await api(null,path)
+ if(d.parts[i]!==part)return
+ const a=feed.active,pins=feed.favorites
+ const list=feed.history.filter(x=>x.segment===part.segment_id||pins.includes(x.id)).reverse()
+ box.hidden=!a&&!list.length;box.replaceChildren(el('h3',a?'Codex · 执行中':'修改记录与本项目收藏'))
+ async function operate(id,op){try{await api({id,op},path);await activity(input)}catch(e){$('err').textContent=e.message}}
+ if(a){
+ $('status').textContent='Codex · '+a.steps.at(-1).label
+ const stop=el('button','取消本次生成');stop.onclick=()=>{stop.disabled=true;operate(a.id,'cancel')}
+ box.append(stop)
+ }
+ for(const x of a?[a,...list]:list){
+ const row=el('section'),pinned=pins.includes(x.id)
+ row.append(el('small',(pinned?'★ 已收藏 · ':'')+x.steps.at(-1).label+' · '+x.steps.at(-1).seconds+' s'),el('p',x.instruction))
+ if(x.component){
+ const m=x.component
+ row.append(el('small','滑入 '+m.slide_ms+' ms　错峰 '+m.stagger_ms+' ms　回弹 '+m.bounce_ms+' ms'))
+ if(x.previous){const diff=Object.keys(m).filter(k=>m[k]!==x.previous[k]).map(k=>k+' '+x.previous[k]+' → '+m[k]);row.append(el('small',diff.join(' · ')||'参数未变化'))}
+ }
+ if(x.error)row.append(el('small',x.error))
+ const steps=el('details');steps.open=x===a;steps.append(el('summary','执行步骤'))
+ for(const step of x.steps)steps.append(el('div',step.seconds+'s　'+step.label,'cxStep'))
+ if(x.usage)steps.append(el('small','输入 '+(x.usage.input_tokens??'—')+' · 输出 '+(x.usage.output_tokens??'—')+' tokens'))
+ row.append(steps)
+ if(!a&&input){
+ if(x.after)row.append(btn(pinned?'取消收藏':'收藏这条要求',()=>operate(x.id,pinned?'unpin':'pin')))
+ row.append(btn('填入要求',()=>{input.value=x.instruction;input.focus()}))
+ }
+ box.append(row)
+ }
+ }catch(e){box.hidden=false;box.textContent='执行记录不可用，请检查工作台后端是否已更新。'}
+}
+function draw(){
+ let parts=d.parts,p=parts[i],locked=parts.filter(q=>q.locked).length,total=parts.reduce((s,q)=>s+q.ms,0),delivery=d.delivery,r=delivery?.result
+ $('project').textContent=d.brief.text.slice(0,24)+' · '+key.slice(0,6)+' · '+(d.brief.srt?'原始 SRT':'文本估时')+(d.legacy_snapshot?' · 旧项目快照':'')
+ $('copy').href='/?copy='+key
+ $('status').textContent=locked+' / '+parts.length+' 已锁定 · '+(delivery?.committed?'已确认最终版':r?.status==='export_verified'?'请播放并确认':locked===parts.length?'可以合成':'生成预览并锁定')
+ $('err').textContent=d.error||''
+ $('shots').replaceChildren(...parts.map((q,j)=>{
+ let b=btn('',()=>select(j),'shot '+(i===j?'selected':''));b.append(el('small',String(j+1).padStart(2,'0')+' · '+q.start_ms/1000+' – '+(q.start_ms+q.ms)/1000+' s'),el('p',q.text),el('small','v'+q.revision+' · '+(q.locked?'已锁定':q.failure?'失败 · 请重试':q.path?'待审阅':'缺少片段')));return b}))
+ choice=p.choice||0;media=[];show(mode)
+ $('script').textContent=p.text
+ $('controls').replaceChildren(btn('上一段',()=>select(i-1)),btn('下一段',()=>select(i+1)),btn(loop?'循环中':'循环',()=>{loop=!loop;let v=document.querySelector('video');if(v)v.loop=loop;$('controls').lastChild.textContent=loop?'循环中':'循环'}))
+ let actions=$('actions');actions.replaceChildren()
+ if(p.locked)actions.append(btn('解锁修订',()=>load('unlock')))
+ else actions.append(btn(p.failure?'重试本段':'仅渲染本段',()=>load('retry'),'blue'),btn('撤销',()=>load('undo')),btn('拆分',()=>{
+ let split_at=+prompt('前段保留几个字？',Math.floor(p.text.length/2));if(split_at){let boundary_ms=+prompt('前段时长（毫秒）',Math.floor(p.ms/2));if(boundary_ms)load('split',{split_at,boundary_ms})}}),btn('合并下一段',()=>load('merge')))
+ if(!p.locked&&p.path)actions.prepend(btn('锁定本段',()=>load('lock'),'blue'))
+ let box=$('decision'),list=el('div'),detail=el('div','','card')
+ box.replaceChildren(list,detail)
+ observer?.disconnect()
+ observer=new IntersectionObserver(entries=>entries.forEach(e=>{let j=+e.target.dataset.j,k=p.retrieval_id+j;if(e.isIntersecting&&!document.hidden&&!seen.has(k)){seen.add(k);track({op:'view',choice:j})}}),{threshold:.55})
+ function pick(j){
+ choice=j;let c=p.cards[j];detail.replaceChildren(el('b',c.hit.mode==='partial'?'局部借用':'整卡参考'),el('p','动作索引 '+c.hit.indices.join(' / ')+' · '+c.sec+' 秒'),el('p',c.intent),el('small','排名分 '+c.rank+' · '+c.hits.join(' / ')),el('p',c.motion),el('small','使用文字与背景，无外部依赖'))
+ Array.from(list.children).forEach((b,k)=>b.classList.toggle('selected',j===k))
+ }
+ ;(p.cards||[]).forEach((c,j)=>{let b=btn(c.title,()=>{pick(j);show('reference')},'shot');b.dataset.j=j;list.append(b);observer.observe(b)})
+ if(p.cards?.length){
+ pick(choice)
+ api(null,url+'/cards/'+i).then(rows=>{if(d.parts[i]!==p)return;media=rows;rows.forEach((m,j)=>{if(m.poster_url){let img=el('img');img.src=m.poster_url;list.children[j].prepend(img)}});if(mode==='reference')show(mode)}).catch(()=>detail.append(el('small','原片索引不可用')))
+ }else detail.textContent='请点击仅渲染本段，重新检索候选'
+ if(p.locked)box.append(el('small','锁定中 · 解锁后可修改'))
+ else if(p.cards?.length){
+ let labels=field(box,'标题 · 顿号分隔',p.labels.join('、')),focus=field(box,'聚焦序号 · 0 为总览',p.focus,'number'),intent=field(box,'表达意图',p.intent),hint=field(box,'检索提示 · 修改后重新选卡',p.hint||''),note=field(box,'修改要求',p.direction||'')
+ box.append(el('small','本地规则支持依次、回弹、同步。其他要求随交接包保留。'))
+ let v=el('select');v.add(new Option('重新编排',-1))
+ ;(p.options||[]).forEach((o,j)=>v.add(new Option(o.board.title+' · '+o.board.shots.map(s=>s.picture).join(' → '),j)))
+ box.append(v,el('small',p.options?'选择已有方案时请勿同时改写内容':'当前无多案 · 需联网 M5 模型'),btn('保存并生成本段',()=>load('edit',{choice,focus:+focus.value,labels:labels.value.split(/[、，,]/),intent:intent.value,hint:hint.value,direction:note.value,variant:+v.value}),'blue'))
+ }
+ let area=$('delivery'),bar=el('div','','row')
+ area.replaceChildren(el('p',(total/1000).toFixed(2)+' 秒 · 960 × 540 / 30 fps · 字幕已烧录'),el('small',(d.voice?'主口播 1 轨':'缺正式录音')+' · 附件 '+d.assets.length+' · 待锁定 '+(parts.length-locked)))
+ let silent=el('input');silent.type='checkbox'
+ if(!d.voice){let l=el('label',' 明确导出无声字幕片');l.prepend(silent);area.append(l)}
+ area.append(bar)
+ bar.append(btn('导出交接包',()=>load('package',{silent:silent.checked})),btn('生成粗剪',()=>load('rough')),btn('本地自动合成',()=>load('local',{silent:silent.checked}),'blue'),btn('交给合成 Agent',()=>{if(!d.agent)return load('package',{silent:silent.checked});if(confirm('调用 '+d.agent+'，外发分段时间、轨道、锁定状态和校验数值，最多两次计费调用。不发送媒体、文案或路径。'))load('agent',{silent:silent.checked,authorize_model:d.agent})}))
+ if(d.agent)area.append(el('small','合成 Agent · '+d.agent+' · 仅发送技术参数，确认后计费'));if(!d.agent)area.append(el('small','未接入合成 Agent，交接仅冻结清单并生成本地包，不会上传。'))
+ if(delivery?.package)area.append(link('下载交接包',src('zip')))
+ if(r){let report=el('details');report.append(el('summary',r.mode+' · '+r.status+' · 查看校验'),el('pre',JSON.stringify([r.checks,r.errors,r.attempts],null,2)));area.append(report)
+ if(r.status==='export_verified')bar.append(...(delivery.committed?[link('下载 MP4',src('download')),btn('撤销采用',()=>load('revoke',{digest:r.request_sha256}))]:[btn('确认采用最终版',()=>load('commit',{digest:r.request_sha256}),'blue')]))}
+ const panel=$('codexPanel')
+ panel.replaceChildren(el('h3','Codex · 分镜助手'),el('small','使用已保存的分镜。仅发送动作要求、对象数量、时长和聚焦编号。请勿填写隐私信息。'))
+ const instruction=field(panel,'动效要求','','text')
+ instruction.placeholder='从右侧依次滑入，轻微回弹'
+ instruction.maxLength=500
+ const send=btn('检查发送内容',async()=>{
+  if(!instruction.value.trim()){instruction.focus();return}
+  const task={instruction:instruction.value.trim(),version:d.version,index:i}
+  send.disabled=true
+  try{
+   const check=await api(task,url+'/codex')
+   if(!check.available)throw Error('未找到本机 Codex CLI')
+   if(!confirm('将通过 ChatGPT 登录调用 Codex，消耗账户额度。以下是完整任务提示词，确认后生成新版本。\n\n'+check.prompt))return
+   await api({...task,confirmed:true},url+'/codex')
+   $('status').textContent='Codex 生成中 · 正在等待本地预览'
+   await load()
+  }catch(e){$('err').textContent=e.message}finally{send.disabled=false}
+ },'blue')
+ send.disabled=p.locked||!p.cards?.length
+ panel.append(send);activity(instruction)
+ if(p.locked)panel.append(el('small','请先解锁本段'))
+ $('debug').replaceChildren(el('small','M9 Trace 未接入 · 成本未知'),el('pre',JSON.stringify({model:d.m2?.model||d.m2?.model_name|| (d.brief.online?'未知':'本地规则'),index:d.index||'未知',assembly:r?.calls,usage:d.usage||'未知',log:d.log,ranking:p.ranking,planner:p.m5_trace,events:p.events},null,2)))
+}
+load()
+</script></html>
