@@ -221,9 +221,11 @@ class Workflow:
             require(state == "producing")
             g = groups[p["group_id"]]
             require(g["status"] == "blocked" and g["tries"] < self.limit)
+            if (g.get("blocked_reason") or "").startswith("render.") and g.get("task"):
+                g["retry_render_attempt"] = g["task"]["attempt_id"]
             g.update(status="pending", blocked_reason=None)
         elif op in ("lock", "unlock"):
-            require(state in ("producing", "composing", "awaiting_cut", "accepted"))
+            require(state in ("paused", "producing", "composing", "awaiting_cut", "accepted"))
             shots = groups[p["group_id"]]["shot_ids"] if "group_id" in p else [p["shot_id"]]
             require(
                 all(any(shot in g["shot_ids"] for g in groups.values()) for shot in shots),
@@ -234,12 +236,18 @@ class Workflow:
             (locks.update if op == "lock" else locks.difference_update)(shots)
             s["locked"] = sorted(locks)
         elif op in ("edit", "undo"):
-            require(state in ("producing", "composing", "awaiting_cut", "accepted", "exported"))
+            require(state in ("paused", "producing", "composing", "awaiting_cut", "accepted", "exported"))
             if op == "undo":
                 require(s["history"], "nothing to undo")
                 p = s["history"].pop()
             root = p["group_id"]
             g = groups[root]
+            solo = op == "edit" and p.get("solo") is True
+            if solo:
+                require(state == "paused" and g["status"] == "completed")
+                require(all(groups[d]["status"] == "completed" for d in g["depends_on"]))
+                require(not any(v["status"] == "running" for v in groups.values()))
+                require(p.get("boundary_changed") is False)
             affected = {root}
             if p.get("boundary_changed", True) is not False:
                 for _ in groups:
@@ -275,13 +283,23 @@ class Workflow:
                         "boundary_changed": p.get("boundary_changed", True),
                     }
                 )
+            if state == "paused":
+                require(all(groups[k]["status"] != "running" for k in affected), "group running")
             g["instruction"] = p["instruction"]
             for k in affected:
-                for key in ("task", "result", "blocked_reason"):
+                if groups[k].get("result"):
+                    groups[k]["prior_result"] = groups[k]["result"]
+                for key in ("task", "result", "blocked_reason", "retry_render_attempt"):
                     groups[k].pop(key, None)
                 groups[k].update(status="pending", tries=0)
             revision(uid())
             s.update(state="producing", cut=None, approved_cut=None)
+            s.pop("solo_group", None)
+            if solo:
+                s["solo_group"] = root
+                s.pop("previous", None)
+            elif state == "paused":
+                s.update(state="paused", previous="producing")
 
     def dispatch(self, *, preferences=None, assets=None, render_params=None):
         tasks = []
@@ -292,6 +310,8 @@ class Workflow:
             groups = s["groups"]
             free = self.capacity - sum(g["status"] == "running" for g in groups.values())
             for k, g in groups.items():
+                if s.get("solo_group") and k != s["solo_group"]:
+                    continue
                 if free <= 0:
                     break
                 if (
@@ -316,6 +336,8 @@ class Workflow:
                         "instruction": g.get("instruction", ""),
                     },
                 }
+                if g.get("retry_render_attempt"):
+                    args["inputs"]["retry_render_attempt"] = g.pop("retry_render_attempt")
                 attempt = uid()
                 t = ProductionTask(
                     schema="production_task.v1",
@@ -348,6 +370,8 @@ class Workflow:
                     and t.get("attempt_id") == r.attempt_id
                     and t["input_digest"] == r.input_digest
                 ):
+                    if s.pop("solo_group", None):
+                        s.update(state="paused", previous="producing")
                     if set(g["shot_ids"]).intersection(s["locked"]):
                         g.update(status="blocked", blocked_reason="locked")
                         self._save(c, s, "late_result", "producer", r.wire())
@@ -372,7 +396,7 @@ class Workflow:
         if task is not None:
             group = s["groups"].get(task.group_id, {})
             if (
-                s["state"] != "producing"
+                s["state"] not in ("producing", "paused")
                 or group.get("status") != "running"
                 or group.get("task") != task.wire()
             ):
@@ -404,7 +428,19 @@ class Workflow:
             raise
         with self.store.tx() as c:
             current = self._load(c)
-            if current["state"] == "cancelled" or current["revision_id"] != s["revision_id"]:
+            if task is not None:
+                # An edit to a different group can advance the project revision
+                # while this group's app-server is starting. The attempt itself
+                # remains valid unless its own input/task was replaced.
+                group = current["groups"].get(task.group_id, {})
+                obsolete = (
+                    current["state"] not in ("producing", "paused")
+                    or group.get("status") != "running"
+                    or group.get("task") != task.wire()
+                )
+            else:
+                obsolete = current["state"] == "cancelled" or current["revision_id"] != s["revision_id"]
+            if obsolete:
                 raise Rejected(409, "obsolete turn", current)
             current["threads"][key] = {k: receipt[k] for k in ("thread_id", "turn_id")}
             if not task:

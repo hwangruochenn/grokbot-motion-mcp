@@ -11,7 +11,7 @@ from ..runtime.contracts import ProductionResult
 from .production import Workspace
 
 
-def render_scene(root, task, scene):
+def render_scene(root, task, scene, *, assets=()):
     base = Path(
         os.environ.get("OPENMOTION_ROOT", Path(__file__).resolve().parents[4] / "openmotion")
     )
@@ -28,8 +28,18 @@ def render_scene(root, task, scene):
     if not all(isinstance(scene.get(k), str) for k in ("html", "css", "js")):
         raise ValueError("Expected html, css, js")
     shutil.copyfile(gsap, src / "gsap.min.js")
+    from ..runtime.group_media import asset_path, scene_source
+
+    source = scene_source(scene)
+    assets = [a for a in assets if not a.get("folder_candidate") or a["src"] in source]
+    copied = []
+    for asset in assets:
+        dest = src / asset["src"]
+        dest.parent.mkdir(exist_ok=True)
+        shutil.copyfile(asset_path(root, task.group_id, asset), dest)
+        copied.append(dest)
     doc = f"""<!doctype html><html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src data:; base-uri 'none'; form-action 'none'">
 <style>*{{box-sizing:border-box}}body{{margin:0;background:#121418;font-family:system-ui,sans-serif;color:white}}#scene{{width:960px;height:540px;position:relative;overflow:hidden}}
 {scene["css"]}</style><script src="./gsap.min.js"></script></head><body>
 <div id="scene" data-composition-id="main" data-width="960" data-height="540" data-start="0" data-duration="{frames / 30:.8f}">{scene["html"]}</div>
@@ -69,6 +79,8 @@ tl.to({{}},{{duration:{frames / 30:.8f}}},0);window.__timelines["main"]=tl;</scr
         DO_NOT_TRACK="1",
         HYPERFRAMES_NO_TELEMETRY="1",
     )
+    if assets:
+        env["PRODUCER_EXPERIMENTAL_FAST_CAPTURE"] = "false"
     video = media / "preview.mp4"
     cmd = [
         "node",
@@ -78,7 +90,7 @@ tl.to({{}},{{duration:{frames / 30:.8f}}},0);window.__timelines["main"]=tl;</scr
         str(frames),
         str(video.resolve()),
     ]
-    if os.environ.get("PERIHELION_RENDER_BACKEND", "hyperframes") == "hyperframes":
+    if assets or os.environ.get("PERIHELION_RENDER_BACKEND", "hyperframes") == "hyperframes":
         cmd = ["node", str(cli), "render", ".", "--fps", "30", "-o", str(video.resolve())]
     with (folder / "render.log").open("wb") as log:
         subprocess.run(
@@ -112,7 +124,7 @@ tl.to({{}},{{duration:{frames / 30:.8f}}},0);window.__timelines["main"]=tl;</scr
             str(key),
         )
         keys.append(key)
-    files = [src / "index.html", src / "gsap.min.js", folder / "scene.json", video, *keys]
+    files = [src / "index.html", src / "gsap.min.js", folder / "scene.json", video, *keys, *copied]
     hashes = {x.relative_to(root).as_posix(): assembly.sha(x) for x in files}
     result = ProductionResult(
         schema="production_result.v1",

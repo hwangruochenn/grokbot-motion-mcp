@@ -76,6 +76,7 @@ class Shot(Wire):
     actions: list[dict]
     anchors: list[dict]
     card_refs: list[dict]
+    curated_card_ids: list[Id] = Field(default_factory=list)
     material_slots: list[Id]
     entry_state: dict
     exit_state: dict

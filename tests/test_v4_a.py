@@ -189,6 +189,69 @@ def test_sessions(tmp_path):
         send(w, "retry", group_id="0")
 
 
+def test_group_turn_survives_other_group_edit(tmp_path):
+    w = make(tmp_path)
+    a, b = ready(w, 2)
+
+    class EditingSession(MockSession):
+        def start(self, *args):
+            send(w, "edit", group_id=b.group_id, instruction="new style",
+                 boundary_changed=False)
+            return super().start(*args)
+
+    receipt = w.run_turn(EditingSession(), "produce", a)
+    assert w.snapshot()["threads"]["group." + a.group_id]["turn_id"] == receipt["turn_id"]
+    assert w.finish(done(a))
+    assert not w.finish(done(b))
+
+
+def test_group_turn_rejects_own_superseded_attempt(tmp_path):
+    w = make(tmp_path)
+    (a,) = ready(w)
+
+    class EditingSession(MockSession):
+        def start(self, *args):
+            send(w, "edit", group_id=a.group_id, instruction="new style",
+                 boundary_changed=False)
+            return super().start(*args)
+
+    with pytest.raises(Rejected, match="obsolete turn"):
+        w.run_turn(EditingSession(), "produce", a)
+    assert not w.finish(done(a))
+
+
+def test_render_retry_reuses_saved_scene(tmp_path, monkeypatch):
+    import json
+
+    from perihelion.runtime.studio_engine import render
+
+    w = make(tmp_path)
+    (first,) = ready(w)
+    path = tmp_path / first.attempt_id
+    path.mkdir()
+    scene = dict(group_id=first.group_id, html="<div>existing</div>", css="", js="")
+    (path / "scene.json").write_text(json.dumps(scene), encoding="utf8")
+    w.finish(dict(done(first), status="blocked", reason="render.interrupted"))
+    send(w, "retry", group_id=first.group_id)
+    (retry,) = w.dispatch()
+    assert retry.inputs["retry_render_attempt"] == first.attempt_id
+
+    class Prefs:
+        def recall(self, *args, **kwargs):
+            return {"effective": {}}
+
+    def no_model(*args, **kwargs):
+        pytest.fail("render-only retry called Codex")
+
+    def fake_render(root, task, motion, **kwargs):
+        assert motion == scene
+        return done(task)
+
+    monkeypatch.setattr("perihelion.render.freeform.render_scene", fake_render)
+    render(w, tmp_path, retry, Prefs(), no_model)
+    assert w.snapshot()["groups"][first.group_id]["status"] == "completed", w.snapshot()["groups"][first.group_id].get("blocked_reason")
+
+
 def test_rpc(tmp_path):
     calls = []
 

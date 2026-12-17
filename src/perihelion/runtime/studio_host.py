@@ -196,6 +196,9 @@ class Host(StudioV4):
             if clean(p["instruction"]) != p["instruction"] and p["scope"] != "once":
                 raise HTTPException(422, "请移除偏好中的敏感信息")
             allowed = {"group_id", "scope", "instruction"}
+            for flag in ("boundary_changed", "solo"):
+                if flag in p and isinstance(p[flag], bool):
+                    allowed.add(flag)
             if p["scope"] == "card":
                 allowed.add("card_uid")
             if p["scope"] == "pattern":
@@ -231,6 +234,7 @@ class Host(StudioV4):
         self.sync(w)
         if (
             op in ("approve_plan", "edit", "retry", "undo", "unlock", "resume")
+            and res["state"] != "paused"
             and res["version"] > s["version"]
         ):
             self.schedule(w)
@@ -280,6 +284,9 @@ class Host(StudioV4):
                     evidence[query["query_id"], item["candidate_id"]] = item
         for g in v["groups"]:
             group = s["groups"][g["group_id"]]
+            if group.get("prior_result"):
+                prior = group["prior_result"]["attempt_id"]
+                g["prior_preview"] = f"/v4-group/{s['workflow_id']}/{prior}"
             g["retry_left"] = max(0, w.limit - group["tries"])
             g["waiting_for"] = [
                 k for k in group["depends_on"] if s["groups"][k]["status"] != "completed"
@@ -313,8 +320,20 @@ class Host(StudioV4):
                         g["phase"] = "生成关键帧与保存预览"
                 if group["status"] == "completed":
                     g["preview"] = f"/v4-group/{s['workflow_id']}/{attempt}"
+                    g["attempt_id"] = attempt
+                    try:
+                        g["picks"] = json.loads((folder / "picks.json").read_bytes())
+                    except (OSError, ValueError):
+                        pass
             reason = g.get("blocked_reason") or ""
             stage = reason.split(".")[0]
+            if stage == "render" and attempt:
+                try:
+                    log_tail = (root / attempt / "render.log").read_bytes()[-8192:]
+                    if b"render_cancelled_by_sigint" in log_tail:
+                        reason = "render.interrupted"
+                except OSError:
+                    pass
             labels = {
                 "producer": "Codex 生成源码失败",
                 "render": "本地渲染失败，已保存源码",
@@ -323,9 +342,16 @@ class Host(StudioV4):
             }
             if stage in labels:
                 g["blocked_reason"] = labels[stage] + " · " + reason
+            if reason == "render.interrupted":
+                g["blocked_reason"] = "本地渲染收到中断信号（SIGINT），源码已保存；重试时优先直接渲染"
             for card in g["cards"]:
                 item = evidence.get((card["query_id"], card["candidate_id"]), {})
-                card["preview"] = item.get("evidence", {}).get("preview_url")
+                media = item.get("evidence", {})
+                card["preview"] = media.get("preview_url")
+                card["poster"] = media.get("poster_url")
+                card["source_author"] = media.get("source_author")
+                card["actions"] = [a for a in item.get("actions", [])
+                                   if a.get("index") in card.get("action_indices", [])]
                 card["reason"] = next(
                     (
                         x["reason"]
@@ -356,6 +382,12 @@ class Host(StudioV4):
 def install(app, root, **kwargs):
     host = Host(root, **kwargs)
     app.state.studio_v4 = host
+    from .style_store import install_styles
+    install_styles(app, host)
+    from .group_media import install_group_media
+    install_group_media(app, host)
+    from .curated_library import install_curated
+    install_curated(app, host)
 
     @app.middleware("http")
     async def owner(request, call_next):
@@ -406,6 +438,9 @@ def install(app, root, **kwargs):
     def group_preview(key: str, attempt: str, request: Request):
         w = host._authorized(key, request)
         for group in w.snapshot()["groups"].values():
+            prior = group.get("prior_result") or {}
+            if prior.get("attempt_id") == attempt and Workspace(w.store.root).verify(prior):
+                return FileResponse(w.store.root / attempt / "media" / "preview.mp4", media_type="video/mp4")
             result = group.get("result") or {}
             if group["status"] == "completed" and result.get("attempt_id") == attempt:
                 path = w.store.root / attempt / "media" / "preview.mp4"

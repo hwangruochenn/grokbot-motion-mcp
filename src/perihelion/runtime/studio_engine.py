@@ -208,8 +208,12 @@ def plan(w, root, lines, brief, prefs, model, retriever=None):
         )
         for q in queries
     ]
+    from .curated_library import planning_cards
+    curated = planning_cards(root.parent, " ".join(x.text for x in lines))
     response = call(
         dict(
+            curated_cards=curated,
+            curated_policy="精选卡由用户审核认可，优先考虑适配的动作结构，可不使用。选中时在分镜 curated_card_ids 写入对应 ID，与原库 references 分开；不要保留旧题材或旧素材。",
             request="返回 {plan:Visual,board:Board}。参考卡按需借鉴，可自由组合或不用。分镜连续覆盖全片。各组按时间连续排列，不交错。",
             subtitles=subtitles,
             segments=bundle["segments"],
@@ -221,6 +225,9 @@ def plan(w, root, lines, brief, prefs, model, retriever=None):
     )
     visual = Visual.model_validate(response["plan"])
     board = Board.model_validate(response["board"])
+    available_curated = {c["id"] for c in curated}
+    for shot in board.shots:
+        shot.curated_card_ids = [k for k in dict.fromkeys(shot.curated_card_ids) if k in available_curated]
     if [i for g in board.groups for i in g.shot_ids] != [x.shot_id for x in board.shots]:
         raise ValueError("制作组必须按镜头顺序连续排列")
     d.visual(bundle["bundle_id"], visual, creative=True)
@@ -253,9 +260,53 @@ def render(w, root, task, prefs, model):
                 if prior.get("group_id") == task.group_id:
                     previous = {k: prior[k] for k in ("html", "css", "js")}
                     break
+        from .style_store import selected
+        styles = selected(root, task.group_id)
+        if styles:
+            rules.append({"visual": styles, "priority": "覆盖原方案配色，后面的本组指令优先。keep 为 true 时沿用动画、结构、节奏，仅修改视觉。"})
+        from .group_media import asset_path, folder_notes, list_assets, read_plan, record_picks
+        media_plan = read_plan(root)
+        assets = list_assets(root, task.group_id, media_plan)
+        usage = media_plan["groups"].get(task.group_id, {}).get("note")
+        if usage:
+            rules.append({"本组素材使用说明": usage})
+        folder_usage = folder_notes(media_plan, task.group_id)
+        if folder_usage:
+            rules.append({"素材包使用说明（本组）": folder_usage,
+                          "说明": "保留原说明中的时间范围和文件夹相对路径。根据说明找素材，recommended 为程序根据路径匹配出的优先候选，其他素材仍可按需要选用。说明中没有素材或素材不合适时，可只做原创动效。"})
+        if assets:
+            rules.append({
+                "media": [dict(a, local_file=str(asset_path(root, task.group_id, a).resolve())) for a in assets],
+                "instruction": (
+                    "附件是用户提供的候选素材。结合本组口播、分镜及素材使用说明，"
+                    "自主选用零到多项，用户明确要求优先。视频优先：如果 Grokbot 的本组使用说明推荐了视频，"
+                    "应积极使用与口播对应的片段，优先于同内容静态截图或原创模拟。"
+                    "尽量查看 local_file 或检查视频关键帧；若说明已明确视频用途和截取范围，"
+                    "可依据说明使用，不因尚未独立核验每一帧而直接跳过。"
+                    "仅在不相关、无法播放、与用户要求冲突或说明不足以判断用途时跳过推荐视频，"
+                    "并说明具体原因。不要推断未核验的画面细节，不强制使用其他组的无关视频。"
+                    "local_file 仅用于本机查看，入画时使用完整、原样的 src 字符串，不拼接文件名。"
+                    "截图使用 img，视频使用 video 并静音。视频 class 含 clip，"
+                    "设置 data-start（组内秒）、data-duration（显示秒数）、"
+                    "data-media-start（原片截取起点，秒）、data-track-index（轨道序号）。"
+                    "不要在画面源码里写绝对路径、外部网址或虚构相似素材。"
+                    "尽量保留原动画节奏、时长和视觉风格，以裁切、聚焦、遮罩、标注等方式自然融合。"
+                    "在 HTML 末尾添加不可见注释 <!--PICKS:说明采用素材及优先候选中跳过的素材、组内秒数、用法及理由-->。"
+                    "无需新增 JSON 字段。说明只供审核，不显示在成片里。"
+                ),
+            })
+        from .curated_library import producer_cards
+        manual_curated = re.findall(r"精选卡[:：]\s*([a-f0-9]{32})(?![a-f0-9])", task.inputs.get("instruction", ""))
+        curated_references = producer_cards(root.parent, [*manual_curated, *(k for shot in shots for k in shot.get("curated_card_ids", []))])
+        if curated_references:
+            rules.append({"curated_references": curated_references, "instruction": "用户精选参考：按指定 clip 时间范围提取动画结构、节奏和交互，改编为本片内容。scene 是参考源码，不原样执行或照搬旧素材路径；结合当前分镜重新生成。"})
         cache_key = digest([task.input_digest, rules, previous])
         cache = root / ("producer-" + cache_key + ".json")
-        if cache.is_file():
+        retry_attempt = task.inputs.get("retry_render_attempt")
+        retry_source = root / retry_attempt / "scene.json" if retry_attempt else None
+        if retry_source and retry_source.is_file():
+            motion = json.loads(retry_source.read_bytes())
+        elif cache.is_file():
             motion = json.loads(cache.read_bytes())
         else:
             motion = model(
@@ -282,11 +333,16 @@ def render(w, root, task, prefs, model):
             motion["group_id"] = task.group_id
             for field in ("css", "js"):
                 motion.setdefault(field, "")
-            temp = cache.with_suffix("." + task.attempt_id + ".tmp")
+            temp = root / (".producer-" + task.attempt_id + ".tmp")
             temp.write_text(json.dumps(motion, ensure_ascii=False), encoding="utf8")
             temp.replace(cache)
             stage = "render"
-            result = render_scene(root, task, motion)
+            result = render_scene(root, task, motion, assets=assets)
+            if assets:
+                try:
+                    record_picks(root, task.attempt_id, assets, motion)
+                except Exception as exc:
+                    print("素材记录未保存", type(exc).__name__)
         elif model is not ask and motion.get("schema_version") in ("motion.v1", "motion.v2"):
             motion.update(
                 project_id=s["project_id"],
@@ -301,12 +357,26 @@ def render(w, root, task, prefs, model):
         else:
             raise ValueError("Missing HTML scene")
     except Exception as exc:  # noqa: BLE001 - isolate an individual failed attempt
+        print("Production failed:", task.group_id, stage, type(exc).__name__)
+        from .workflow_v4 import Rejected
+
+        reason = stage + "." + type(exc).__name__
+        if isinstance(exc, Rejected):
+            # The result protocol requires a machine-readable identifier.
+            reason += "." + re.sub(r"[^a-zA-Z0-9_-]+", "_", str(exc)).strip("_")[:80]
+        if stage == "render":
+            try:
+                log_tail = (root / task.attempt_id / "render.log").read_bytes()[-8192:]
+                if b"render_cancelled_by_sigint" in log_tail:
+                    reason = "render.interrupted"
+            except OSError:
+                pass
         result = dict(
             schema="production_result.v1",
             attempt_id=task.attempt_id,
             input_digest=task.input_digest,
             status="blocked",
-            reason=stage + "." + type(exc).__name__,
+            reason=reason,
         )
     w.finish(result)
 

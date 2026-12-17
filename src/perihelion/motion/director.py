@@ -77,6 +77,7 @@ class Shot(TimeRange):
     segment_ids: list[ID] = Nonempty
     actions: list[Action] = Nonempty
     references: list[Ref] = Field(default_factory=list)
+    curated_card_ids: list[ID] = Field(default_factory=list)
     material_slots: list[ID] = Field(default_factory=list)
     entry_state: Text
     exit_state: Text

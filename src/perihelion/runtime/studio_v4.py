@@ -28,22 +28,38 @@ class StudioV4:
         view = {k: s[k] for k in ("workflow_id", "project_id", "revision_id", "version", "state")}
         view.update(
             groups=[],
+            queue_capacity=w.capacity,
+            solo_group=s.get("solo_group"),
             blocked_reason=s.get("blocked_reason"),
             summary=s.get("plan", {}).get("narrative_goal", ""),
         )
         for key, g in s["groups"].items():
+            shots = [shot for shot in s["board"]["shots"] if shot["shot_id"] in g["shot_ids"]]
             cards = [
-                r
-                for shot in s["board"]["shots"]
-                if shot["shot_id"] in g["shot_ids"]
+                dict(r, shot_id=shot["shot_id"], shot_start_ms=shot["start_ms"], shot_end_ms=shot["end_ms"])
+                for shot in shots
                 for r in shot["card_refs"]
+            ]
+            motion_shots = [
+                {
+                    "shot_id": shot["shot_id"],
+                    "start_ms": shot["start_ms"],
+                    "end_ms": shot["end_ms"],
+                    "card_uids": list(dict.fromkeys(r["card_uid"] for r in shot["card_refs"])),
+                    "actions": [a.get("action", "") for a in shot["actions"]],
+                    "curated_card_ids": shot.get("curated_card_ids", []),
+                }
+                for shot in shots
             ]
             view["groups"].append(
                 {
                     "group_id": key,
                     "title": key,
                     "state": g["status"],
+                    "is_revision": bool(g.get("prior_result")),
+                    "waiting_for": [d for d in g["depends_on"] if s["groups"][d]["status"] != "completed"],
                     "cards": cards,
+                    "motion_shots": motion_shots,
                     "locked": bool(set(g["shot_ids"]).intersection(s["locked"])),
                     "description": g.get("instruction", ""),
                     "blocked_reason": g.get("blocked_reason"),
