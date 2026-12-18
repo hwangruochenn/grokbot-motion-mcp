@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     )
     embed_model: str = Field(default="text-embedding-v4")
     embed_batch_size: int = Field(default=10, ge=1, le=64)
+    vision_model: str = "qwen-vl-plus"
+    vision_base_url: str | None = None
+    vision_api_key: str = ""
     intent_model: str = "qwen-plus"
     intent_workers: int = Field(default=4, ge=1, le=16)
     intent_base_url: str | None = None

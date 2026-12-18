@@ -49,7 +49,7 @@
 .curatedForm label{margin:0}
 #desk .curatedSave{font-size:12px;color:#0068d5;background:#e7f1ff;padding:6px 10px;margin-left:auto}
 </style>
-<header><svg class="logo" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-36 12 12)" stroke="white" stroke-width="1.7" fill="none"/><circle cx="12" cy="12" r="3" fill="white"/></svg><b>Perihelion</b><small>创作工作台</small><div class="grow"></div><a class="link" href="?v4">导演审核</a><a class="link" href="/demo">调试演示</a><button id="history">历史项目</button><button class="blue" id="new">＋ 新建</button></header>
+<header><svg class="logo" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-36 12 12)" stroke="white" stroke-width="1.7" fill="none"/><circle cx="12" cy="12" r="3" fill="white"/></svg><b>Perihelion</b><small>创作工作台</small><div class="grow"></div><a class="link" href="?v4">导演审核</a><a class="link" target="_blank" href="/v4-taste">选卡仓库与记忆</a><a class="link" href="/demo">调试演示</a><button id="history">历史项目</button><button class="blue" id="new">＋ 新建</button></header>
 <main><nav><h1 class="grow" id="title">从口播开始创作</h1><span class="pill" id="badge">本地工作区</span></nav><p id="alert" role="alert"></p>
 <section><div>
 <article id="form"><div class="row"><h2 class="grow">口播文案</h2><button id="example" class="link">填入示例</button></div>
@@ -243,6 +243,7 @@ if(new URLSearchParams(location.search).has('v4')){
        row.append(make('h3',c.title,'grow'),make('span',c.source_kind,'pill'))
        tile.append(row,make('small',(c.duration_ms/1000).toFixed(2)+' 秒 · '+c.group_id+' · '+c.shot_ids.join('、')))
        clipPlayer(tile,c.preview,c.clip_start_ms,c.clip_end_ms,c.poster)
+       tile.append(action("筛选与批注",()=>window.open("/v4-taste?id="+encodeURIComponent("own/"+c.id),"_blank","noopener")))
        if(c.note)tile.append(make('p',c.note))
        const details=fold('动作结构与来源')
        for(const a of c.actions)details.append(make('p',a))
@@ -322,6 +323,7 @@ function showProgress(box,s){
      const a=row(d,(x.decision?.candidate_ids.includes(c.candidate_id)?'已选 · ':'')+'#'+c.rank+'　'+c.card_uid)
      a.append(make('small',Object.entries(c.scores).map(([k,v])=>(({semantic:'语义',structure:'结构'})[k]||k)+' '+v.toFixed(3)).join('　')+'　RRF '+Number(c.rrf).toFixed(4)))
      const u=c.evidence?.preview_url
+       a.append(action("筛选与批注",()=>window.open("/v4-taste?id="+encodeURIComponent(c.card_uid),"_blank","noopener")))
      if(u&&u.startsWith('/media/videos/')){
        const v=make('video','');v.controls=true;v.preload='none';v.src=new URL(u,'http://127.0.0.1:8797').href;a.append(v)
      }
@@ -335,9 +337,9 @@ function showProgress(box,s){
    const form=make('article',''),script=make('textarea',''),ids=make('input','')
    script.placeholder='输入口播文案'
    ids.type='file';ids.accept='.wav,.mp3,.m4a'
-   const index=select([['original','原库 · 本地关键词检索'],['rewritten','改写索引 · 向量检索']])
+   const index=select([['original','原库 · 本地关键词检索'],['rewritten','改写索引 · 向量检索'],['enhanced','增强检索 · 三路片段向量 + Qwen3 精排 + 画面复核']])
    form.append(make('h2','新建视频项目'),script,make('label','口播音轨（可选）'),ids,index,
-     make('small','仅文案可预览。音轨按总时长对齐，分句时间为估算。生成将调用本机 Codex，向量检索还需嵌入服务。'),
+     make('small','仅文案可预览。音轨按总时长对齐，分句时间为估算。生成将调用本机 Codex，增强检索会将口播、卡片及个人片段描述发给嵌入与精排服务，按量计费，并将候选抽帧交给 Codex。'),
      action('生成方案',async()=>{
        if(!script.value.trim())throw Error('请填写口播')
        const media_ids=[],file=ids.files[0]
@@ -546,6 +548,7 @@ function showProgress(box,s){
            const all=fold('对比其他候选 · '+other.length+' 张')
            for(const c of other){
              const item=fold('#'+c.rank+'　'+(c.actions[0]?.action||c.card_uid))
+       item.append(action("筛选与批注",()=>window.open("/v4-taste?id="+encodeURIComponent(c.card_uid),"_blank","noopener")))
              item.addEventListener('toggle',()=>{if(item.open&&!item.dataset.ready){item.dataset.ready='1';clip(c,item);item.append(make('small',Object.entries(c.scores).map(([k,v])=>k+' '+v.toFixed(3)).join('　')))}})
              all.append(item)
            }
@@ -749,6 +752,7 @@ function showProgress(box,s){
             const first=refs[0], title=make('div','','cardPreviewHead')
             title.append(make('strong',cardLabel(first.card_uid,refs)),make('span','原卡','cardPreviewTag'))
             cardPreview.append(title)
+       title.append(action("筛选与批注",()=>window.open("/v4-taste?id="+encodeURIComponent(first.card_uid),"_blank","noopener")))
             if(first.preview){
               movie(cardPreview,first.preview)
               const player=cardPreview.querySelector('video')

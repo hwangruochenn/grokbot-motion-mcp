@@ -259,7 +259,7 @@ class Host(StudioV4):
             title=brief["text"][:38],
             busy=root in self.busy,
             messages=[
-                "原库关键词检索" if brief["index"] == "original" else "改写索引检索",
+                "原库关键词检索" if brief["index"] == "original" else ("增强检索" if brief["index"] == "enhanced" else "改写索引检索"),
                 "音轨总时长对齐，分句时间按字数估算"
                 if brief.get("audio")
                 else "纯文本估时，仅可预览",
@@ -388,6 +388,8 @@ def install(app, root, **kwargs):
     install_group_media(app, host)
     from .curated_library import install_curated
     install_curated(app, host)
+    from .taste import install
+    install(app, host)
 
     @app.middleware("http")
     async def owner(request, call_next):

@@ -54,26 +54,33 @@ def summary(c):
 
 
 def planning_cards(owner, text, limit=60):
-    cards = list_cards(owner)
+    from .taste import records, guidance
+    saved = records(owner)
+    cards = [c for c in list_cards(owner) if saved.get("own/"+c["id"], {}).get("state") != "trash"]
     if len(cards) > limit:
         def grams(s):
             s = re.sub(r"\W+", "", s.lower())
             return set(zip(s, s[1:]))
         query = grams(text)
         cards.sort(key=lambda c: (len(query & grams(c["title"] + c["note"] + " ".join(c["actions"]))), c["saved_at"]), reverse=True)
-    return [summary(c) for c in cards[:limit]]
+    cards.sort(key=lambda c: {"favorite":-1,"low":1}.get(saved.get("own/"+c["id"], {}).get("state"),0))
+    return [summary(c) | {"design_selection":guidance(saved.get("own/"+c["id"], {}))} for c in cards[:limit]]
 
 
 def producer_cards(owner, ids):
+    from .taste import records, guidance
+    saved = records(owner)
     result = []
     for key in dict.fromkeys(ids):
         try:
             c = get(owner, key)
+            selection = saved.get("own/"+key, {})
+            # Existing approved boards retain their pinned references after archival.
             scene = read(base(owner) / "artifacts" / c["attempt_id"] / "scene.json")
         except (HTTPException, OSError, ValueError):
             continue
         # Source is reference data, never executed or served as HTML.
-        result.append(dict(summary(c), clip_start_ms=c["clip_start_ms"], clip_end_ms=c["clip_end_ms"],
+        result.append(dict(summary(c), design_selection=guidance(selection), clip_start_ms=c["clip_start_ms"], clip_end_ms=c["clip_end_ms"],
                            scene={k: scene[k] for k in ("html", "css", "js")}))
     return result
 

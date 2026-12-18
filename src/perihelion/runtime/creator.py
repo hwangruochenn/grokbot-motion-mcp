@@ -608,7 +608,7 @@ def studio_snapshot(workflow: str, request: Request):
 class BriefV4(BaseModel):
     text: str = Field(min_length=1, max_length=50000)
     media_ids: list[str] = Field(default_factory=list)
-    index: Literal["original","rewritten"]="rewritten"
+    index: Literal["original","rewritten","enhanced"]="rewritten"
 
 
 @router.post("/studio-v4")

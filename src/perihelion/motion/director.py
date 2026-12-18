@@ -120,6 +120,7 @@ class Director:
         estimated=True,
         retriever=None,
         method="baseline",
+        allow_rerank_fallback=False,
         services=None,
         simulated=None,
         workflow=None,
@@ -142,6 +143,7 @@ class Director:
         self.cfg = settings
         self.reader = retriever
         self.method = method
+        self.allow_rerank_fallback = allow_rerank_fallback
         self.services = dict(services or {})
         if production_authority is not None:
             self.services.update(production_ports(production_authority))
@@ -269,7 +271,7 @@ class Director:
         )
         snap = prepare(query, reader)
         result = rank(snap, self.method, settings=self.cfg)
-        if result.status == "fallback":
+        if result.status == "fallback" and not self.allow_rerank_fallback:
             raise RuntimeError("rerank failed")
         channels = {
             "semantic": snap.rankings.semantic,
@@ -293,6 +295,7 @@ class Director:
                     "query_beat_ids": c.query_beat_ids,
                     "channel_ranks": c.ranks,
                     "action_indices": c.action_indices,
+                    "card_origin_ms": round(card.start * 1000),
                     "source_start_ms": round(c.source_start_sec * 1000),
                     "source_end_ms": round(c.source_end_sec * 1000),
                     "scores": {k: channels[k][v - 1].score for k, v in c.ranks.items()},

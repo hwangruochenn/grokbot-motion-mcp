@@ -6,7 +6,7 @@ from queue import Queue
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from test_v4_b import board, proposal
+from test_v4_b import board, proposal, setup  # noqa: F401
 from test_v4_c import five
 
 from perihelion.runtime.creator import router
@@ -146,7 +146,7 @@ def test_freeform_no_editorial_gate(tmp_path, monkeypatch):
         calls.append(role)
         return dict(html="<div>Preview</div>")
 
-    def fake_render(root, task, motion):
+    def fake_render(root, task, motion, *, assets):
         assert motion["css"] == motion["js"] == ""
         return dict(status="completed")
 
