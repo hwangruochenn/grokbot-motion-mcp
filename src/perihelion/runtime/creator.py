@@ -588,7 +588,7 @@ class StudioCommand(BaseModel):
     expected_version: int = Field(ge=0)
     target_revision_id: str = Field(min_length=1)
     op: Literal["approve_plan", "approve_cut", "edit", "undo", "lock", "unlock",
-                "confirm_preference", "pause_preference", "delete_preference", "retry","pause","resume","continue","export"]
+                "confirm_preference", "pause_preference", "delete_preference", "retry","abandon_attempt","repair_policy","repair_once","pause","resume","continue","export"]
     payload: dict = Field(default_factory=dict)
 
 
@@ -606,7 +606,10 @@ def studio_snapshot(workflow: str, request: Request):
 
 
 class BriefV4(BaseModel):
-    text: str = Field(min_length=1, max_length=50000)
+    text: str = Field(default="", max_length=50000)
+    srt: str = Field(default="", max_length=400000)
+    title: str = Field(default="", max_length=100)
+    direction: str = Field(default="", max_length=2000)
     media_ids: list[str] = Field(default_factory=list)
     index: Literal["original","rewritten","enhanced"]="rewritten"
 

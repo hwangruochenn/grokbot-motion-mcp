@@ -67,6 +67,24 @@ class Snapshot(Model):
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS v4_state(scope TEXT PRIMARY KEY, data TEXT);
 CREATE TABLE IF NOT EXISTS v4_log(scope TEXT, seq INTEGER, body TEXT, snapshot TEXT, PRIMARY KEY(scope,seq));
+CREATE TABLE IF NOT EXISTS v41_observation_outbox(
+ obs_seq INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL,
+ event_id TEXT NOT NULL UNIQUE, body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS v41_obs_scope ON v41_observation_outbox(scope,obs_seq);
+CREATE TABLE IF NOT EXISTS v41_memory_context(
+ scope TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(scope,ref));
+CREATE TABLE IF NOT EXISTS v41_sources(
+ scope TEXT NOT NULL, attempt TEXT NOT NULL, sha256 TEXT NOT NULL,
+ PRIMARY KEY(scope,attempt));
+CREATE TABLE IF NOT EXISTS v41_work(
+ scope TEXT NOT NULL, attempt TEXT NOT NULL, phase TEXT NOT NULL,
+ owner TEXT, epoch INTEGER NOT NULL DEFAULT 0, expires REAL NOT NULL DEFAULT 0,
+ thread_id TEXT, turn_id TEXT, PRIMARY KEY(scope,attempt));
+CREATE TABLE IF NOT EXISTS v41_reviews(
+ seq INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, review_id TEXT NOT NULL,
+ attempt TEXT NOT NULL, shot TEXT NOT NULL, use_id TEXT NOT NULL,
+ fingerprint TEXT NOT NULL, body TEXT NOT NULL, UNIQUE(scope,review_id));
+CREATE INDEX IF NOT EXISTS v41_review_target ON v41_reviews(scope,attempt,shot,use_id,seq);
 CREATE TABLE IF NOT EXISTS runs(run TEXT PRIMARY KEY, version INTEGER, data TEXT);
 CREATE TABLE IF NOT EXISTS checkpoints(run TEXT, version INTEGER, data TEXT, PRIMARY KEY(run,version));
 CREATE TABLE IF NOT EXISTS commands(scope TEXT, id TEXT, fingerprint TEXT, response TEXT, PRIMARY KEY(scope,id));

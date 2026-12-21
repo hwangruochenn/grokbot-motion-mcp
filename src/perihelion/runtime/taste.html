@@ -122,7 +122,7 @@ $('undo').onclick=async()=>{if(undo&&await change(undo,{undo:true})){draw();mess
 const discard=()=>!busy&&(!dirty||confirm('放弃尚未保存的修改？'))
 function openCard(a){if(!a||!discard())return
 $('colors').replaceChildren();cur=a;timeline(a);let e=entry(a.id);$('pos').textContent=(rows.indexOf(a)+1)+' / '+rows.length;$('heading').textContent=a.title;$('desc').textContent=a.intent||'';$('note').value=e.note||'';$('collection').value=e.folder||'';$('error').textContent=''
-resetAnalysis();clips=structuredClone(e.clips||[]);showClips();$('start').value=a.start/1000;$('end').value=a.end/1000;$('recipe').value='';$('scene').selectedIndex=0;$('clipnote').value='';$('checks').innerHTML=facets.map(t=>'<label><input type="checkbox" value="'+t+'">'+t+'</label>').join('')
+editingClip=null;resetAnalysis();clips=structuredClone(e.clips||[]);showClips();$('start').value=a.start/1000;$('end').value=a.end/1000;$('recipe').value='';$('scene').selectedIndex=0;$('clipnote').value='';$('checks').innerHTML=facets.map(t=>'<label><input type="checkbox" value="'+t+'">'+t+'</label>').join('')
 for(const id of ['star','lower','restore','drop'])$(id).disabled=!!a.part
 const target=a.part||a
 loop=[target.start,target.end];$('loop').textContent=a.part?'恢复整段':'循环选段'
@@ -146,7 +146,7 @@ $('markin').onclick=()=>{$('start').value=v.currentTime.toFixed(3)}
 $('markout').onclick=()=>{$('end').value=v.currentTime.toFixed(3)}
 function play(r){loop=r;v.currentTime=r[0]/1000;v.play().catch(()=>{});$('loop').textContent='恢复整段'}
 $('loop').onclick=async()=>{if($('loop').textContent==='恢复整段'){play([cur.start,cur.end]);$('loop').textContent='循环选段'}else play(range())}
-let draftInsight=null, reviewVersion=0
+let editingClip=null, draftInsight=null, reviewVersion=0
 function resetAnalysis(){
  reviewVersion++;draftInsight=null;$('proposal').replaceChildren();$('analyze').disabled=false
 }
@@ -184,11 +184,11 @@ $('analyze').onclick=async()=>{
  }catch(err){if(version===reviewVersion)out.textContent=err.message}
  finally{if(version===reviewVersion)$('analyze').disabled=false}
 }
-function showClips(){$('clips').innerHTML=clips.map((c,i)=>'<div class="box"><button data-play="'+i+'">▶ '+c.start/1000+' – '+c.end/1000+'s</button> '+esc(c.facets.join(' · '))+(c.recipe?' · '+esc(c.recipe.name)+' / '+esc(sceneName(c.recipe.scene)):'')+' <button data-modify="'+i+'">编辑 / AI 分析</button> <button data-remove="'+i+'">移除</button><p>'+esc(c.note)+'</p>'+(c.insight?'<details><summary>查看选段分析</summary>'+insightText(c.insight)+'</details>':'')+'</div>').join('')}
+function showClips(){$('clips').innerHTML=clips.map((c,i)=>'<div class="box"><button data-play="'+i+'">▶ '+c.start/1000+' – '+c.end/1000+'s</button> '+esc(c.facets.join(' · '))+(c.clip_version?' · v'+esc(c.clip_version):'')+(c.recipe?' · '+esc(c.recipe.name)+' / '+esc(sceneName(c.recipe.scene)):'')+' <button data-modify="'+i+'">编辑 / AI 分析</button> <button data-remove="'+i+'">移除</button><p>'+esc(c.note)+'</p>'+(c.insight?'<details><summary>查看选段分析</summary>'+insightText(c.insight)+'</details>':'')+'</div>').join('')}
 $('clips').onclick=e=>{let {play:i,remove:j,modify:k}=e.target.dataset;
 if(k!=null){
  if(checked().length||$('recipe').value||$('clipnote').value)return message('请先添加正在编辑的片段')
- resetAnalysis();let c=clips.splice(+k,1)[0];$('start').value=c.start/1000;$('end').value=c.end/1000
+ resetAnalysis();let c=clips.splice(+k,1)[0];editingClip=c;$('start').value=c.start/1000;$('end').value=c.end/1000
  $('clipnote').value=c.note;$('recipe').value=c.recipe?.name||'';$('scene').value=c.recipe?.scene||''
  $('checks').querySelectorAll('input').forEach(x=>x.checked=c.facets.includes(x.value))
  if(c.insight){draftInsight={key:JSON.stringify(selection()),value:c.insight};$('proposal').innerHTML=insightText(c.insight)}
@@ -218,7 +218,7 @@ $('sample').onclick=()=>{
 }
 function checked(){return [...$('checks').querySelectorAll(':checked')].map(x=>x.value)}
 async function add(){if($('analyze').disabled||$('useReview'))throw Error('请等待分析完成并采用或忽略建议');let [start,end]=range(),f=checked();if(!f.length)throw Error('请勾选至少一个设计维度');let name=$('recipe').value.trim();if(draftInsight&&draftInsight.key!==JSON.stringify(selection())&&!confirm('选区、批注或维度已改变。继续将移除旧分析，取消可重新分析。'))throw Error('未添加，请核对选区')
-clips.push({start,end,facets:f,...(draftInsight?.key===JSON.stringify(selection())?{insight:draftInsight.value}:{}),note:$('clipnote').value,...(name?{recipe:{name,scene:$('scene').value||'general'}}:{})});resetAnalysis();$('recipe').value='';$('scene').selectedIndex=0;$('clipnote').value='';$('checks').querySelectorAll('input').forEach(x=>x.checked=false);dirty=true;showClips();message('片段已加入，保存后生效')}
+clips.push({clip_uid:editingClip?.clip_uid,clip_version:editingClip?.clip_version,start,end,facets:f,...(draftInsight?.key===JSON.stringify(selection())?{insight:draftInsight.value}:{}),note:$('clipnote').value,...(name?{recipe:{name,scene:$('scene').value||'general'}}:{})});editingClip=null;resetAnalysis();$('recipe').value='';$('scene').selectedIndex=0;$('clipnote').value='';$('checks').querySelectorAll('input').forEach(x=>x.checked=false);dirty=true;showClips();message('片段已加入，保存后生效')}
 $('add').onclick=add
 async function save(state){if($('analyze').disabled||$('useReview'))throw Error('请等待分析完成并采用或忽略建议')
 if(checked().length||$('recipe').value.trim()||$('clipnote').value)await add()

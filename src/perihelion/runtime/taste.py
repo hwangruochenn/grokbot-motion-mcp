@@ -21,6 +21,7 @@ from ..studio_media import POSTER_EXTENSIONS, _media_url, _read_index
 from . import curated_library as library
 from . import learning, choice_memory, visual_review
 from .creator import guard
+from .clip_versions import identified, version_clips
 
 
 class Recipe(BaseModel):
@@ -29,6 +30,8 @@ class Recipe(BaseModel):
 
 
 class Clip(BaseModel):
+    clip_uid: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    clip_version: int | None = Field(default=None, ge=1)
     insight: visual_review.Insight | None = None
     recipe: Recipe | None = None
     start: int = Field(ge=0)
@@ -54,7 +57,7 @@ def records(owner):
         return {}
     with closing(sqlite3.connect(path)) as db:
         return {
-            k: {a: b for a, b in json.loads(v).items() if a != "previous"}
+            k: identified(k, {a: b for a, b in json.loads(v).items() if a != "previous"})
             for k, v in db.execute("SELECT id,body FROM selections")
         }
 
@@ -119,12 +122,14 @@ def update(owner, edit):
             for c in edit.clips or []:
                 if not limits[k]["start"] <= c.start < c.end <= limits[k]["end"]:
                     raise HTTPException(422, "片段超出原片范围")
+            identified(k, old)
             previous = old.pop("previous", None)
             if edit.undo and previous is None:
                 raise HTTPException(409, "无可撤销的操作")
             result[k] = (previous if edit.undo else old | patch | {"updated": time.time()}) | {
                 "version": expected + 1
             }
+            version_clips(db, k, old, result[k], edit.undo)
             choice_memory.journal(db, k, old, result[k], edit.undo)
             stored = result[k] if edit.undo else dict(result[k], previous=old)
             db.execute("INSERT OR REPLACE INTO selections VALUES (?,?)", (k, json.dumps(stored)))

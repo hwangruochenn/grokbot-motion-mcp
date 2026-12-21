@@ -85,3 +85,20 @@ def test_curated_source_in_snapshot(project):
     w.snapshot()["board"]["shots"][1]["curated_card_ids"] = [c["id"]]
     view = StudioV4(None,lambda *_:w).snapshot("w",None)
     assert view["groups"][0]["motion_shots"][1]["curated_card_ids"] == [c["id"]]
+
+
+def test_exact_feedback_clip_preserves_interval_and_original_favorite(project):
+    owner, w, payload = project
+    original = save(owner, w, payload)
+    cut = save(owner, w, dict(payload, group_ms=[1500, 2900], note="喜欢过渡的节奏"))
+    assert cut["id"] != original["id"]
+    assert (cut["clip_start_ms"], cut["clip_end_ms"], cut["duration_ms"]) == (1500, 2900, 1400)
+    assert cut["shot_ids"] == ["s1", "s2"]
+    assert get(owner, original["id"])["note"] == payload["note"]
+    assert producer_cards(owner, [cut["id"]])[0]["clip_start_ms"] == 1500
+    assert save(owner, w, dict(payload, group_ms=[1500, 2900]))["id"] == cut["id"]
+    from fastapi import HTTPException
+    for bad_range in [[-1, 1000], [3000, 4100], [3000, 3000], [0, 1500], "bad"]:
+        with pytest.raises(HTTPException) as exc:
+            save(owner, w, dict(payload, group_ms=bad_range))
+        assert exc.value.status_code == 422

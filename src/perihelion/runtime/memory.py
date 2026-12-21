@@ -1,0 +1,332 @@
+"""Owner-local memory. Evidence is read-only; only explicit actions publish rules."""
+import json
+import re
+import sqlite3
+from contextlib import closing
+from datetime import UTC, datetime
+from typing import Literal
+
+from fastapi import HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..observability.v4 import clean
+from . import choice_memory, learning, memory_feedback, reviews
+from .store import digest, dump, uid
+
+
+def token(data):
+    return digest(dump(data).encode())
+
+
+def evidence(owner, impacts=None):
+    from .taste import records
+    from .curated_library import list_cards
+
+    choices = records(owner)
+    items = {}
+
+    def add(kind, source, note, **meta):
+        if not note.strip():
+            return
+        row = dict(kind=kind, source=source, note=note, **meta)
+        key = token(row)
+        items[key] = dict(row, id=key)
+
+    for card in list_cards(owner):
+        key = "own/" + card["id"]
+        if choices.get(key, {}).get("state") == "trash":
+            continue
+        add("精选", key, card["note"], card=key, workflow=card["workflow_id"],
+            group=card["group_id"], attempt=card["attempt_id"], title=card["title"],
+            duration=card["duration_ms"])
+    for key, entry in choices.items():
+        if entry.get("state") in ("low", "trash"):
+            continue
+        for clip in entry.get("clips", []):
+            add("选段", key, clip.get("note") or "", card=key,
+                clip=f"{clip['clip_uid']}@{clip['clip_version']}",
+                span=[clip["start"],clip["end"]], scene=(clip.get("recipe") or {}).get("scene"))
+    for path in sorted(owner.glob("*/runtime.sqlite3")):
+        job = path.parent.name
+        if not re.fullmatch("[0-9a-f]{32}",job) or path.resolve().parent.parent != owner.resolve():
+            continue
+        with learning.readonly(path) as c:
+            c.execute("BEGIN")
+            scope = "v4:" + dump([job, job])
+            if not c.execute("SELECT 1 FROM sqlite_master WHERE name='v4_log'").fetchone():
+                continue
+            if impacts is not None and c.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='v41_memory_context'").fetchone():
+                memory_feedback.collect(c, scope, job, impacts)
+            edits = []
+            for raw, in c.execute("SELECT body FROM v4_log WHERE scope=? AND "
+                                  "json_extract(body,'$.type') IN ('edit','undo') ORDER BY seq", (scope,)):
+                event = json.loads(raw)
+                if event["type"] == "undo":
+                    if edits:
+                        edits.pop()
+                elif event.get("actor") == "user":
+                    edits.append(event)
+            for event in edits:
+                p = event["payload"]
+                if p.get("scope","once") == "once":
+                    add("修改", job, p["instruction"], workflow=job, group=p["group_id"],
+                        event=event["event_id"])
+            if not c.execute("SELECT 1 FROM sqlite_master WHERE name='v41_reviews'").fetchone():
+                continue
+            for v in reviews.latest(c,scope).values():
+                add("评价", job, v["note"], workflow=job, group=v["group_id"], shot=v["shot_id"],
+                    attempt=v["attempt_id"], review=v["review_id"], verdict=v["verdict"],
+                    span=v["group_ms"], clip=v.get("clip_ref") if v["adoption"] in ("yes","partial") else None)
+    return items
+
+
+def draft(item):
+    note = item["note"]
+    result = dict(target="motion", condition="", desired="", exception="", interval=None)
+    span = re.search(r"(\d+(?:\.\d+)?)\s*(?:秒|s)?\s*(?:至|到|[-–~])\s*(\d+(?:\.\d+)?)\s*(?:秒|s)", note, re.I)
+    if span and item.get("duration") and all(len(x)<12 for x in span.groups()):
+        a,b = [round(float(x)*1000) for x in span.groups() if len(x)<12]
+        if 0 <= a < b <= item["duration"]:
+            result["interval"] = [a,b]
+    if re.search("不要|不喜欢|别再|取消",note):
+        return result
+    if re.search("截图|图片",note) and "放大" in note and re.search(r"数字|数据|倍|数值",note):
+        result.update(target="focus",condition="展示截图中有依据的关键数字时",
+                      desired="先呈现完整截图，再从原位置放大关键数字，留出阅读时间。",
+                      exception="无法确认数字位置或要求保留全图时不放大")
+    elif "背景" in note and re.search("淡化|变暗|弱化",note) and "结论" in note:
+        result.update(target="entry",condition="由演示转入结论时",desired="弱化背景，让结论在画面中央出现。")
+    elif "进度条" in note and "对比" in note:
+        result.update(target="layout",condition="展示多个可比较数值时",desired="用共同尺度和基线，依次展开横向进度条。",
+                      exception="单位或统计口径不同则分开展示")
+    return result
+
+
+class Decision(BaseModel):
+    model_config = ConfigDict(extra="forbid",strict=True)
+    op: Literal["save","confirm","pause","resume","delete"]
+    id: str = Field(default="", max_length=64)
+    version: int = Field(default=0,ge=0)
+    evidence_ids: list[str] = Field(default_factory=list,max_length=12)
+    target: Literal["entry","focus","layout","motion","timing","transition","color"] = "motion"
+    routing: Literal["scope", "material_focus"] = "scope"
+    scope: Literal["project","scene","card","clip","global"] = "project"
+    scene: Literal["","contrast","demo","composition","selection","steps","hook","summary","pain","general"] = ""
+    condition: str = Field(default="",max_length=240)
+    desired: str = Field(default="",max_length=500)
+    exception: str = Field(default="",max_length=240)
+
+
+def history(owner):
+    path = owner / "learning.db"
+    if not path.exists():
+        return []
+    with learning.readonly(path) as c:
+        if not c.execute("SELECT 1 FROM sqlite_master WHERE name='v41_suggestions'").fetchone():
+            return []
+        return [json.loads(x[0]) for x in c.execute("SELECT body FROM v41_suggestions ORDER BY rowid")]
+
+
+def rules(owner, as_of=None):
+    return [x for x in {x["id"]:x for x in history(owner) if not as_of or x["at"]<=as_of}.values()
+            if x["status"]!="deleted"]
+
+
+def decide(owner, project, cmd):
+    pool = evidence(owner)
+    with closing(sqlite3.connect(owner/"learning.db")) as c, c:
+        c.execute("BEGIN IMMEDIATE")
+        c.execute("CREATE TABLE IF NOT EXISTS v41_suggestions(id TEXT, version INTEGER, body TEXT,"
+                  "PRIMARY KEY(id,version))")
+        raw = c.execute("SELECT body FROM v41_suggestions WHERE id=? ORDER BY version DESC LIMIT 1",
+                        (cmd.id,)).fetchone()
+        old = json.loads(raw[0]) if raw else {}
+        if (cmd.version != old.get("version",0) or bool(cmd.id)!=bool(old) or old.get("status")=="deleted"
+                or (old.get("scope")=="project" and old.get("selector")!=project)):
+            raise HTTPException(409,"规则已变化，请刷新")
+        if cmd.op in ("save","confirm"):
+            if cmd.routing == "material_focus" and cmd.target != "focus":
+                raise HTTPException(422, "资料聚焦筛选仅用于视觉焦点偏好")
+            refs = list(dict.fromkeys(cmd.evidence_ids))
+            if not refs or any(k not in pool for k in refs):
+                raise HTTPException(409,"证据缺失或已更新，请重新选择")
+            sources = [pool[k] for k in refs]
+            fields = {k:getattr(cmd,k).strip() for k in ("condition","desired","exception")}
+            if not fields["desired"] or any(clean(v)!=v for v in fields.values() if v):
+                raise HTTPException(422,"请填写偏好并移除敏感内容")
+            selector = {"project":project,"scene":cmd.scene,"global":"*"}.get(cmd.scope)
+            if cmd.scope in ("clip","card"):
+                keys = {x.get(cmd.scope) for x in sources}
+                selector = next(iter(keys)) if len(keys)==1 else None
+            if not selector:
+                raise HTTPException(422,"请选择场景或匹配的来源")
+            row = dict(id=cmd.id or uid(), target=cmd.target, scope=cmd.scope,selector=selector,
+                       evidence=sources, draft=draft(sources[0]), routing=cmd.routing, **fields,
+                       status="active" if cmd.op=="confirm" else "candidate")
+        else:
+            transitions = {"pause":("active","paused"),"resume":("paused","active")}
+            if not old or (cmd.op!="delete" and old["status"]!=transitions[cmd.op][0]):
+                raise HTTPException(409,"状态已变化")
+            if cmd.op=="resume" and any(x["id"] not in pool for x in old["evidence"]):
+                raise HTTPException(409,"证据已变更，请重新选择再确认")
+            row = dict(old,status="deleted" if cmd.op=="delete" else transitions[cmd.op][1])
+        row.update(version=cmd.version+1, at=datetime.now(UTC).isoformat())
+        c.execute("INSERT INTO v41_suggestions VALUES(?,?,?)",(row["id"],row["version"],dump(row)))
+        return row
+
+
+RANK = {"project":0, "clip":1, "card":2, "pattern":3, "scene":3, "global":4}
+PATTERNS = {"entry":"入场|进入|开场|出现|淡入|展开", "focus":"放大|聚焦|突出|强调|定位",
+            "transition":"切换|转场|淡出|过渡", "layout":"排列|布局|并排|分栏|对比",
+            "timing":"节奏|停留|等待|逐一|依次"}
+
+
+def catalog(owner, prefs):
+    entries = [x for x in rules(owner) if x["status"]=="active"]
+    if hasattr(prefs, "list"):
+        for p in prefs.list("active"):
+            selector = p["selector"]
+            for k,v in p["rule"].items():
+                entries.append(dict(id=p["preference_id"],version=p["version"],scope=p["scope"],
+                                    selector=next(iter(selector.values()),"*"), filters=selector,
+                                    target=selector.get("pattern_id") or k,desired=v))
+    for p in choice_memory.principles(owner):
+        if p["status"]=="active":
+            entries.append(dict(id=p["id"],version=p["version"],scope="global" if p["scene"]=="*" else "scene",
+                                selector=p["scene"],target=p["kind"]+"."+p["label"],desired=p["rule"]))
+    return entries
+
+
+def focus_signal(instruction, material=None):
+    """Only explicit author instructions, never narration, model actions or grader labels.
+
+    None means assets have not been assigned yet (director). False means known empty.
+    """
+    if re.search(r"(?:不(?:要|用|得|许|可)?|禁止|避免|无需|请勿|别)\s*(?:再|做|进行|局部|任何){0,2}"
+                 r"(?:缩放|放大|裁切|裁剪)|保持原尺寸|始终保留全图", instruction):
+        return "explicit"
+    if material is False or re.search(
+        r"仅作|只作为|(?:作为|用作|虚化)背景|无需阅读|仅供装饰|只做装饰", instruction
+    ):
+        return "irrelevant"
+    if re.search("读清|看清|找到|指出|辨认|原文|细节|聚焦", instruction):
+        return "evidence"
+    return "uncertain"
+
+
+def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="", current=None,
+                    signal="uncertain"):
+    patterns = {k for k,v in PATTERNS.items() if re.search(v,text)}
+    if "hook" in scenes:
+        patterns.add("entry")
+    values = dict(project={project},scene=set(scenes),clip=set(clips),card=set(cards),
+                  pattern=patterns, **{"global":{"*"}})
+    candidates, skipped, conflicts, effective = {}, [], [], []
+    for rule in entries:
+        scope = rule["scope"]
+        filters = rule.get("filters")
+        if filters is not None:
+            match = all(v in values[k.removesuffix("_id").removesuffix("_uid")] for k,v in filters.items())
+        else:
+            match = rule["selector"] in values[scope]
+        if not match:
+            continue
+        row = {k:rule.get(k,"") for k in ("id","version","scope","selector","target","condition","desired","exception")}
+        if rule.get("routing") == "material_focus" and row["target"] == "focus":
+            row["routing"] = "material_focus"
+        candidates.setdefault(row["target"],[]).append(row)
+    for target, rows in candidates.items():
+        if current and target in current:
+            skipped.extend(dict(x,reason="current") for x in rows)
+            continue
+        best = min(RANK[x["scope"]] for x in rows)
+        top = [x for x in rows if RANK[x["scope"]]==best]
+        skipped.extend(dict(x,reason="priority") for x in rows if RANK[x["scope"]]!=best)
+        if len({(x["desired"],x["condition"],x["exception"],x.get("routing")) for x in top})>1:
+            conflicts.extend(top)
+        else:
+            if top[0].get("routing") == "material_focus" and signal in ("explicit", "irrelevant"):
+                skipped.append(dict(top[0], reason=signal))
+            else:
+                effective.append(top[0])
+            skipped.extend(dict(x,reason="duplicate") for x in top[1:])
+    effective.sort(key=lambda x:(RANK[x["scope"]],x["target"],x["id"]))
+    skipped.extend(dict(x,reason="budget") for x in effective[3:])
+    result = dict(effective=effective[:3],conflicts=conflicts,skipped=skipped,
+                  scenes=sorted(values["scene"]), focus_signal=signal)
+    return dict(result,digest=token(result))
+
+
+def scene_tags(segment):
+    return sorted({x for x in [learning.context(segment),(segment.get("frame") or {}).get("discourse_tag")] if x})
+
+
+def shot_context(entries, state, task, *, direction="", material=None, notes=()):
+    result = {}
+    instruction = "\n".join(filter(None, [direction, *notes, task.inputs.get("instruction")]))
+    signal = focus_signal(instruction, material)
+    for shot in task.inputs["shots"]:
+        sid = shot.get("shot_id",str(len(result)))
+        uses = [u for u in task.inputs.get("design_uses",[]) if u["shot_id"]==sid]
+        cards = [x["card_uid"] for x in shot.get("card_refs",[])]
+        cards.extend("own/"+x for x in shot.get("curated_card_ids",[]))
+        cards.extend(x["clip"].get("source") for x in uses)
+        tags = {tag for seg in shot.get("segment_ids",[]) for tag in state.get("segment_scenes",{}).get(seg,[])}
+        text = " ".join(x.get("action","") for x in shot.get("actions",[]))
+        result[sid] = resolve_context(entries,state["project_id"],scenes=tags,cards=cards,
+                                      clips=[x["clip_ref"] for x in uses], text=text, signal=signal)
+    return result
+
+
+def record(w, key, snapshot):
+    if not hasattr(w,"store"):
+        return
+    with w.store.tx() as c:
+        c.execute("INSERT OR IGNORE INTO v41_memory_context VALUES(?,?,?,?)",
+                  (w.scope,key,datetime.now(UTC).isoformat(),dump(snapshot)))
+
+
+def contexts(w):
+    with w.store.tx(False) as c:
+        return [dict(key=k,at=t,items=json.loads(raw)) for k,t,raw in c.execute(
+            "SELECT ref,at,body FROM v41_memory_context WHERE scope=? ORDER BY rowid DESC",(w.scope,))]
+
+
+def panel(w):
+    owner = w.store.root.parent
+    impacts = {}
+    pool = evidence(owner, impacts)
+    project = w.snapshot()["project_id"]
+    visible = [dict(x,stale=any(s["id"] not in pool for s in x["evidence"])) for x in rules(owner)
+               if x["scope"]!="project" or x["selector"]==project]
+    available = memory_feedback.attach(owner, visible, impacts)
+    clusters = {}
+    for x in pool.values():
+        suggestion = draft(x)
+        x["suggestion"] = suggestion
+        if suggestion["desired"] and x["kind"]!="修改" and x.get("verdict","like")=="like":
+            clusters.setdefault(token(suggestion),{}).setdefault(x["source"],x)
+    for rule in visible:
+        rule["opposing"] = [other["desired"] for other in visible
+                             if other["status"]=="active" and other["id"]!=rule["id"]
+                             and (other["scope"],other["selector"],other["target"]) ==
+                                 (rule["scope"],rule["selector"],rule["target"])
+                             and (any(other[k]!=rule[k] for k in ("desired","condition","exception"))
+                                  or other.get("routing","scope") != rule.get("routing","scope"))]
+    return dict(evidence=list(pool.values()), rules=visible, contexts=contexts(w),
+                evaluations_available=available, evaluation_labels=memory_feedback.LABELS,
+                recurring=[[x["id"] for x in group.values()][:12] for group in clusters.values() if len(group)>1])
+
+
+def install(app, host, guard):
+    @app.get("/v4/jobs/{key}/memory")
+    def memory_panel(key:str,request:Request):
+        guard(request)
+        return panel(host._authorized(key,request))
+
+    @app.post("/v4/jobs/{key}/memory")
+    def change_memory(key:str,request:Request,body:Decision):
+        guard(request)
+        w = host._authorized(key,request)
+        return decide(w.store.root.parent, w.snapshot()["project_id"],body)

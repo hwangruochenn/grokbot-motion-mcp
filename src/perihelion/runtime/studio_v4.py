@@ -29,6 +29,9 @@ class StudioV4:
         view.update(
             groups=[],
             queue_capacity=w.capacity,
+            curated_clip_ranges=True,
+            has_group_dependencies=any(g["depends_on"] for g in s["groups"].values()),
+            auto_repair=bool(s.get("auto_repair")),
             solo_group=s.get("solo_group"),
             blocked_reason=s.get("blocked_reason"),
             summary=s.get("plan", {}).get("narrative_goal", ""),
@@ -48,6 +51,8 @@ class StudioV4:
                     "card_uids": list(dict.fromkeys(r["card_uid"] for r in shot["card_refs"])),
                     "actions": [a.get("action", "") for a in shot["actions"]],
                     "curated_card_ids": shot.get("curated_card_ids", []),
+                    "design_uses": [u for u in s.get("design_uses", [])
+                                    if u["shot_id"] == shot["shot_id"]],
                 }
                 for shot in shots
             ]
@@ -63,6 +68,8 @@ class StudioV4:
                     "locked": bool(set(g["shot_ids"]).intersection(s["locked"])),
                     "description": g.get("instruction", ""),
                     "blocked_reason": g.get("blocked_reason"),
+                    "diagnosis": g.get("diagnosis"),
+                    "repair": g.get("pending_repair") or g.get("task", {}).get("inputs", {}).get("repair"),
                 }
             )
         if s["history"]:

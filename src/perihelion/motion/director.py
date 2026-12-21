@@ -126,6 +126,7 @@ class Director:
         workflow=None,
         production_authority=None,
         preferences=None,
+        timeline_duration_ms=None,
     ):
         self.lines = {s.id: s for s in subtitles}
         require(
@@ -138,6 +139,9 @@ class Director:
             all(a.end_ms <= b.start_ms for a, b in pairwise(subtitles)),
             "subtitle overlap",
         )
+        if timeline_duration_ms is not None:
+            require(timeline_duration_ms >= subtitles[-1].end_ms, "timeline shorter than subtitles")
+        self.timeline_duration_ms = timeline_duration_ms
         self.estimated = estimated
         self.project_id = project_id
         self.cfg = settings
@@ -168,9 +172,10 @@ class Director:
         if simulated is None:
             simulated = retriever is not None and not isinstance(retriever, CardRetriever)
         self.simulated = simulated
-        self.scope = digest(
-            [project_id, workflow_id, estimated, simulated, [s.model_dump() for s in subtitles]]
-        )
+        scope = [project_id, workflow_id, estimated, simulated, [s.model_dump() for s in subtitles]]
+        if timeline_duration_ms is not None:
+            scope.append(timeline_duration_ms)
+        self.scope = digest(scope)
         root.mkdir(parents=True, exist_ok=True)
         self.db = root / "director.sqlite3"
         with closing(sqlite3.connect(self.db)) as db:
@@ -419,7 +424,9 @@ class Director:
             for key in d["candidate_ids"]
         }
         used = set()
-        cursor = segments[0]["start_ms"]
+        full_timeline = creative and self.timeline_duration_ms is not None
+        cursor = 0 if full_timeline else segments[0]["start_ms"]
+        timeline_end = self.timeline_duration_ms if full_timeline else segments[-1]["end_ms"]
         output = board.model_dump()
         for shot, row in zip(board.shots, output["shots"], strict=True):
             require(shot.start_ms == cursor, "shot gap or overlap")
@@ -474,7 +481,7 @@ class Director:
                 )
                 used.add(key)
         require(
-            cursor == segments[-1]["end_ms"] and (creative or used == selected.keys()), "incomplete storyboard"
+            cursor == timeline_end and (creative or used == selected.keys()), "incomplete storyboard"
         )
         output.update(schema="storyboard.v1", estimated=self.estimated, simulated=self.simulated)
         self._wire(plan, output)

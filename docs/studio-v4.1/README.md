@@ -1,5 +1,7 @@
 # Perihelion Studio V4.1 · 创作、反馈与可靠执行
 
+已实现的[跨任务记忆与评测](MEMORY_FEEDBACK.md)涵盖规则版本、人审回流、离线试算和资料聚焦筛选。
+
 **开发基线提案 · 2026-12-19 · 对应 feature/studio-v4 的 20e92397 和当时未提交的本地改动**
 
 这是个人创作者在本地长期制作整期视频的目标架构。V4.1 是方案代号，未声明相关功能已经上线。文中「已有」指本地源码或历史数据可证实的能力，「新增」指待开发项。保留 [V4 契约](../codex-v4/CONTRACT.md) 及审批权限。阅读顺序为本文 → [工程契约](IMPLEMENTATION.md) → [运营、评测与发布](OPERATIONS.md)。[eval_cases.jsonl](eval_cases.jsonl) 是首批合成开发样本。

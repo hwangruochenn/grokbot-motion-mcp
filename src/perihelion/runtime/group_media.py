@@ -71,7 +71,8 @@ def asset_path(root, group, row):
 
 def folder_notes(plan, group):
     folder = plan.get("folder", {})
-    return folder.get("groups", {}).get(group, {}).get("note") or folder.get("note", "")
+    entry = folder.get("groups", {}).get(group)
+    return entry.get("note", "") if entry is not None else folder.get("note", "")
 
 
 def split_guide(guide, groups, rows):
@@ -88,10 +89,9 @@ def split_guide(guide, groups, rows):
         elif current is not None:
             numbered[current].append(line)
     result = {}
-    for group in groups:
-        number = re.search(r"\d+$", group)
-        note = "\n".join(numbered.get(int(number.group()), [])) if number else ""
-        note = note.strip() or guide
+    for number, group in enumerate(groups, 1):
+        # Exported material guides use chronological storyboard ordinals, not ID suffixes.
+        note = "\n".join(numbered.get(number, [])).strip() if numbered else guide
         norm = note.lower().replace("\\", "/")
         quoted = re.findall(r"`([^`\n]+)`", norm)
         matches = []
@@ -246,7 +246,9 @@ def install_group_media(app, host):
     def bind_folder(key: str, request: Request, payload: FolderPlan):
         workflow = authorize(key, request)
         try:
-            return import_folder(workflow.store.root, payload.path, payload.guide, workflow.snapshot()["groups"])
+            state = workflow.snapshot()
+            groups = [g["group_id"] for g in (state.get("board") or {}).get("groups", [])]
+            return import_folder(workflow.store.root, payload.path, payload.guide, groups)
         except (ValueError, OSError) as exc:
             raise HTTPException(422, str(exc)) from exc
 

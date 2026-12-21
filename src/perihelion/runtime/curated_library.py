@@ -100,6 +100,19 @@ def save(owner, workflow, payload):
     chosen = [x for x in shots if not shot_id or x["shot_id"] == shot_id]
     if not chosen:
         raise HTTPException(404, "分镜不存在")
+    # Optional explicit group-local range. Preserve every intersecting shot
+    # for production context, while the saved clip points to the exact interval.
+    origin = shots[0]["start_ms"]
+    start, end = chosen[0]["start_ms"] - origin, chosen[-1]["end_ms"] - origin
+    span = payload.get("group_ms")
+    if span is not None:
+        from .reviews import valid_span
+        if not valid_span(span, shots[-1]["end_ms"] - origin):
+            raise HTTPException(422, "请在本组视频时长内圈选片段")
+        start, end = span
+        if not any(x["start_ms"] - origin < end and x["end_ms"] - origin > start for x in chosen):
+            raise HTTPException(422, "圈选范围须包含当前评价分镜的一部分")
+        chosen = [x for x in shots if x["start_ms"] - origin < end and x["end_ms"] - origin > start]
     folder = root / attempt
     scene_path = folder / "scene.json"
     video = folder / "media" / "preview.mp4"
@@ -112,7 +125,11 @@ def save(owner, workflow, payload):
     note = str(payload.get("note") or "").strip()
     if not title or len(title) > 120 or len(note) > 2000:
         raise HTTPException(422, "请填写卡名（120字以内），复用说明不超过2000字")
-    key = hashlib.sha256(f"{s['workflow_id']}:{attempt}:{shot_id or 'group'}".encode()).hexdigest()[:32]
+    identity = f"{s['workflow_id']}:{attempt}:{shot_id or 'group'}"
+    if span is not None:
+        # Range identities are distinct from legacy whole-shot favorites.
+        identity = f"{s['workflow_id']}:{attempt}:range:{start}:{end}"
+    key = hashlib.sha256(identity.encode()).hexdigest()[:32]
     path = card_path(owner, key)
     artifact = base(owner) / "artifacts" / attempt
     with _lock:
@@ -130,18 +147,20 @@ def save(owner, workflow, payload):
         refs = list(dict.fromkeys(r["card_uid"] for shot in chosen for r in shot["card_refs"]))
         manual = re.findall(r"精选卡[:：]\s*([a-f0-9]{32})(?![a-f0-9])", group.get("instruction", ""))
         curated = list(dict.fromkeys([*manual, *(k for shot in chosen for k in shot.get("curated_card_ids", []))]))
+        clip_refs = list(dict.fromkeys(u["clip_ref"] for u in s.get("design_uses", [])
+                                     if u["shot_id"] in {x["shot_id"] for x in chosen}))
         item = {
             "id": key, "title": title, "note": note,
             "saved_at": datetime.now(timezone.utc).isoformat(), "archived": False,
             "workflow_id": s["workflow_id"], "group_id": group_id, "attempt_id": attempt,
             "shot_ids": [x["shot_id"] for x in chosen],
-            "shot_id": shot_id, "source_kind": "改编" if refs or curated else "自主设计",
-            "original_card_uids": refs, "curated_card_ids": curated,
+            "shot_id": shot_id, "source_kind": "改编" if refs or curated or clip_refs else "自主设计",
+            "original_card_uids": refs, "curated_card_ids": curated, "design_clip_refs": clip_refs,
             "actions": [a["action"] for x in chosen for a in x["actions"]],
             "shots": chosen,
-            "clip_start_ms": chosen[0]["start_ms"] - shots[0]["start_ms"],
-            "clip_end_ms": chosen[-1]["end_ms"] - shots[0]["start_ms"],
-            "duration_ms": chosen[-1]["end_ms"] - chosen[0]["start_ms"],
+            "clip_start_ms": start,
+            "clip_end_ms": end,
+            "duration_ms": end - start,
             "poster_index": poster_index if poster.is_file() else None,
         }
         write(path, item)

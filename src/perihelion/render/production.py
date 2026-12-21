@@ -340,6 +340,12 @@ class Workspace:
         index = self.root / (digest(wire) + ".evidence.json")
         with index.open("xb") as f:
             f.write(media.encode(hashes))
+        if wire.get("schema") == "production_result.v1" and wire.get("status") == "completed":
+            folder = self.root / wire["attempt_id"]
+            if folder.is_dir() and folder.resolve().parent == self.root:
+                tmp = folder / "studio-receipt.json.tmp"
+                tmp.write_bytes(media.encode(wire))
+                tmp.replace(folder / "studio-receipt.json")
         return wire
 
     def verify(self, wire):

@@ -3,7 +3,8 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Lock
+from contextlib import asynccontextmanager
+from threading import Lock, Event, Thread
 from time import perf_counter
 
 from fastapi import FastAPI, HTTPException
@@ -30,7 +31,25 @@ def register_v4(application, *, create, resolve, preference=None, decorate=None,
     return application.state.studio_v4
 
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app):
+    from .work_queue import watch_receipts
+
+    stop = Event()
+    root = getattr(app.state.studio_v4, "root", None)
+    if root is None:
+        yield
+        return
+    watcher = Thread(target=watch_receipts, args=(root, stop), daemon=True)
+    watcher.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        watcher.join(timeout=2)
+
+
+app = FastAPI(lifespan=lifespan)
 app.include_router(router)
 app.include_router(review_router)
 app.include_router(codex_router)

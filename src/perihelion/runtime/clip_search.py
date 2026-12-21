@@ -51,7 +51,7 @@ def documents(selections):
             insight = clip.get("insight") or {}
             name, scene = recipe.get("name", ""), recipe.get("scene")
             note = clip.get("note", "")
-            steps = " ".join(s["action"] for s in clip["relative_steps"])
+            steps = " ".join(s["action"] for s in clip.get("relative_steps", []))
             observed = insight.get("observation", "")
             reuse = insight.get("reuse", "")
             base = f"{name} {note}".strip() or steps or " ".join(clip["facets"])
@@ -59,7 +59,9 @@ def documents(selections):
                      f"{name} {' '.join(clip['facets'])} {observed} {note}",
                      f"{base} {steps} {observed}")
             key = json.dumps([uid, i, clip["start"], clip["end"]]).encode()
-            item = dict(clip, source=uid, clip_id=hashlib.sha256(key).hexdigest()[:20])
+            clip_id = (f"{clip['clip_uid']}@{clip['clip_version']}" if clip.get("clip_uid")
+                       else hashlib.sha256(key).hexdigest()[:20])
+            item = dict(clip, source=uid, clip_id=clip_id)
             yield item, views, _terms(base), _terms(reuse+" "+observed+" "+steps), entry.get("state")
 
 

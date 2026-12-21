@@ -7,6 +7,9 @@ from pydantic import ValidationError
 
 from .contracts import Command, Cut, Event, ProductionResult, ProductionTask, Storyboard, VisualPlan
 from .store import digest, dump, uid
+from . import work_queue
+
+DEFAULT_PRODUCTION_CAPACITY = 3
 
 
 class Rejected(ValueError):
@@ -23,7 +26,7 @@ class Rejected(ValueError):
 
 class Workflow:
     def __init__(
-        self, store, project_id, workflow_id, job_id, *, capacity=2, max_attempts=3, verify=None
+        self, store, project_id, workflow_id, job_id, *, capacity=DEFAULT_PRODUCTION_CAPACITY, max_attempts=3, verify=None
     ):
         if min(capacity, max_attempts) < 1:
             raise ValueError("invalid limits")
@@ -118,7 +121,24 @@ class Workflow:
                     raise Rejected(409, "stale command", s)
                 if op.startswith("approve_") and cmd.payload:
                     raise Rejected(422, "unexpected approval payload", s)
+                if op == "abandon_attempt":
+                    aid = cmd.payload["attempt_id"]
+                    row = work_queue.lookup(c, self.scope, aid)
+                    if work_queue.status(row) != "unknown":
+                        raise Rejected(409, "attempt still active", s)
+                    work_queue.close(c, self.scope, aid)
+                running = {g["task"]["attempt_id"] for g in s["groups"].values()
+                           if g["status"] == "running"}
                 self._apply(s, op, cmd.payload)
+                if op == "abandon_attempt" and c.execute(
+                        "SELECT 1 FROM v41_sources WHERE scope=? AND attempt=?", (self.scope, aid)
+                ).fetchone():
+                    s["groups"][cmd.payload["group_id"]]["blocked_reason"] = "render.abandoned"
+                for g in s["groups"].values():
+                    if g["status"] == "running" and op != "cancel":
+                        running.discard(g["task"]["attempt_id"])
+                for aid in running:
+                    work_queue.close(c, self.scope, aid)
                 event = self._save(
                     c,
                     s,
@@ -129,7 +149,7 @@ class Workflow:
                         **{
                             k: v
                             for k, v in cmd.payload.items()
-                            if k in ("group_id", "scope", "instruction", "card_uid", "pattern_id")
+                            if k in ("group_id", "scope", "instruction", "card_uid", "pattern_id", "attempt_id", "enabled")
                         },
                     ),
                     cmd.target_revision_id,
@@ -174,6 +194,8 @@ class Workflow:
             s.update(
                 plan=plan.wire(),
                 board=board.wire(),
+                design_uses=p.get("design_uses", []),
+                segment_scenes=p.get("segment_scenes", {}),
                 state="awaiting_plan",
                 groups={
                     g.group_id: dict(**g.wire(), status="pending", tries=0) for g in board.groups
@@ -217,11 +239,40 @@ class Workflow:
         elif op == "cancel":
             require(state not in ("exported", "cancelled"))
             s["state"] = "cancelled"
+        elif op == "abandon_attempt":
+            require(state in ("producing", "paused"))
+            g = groups[p["group_id"]]
+            require(g["status"] == "running" and g["task"]["attempt_id"] == p["attempt_id"])
+            g.update(status="blocked", blocked_reason="recovery.abandoned")
+            if s.pop("solo_group", None):
+                s.update(state="paused", previous="producing")
+        elif op == "repair_policy":
+            require(state not in ("cancelled", "exported") and type(p.get("enabled")) is bool)
+            s["auto_repair"] = p["enabled"]
+        elif op == "parallelize":
+            require(state in ("awaiting_plan", "producing", "paused") and bool(groups))
+            require(not p, "unexpected parallelize payload", 422)
+            # The approved storyboard stays immutable. Only execution constraints
+            # change; running attempts and completed artifacts are untouched.
+            for g in groups.values():
+                g["depends_on"] = []
+        elif op == "repair_once":
+            require(state == "producing")
+            g = groups[p["group_id"]]
+            require(g["status"] == "blocked" and g["tries"] < self.limit)
+            require(g["task"]["attempt_id"] == p["attempt_id"])
+            require(not set(g["shot_ids"]).intersection(s["locked"]))
+            require(g.get("diagnosis", {}).get("action") == "repair_source" and not g.get("repair_used"))
+            g.update(status="pending", blocked_reason=None, repair_used=True,
+                     pending_repair=dict(g["diagnosis"], automatic=False))
         elif op == "retry":
             require(state == "producing")
             g = groups[p["group_id"]]
             require(g["status"] == "blocked" and g["tries"] < self.limit)
-            if (g.get("blocked_reason") or "").startswith("render.") and g.get("task"):
+            require(g.get("diagnosis", {}).get("action") != "stop", "repair stopped; submit an edit")
+            if (g.get("blocked_reason") or "").startswith("restore.") and g.get("task"):
+                g["retry_render_attempt"] = g["task"]["inputs"]["retry_render_attempt"]
+            elif (g.get("blocked_reason") or "").startswith("render.") and g.get("task"):
                 g["retry_render_attempt"] = g["task"]["attempt_id"]
             g.update(status="pending", blocked_reason=None)
         elif op in ("lock", "unlock"):
@@ -289,7 +340,7 @@ class Workflow:
             for k in affected:
                 if groups[k].get("result"):
                     groups[k]["prior_result"] = groups[k]["result"]
-                for key in ("task", "result", "blocked_reason", "retry_render_attempt"):
+                for key in ("task", "result", "blocked_reason", "retry_render_attempt", "diagnosis", "pending_repair", "repair_used"):
                     groups[k].pop(key, None)
                 groups[k].update(status="pending", tries=0)
             revision(uid())
@@ -301,7 +352,7 @@ class Workflow:
             elif state == "paused":
                 s.update(state="paused", previous="producing")
 
-    def dispatch(self, *, preferences=None, assets=None, render_params=None):
+    def dispatch(self, *, preferences=None, assets=None, render_params=None, slots=None):
         tasks = []
         with self.store.tx() as c:
             s = self._load(c)
@@ -309,6 +360,8 @@ class Workflow:
                 return tasks
             groups = s["groups"]
             free = self.capacity - sum(g["status"] == "running" for g in groups.values())
+            if slots is not None:
+                free = min(free, slots)
             for k, g in groups.items():
                 if s.get("solo_group") and k != s["solo_group"]:
                     continue
@@ -336,6 +389,12 @@ class Workflow:
                         "instruction": g.get("instruction", ""),
                     },
                 }
+                uses = [u for u in s.get("design_uses", []) if u["shot_id"] in g["shot_ids"]]
+                if uses:
+                    args["inputs"]["design_uses"] = uses
+                if g.get("pending_repair"):
+                    args["inputs"]["repair"] = g.pop("pending_repair")
+                g.pop("diagnosis", None)
                 if g.get("retry_render_attempt"):
                     args["inputs"]["retry_render_attempt"] = g.pop("retry_render_attempt")
                 attempt = uid()
@@ -346,22 +405,33 @@ class Workflow:
                     input_digest=digest(dump(args).encode()),
                     **args,
                 )
+                work_queue.enqueue(c, self.scope, t)
                 g.update(status="running", task=t.wire(), tries=g["tries"] + 1)
                 self._save(
                     c,
                     s,
                     "dispatched",
                     "scheduler",
-                    {"group_id": k, "attempt_id": attempt, "input_digest": t.input_digest},
+                    {"group_id": k, "attempt_id": attempt, "input_digest": t.input_digest,
+                     "repair": args["inputs"].get("repair")},
                 )
                 tasks.append(t)
                 free -= 1
         return tasks
 
-    def finish(self, result):
+    def finish(self, result, *, design_report=None, diagnosis=None):
         r = ProductionResult.model_validate(result)
+        # Hash previews outside the writer lock. Recheck ownership on commit.
+        if r.status == "completed":
+            with self.store.tx(False) as c:
+                if not work_queue.owns(c, self, r.attempt_id):
+                    return False
+            if not self.verify or not self.verify(r.wire()):
+                raise Rejected(422, "unverified result", self.snapshot())
         with self.store.tx() as c:
             s = self._load(c)
+            if not work_queue.owns(c, self, r.attempt_id):
+                return False
             for g in s["groups"].values():
                 t = g.get("task", {})
                 if (
@@ -370,29 +440,47 @@ class Workflow:
                     and t.get("attempt_id") == r.attempt_id
                     and t["input_digest"] == r.input_digest
                 ):
-                    if s.pop("solo_group", None):
+                    work_queue.close(c, self.scope, r.attempt_id)
+                    auto = (r.status == "blocked" and diagnosis and diagnosis["action"] == "repair_source"
+                            and s.get("auto_repair") and s["state"] == "producing" and not g.get("repair_used")
+                            and g["tries"] < self.limit and not set(g["shot_ids"]).intersection(s["locked"]))
+                    if not auto and s.pop("solo_group", None):
                         s.update(state="paused", previous="producing")
                     if set(g["shot_ids"]).intersection(s["locked"]):
                         g.update(status="blocked", blocked_reason="locked")
                         self._save(c, s, "late_result", "producer", r.wire())
                         return False
                     if r.status == "completed":
-                        if not self.verify or not self.verify(r.wire()):
-                            raise Rejected(422, "unverified result", s)
                         g.update(status="completed", result=r.wire())
+                        from .reviews import claims
+                        g["design_claims"] = claims(t["inputs"], design_report)
                         if all(v["status"] == "completed" for v in s["groups"].values()):
                             s["previous" if s["state"] == "paused" else "state"] = "composing"
                     else:
                         g.update(status="blocked", blocked_reason=r.reason)
+                    if diagnosis and r.status == "blocked":
+                        if g.get("repair_used") or g["tries"] >= self.limit:
+                            diagnosis = dict(diagnosis, action="stop", title=diagnosis["title"]+" 已达到本轮修复或尝试上限。")
+                        g["diagnosis"] = diagnosis
                     self._save(c, s, "production_result", "producer", r.wire())
+                    if diagnosis:
+                        self._save(c, s, "diagnosis", "scheduler", diagnosis)
+                    if auto:
+                        s["auto_repair"] = False
+                        g.update(status="pending", blocked_reason=None, repair_used=True,
+                                 pending_repair=dict(diagnosis, automatic=True))
+                        self._save(c, s, "repair_scheduled", "scheduler",
+                                   dict(group_id=t["group_id"], attempt_id=r.attempt_id))
                     return True
             self._save(c, s, "late_result", "producer", r.wire())
             return False
 
-    def run_turn(self, session, prompt, task=None):
+    def run_turn(self, session, prompt, task=None, *, memory_digest=None):
         """Start or resume a director/group thread, never retry an ambiguous write."""
         s = self.snapshot()
         key = "director" if task is None else "group." + task.group_id
+        if task and task.inputs.get("repair"):
+            key = "repair." + task.attempt_id
         if task is not None:
             group = s["groups"].get(task.group_id, {})
             if (
@@ -404,11 +492,15 @@ class Workflow:
         elif s["state"] not in ("planning", "producing", "composing"):
             raise Rejected(409, "inactive director", s)
         try:
-            receipt = session.start(key, prompt, s["threads"].get(key, {}).get("thread_id"))
+            prior = s["threads"].get(key, {})
+            thread = prior.get("thread_id") if prior.get("memory_digest") == memory_digest else None
+            receipt = session.start(key, prompt, thread)
         except (ConnectionError, TimeoutError) as exc:
             reason = "disconnected"
             if isinstance(exc, QuotaExceeded):
                 reason = "quota_exhausted"
+            if task and getattr(self, "lease", None):
+                raise
             if task:
                 self.finish(
                     {
@@ -442,7 +534,11 @@ class Workflow:
                 obsolete = current["state"] == "cancelled" or current["revision_id"] != s["revision_id"]
             if obsolete:
                 raise Rejected(409, "obsolete turn", current)
+            if task is not None and not work_queue.owns(c, self, task.attempt_id):
+                raise work_queue.Superseded()
             current["threads"][key] = {k: receipt[k] for k in ("thread_id", "turn_id")}
+            if memory_digest is not None:
+                current["threads"][key]["memory_digest"] = memory_digest
             if not task:
                 current.pop("blocked_reason", None)
             self._save(c, current, "turn_started", "scheduler", current["threads"][key])

@@ -4,24 +4,29 @@ import hashlib
 import json
 import re
 import secrets
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from threading import Lock, Thread
 
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
+
+from ..config import get_settings
 
 from ..observability import Ledger
 from ..observability.v4 import receive
 from ..preferences import Preferences
-from ..projects.alignment import Subtitle
+from ..projects.alignment import Subtitle, read_srt, render_srt
 from ..render.production import Workspace, digest
 from .assembly import probe
 from .creator import guard
+from . import group_exports
 from .store import Store, uid
 from .studio_engine import advance, send
 from .studio_v4 import StudioV4
-from .workflow_v4 import Rejected, Workflow
+from .workflow_v4 import DEFAULT_PRODUCTION_CAPACITY, Rejected, Workflow
 
 PATTERNS = dict(entry="入场", focus="聚焦", transition="转场", layout="布局", timing="节奏")
 COOKIE = "perihelion_owner"
@@ -37,12 +42,78 @@ def write(path, data):
     tmp.replace(path)
 
 
+class OutlineRequest(BaseModel):
+    text: str = Field(default="", max_length=50000)
+    srt: str = Field(default="", max_length=400000)
+    duration_ms: int | None = None
+
+
+def outline(text, duration=None):
+    """Use the same timing for the draft preview and persisted subtitles."""
+    text = text.strip()
+    if not text:
+        raise HTTPException(422, "请填写口播")
+    if duration is None:
+        duration = max(1500, round(len(text) * 1000 / 4.5))
+    if not 1000 <= duration <= 3600000:
+        raise HTTPException(422, "单个项目支持 1 秒至 1 小时")
+    parts = [x for x in re.split(r"(?<=[。！？])|\n+", text) if x.strip()]
+    if len(parts) * 500 > duration:
+        parts = [text]
+    total = sum(map(len, parts))
+    start = offset = 0
+    lines = []
+    for i, line in enumerate(parts, 1):
+        offset += len(line)
+        end = round(duration * offset / total)
+        if end <= start:
+            raise HTTPException(422, "语句过短，请合并后重试")
+        lines.append(Subtitle(id=f"S{i}", text=line, start_ms=start, end_ms=end))
+        start = end
+    return lines
+
+
+
+def subtitle_outline(srt, duration=None):
+    """Imported timings are authoritative; never stretch or shift captions."""
+    if duration is not None and not 1000 <= duration <= 3600000:
+        raise HTTPException(422, "单个项目支持 1 秒至 1 小时")
+    try:
+        lines = read_srt(srt, 3600000)
+    except ValueError as exc:
+        raise HTTPException(422, "SRT 时间或格式无效，请检查字幕序号、起止时间及文本（最长 1 小时）") from exc
+    if not lines:
+        raise HTTPException(422, "SRT 没有字幕，请重新选择")
+    for i, (a, b) in enumerate(zip(lines, lines[1:]), 2):
+        if a.end_ms > b.start_ms:
+            raise HTTPException(422, f"第 {i} 条字幕与上一条重叠或顺序错误，请修正 SRT")
+    text = "\n".join(line.text for line in lines)
+    if len(text) > 50000:
+        raise HTTPException(422, "SRT 台词最多 50,000 字")
+    if duration is not None and lines[-1].end_ms > duration:
+        raise HTTPException(422, f"SRT 字幕结束时间 {lines[-1].end_ms / 1000:.3f} 秒超过音轨 {duration / 1000:.3f} 秒，请核对文件")
+    return lines
+
+
+def input_outline(text, duration=None, srt=""):
+    return subtitle_outline(srt, duration) if srt else outline(text, duration)
+
+
+def library_count(path, table):
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
+            return db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    except sqlite3.Error:
+        return None
+
+
 class Host(StudioV4):
-    def __init__(self, root, runner=advance, capacity=2):
+    def __init__(self, root, runner=advance, capacity=DEFAULT_PRODUCTION_CAPACITY):
         self.root = Path(root).resolve()
         self.runner = runner
         self.capacity = capacity
         self.lock = Lock()
+        self.export_lock = Lock()
         self.busy = set()
         self.dirty = set()
         super().__init__(
@@ -67,9 +138,10 @@ class Host(StudioV4):
     def create_job(self, data, request):
         owner = self.owner(request)
         text = data["text"].strip()
-        if not text or len(data["media_ids"]) > 1:
+        srt = data.pop("srt", "")
+        if (not text and not srt) or len(data["media_ids"]) > 1:
             raise HTTPException(422, "请填写口播，并选择至多一条音轨")
-        duration = max(1500, round(len(text) * 1000 / 4.5))
+        duration = None
         audio = None
         if data["media_ids"]:
             name = data["media_ids"][0]
@@ -85,21 +157,15 @@ class Host(StudioV4):
                 duration = round(float(streams[0]["duration"]) * 1000)
             except Exception as exc:
                 raise HTTPException(422, "请上传单音轨 WAV、MP3 或 M4A") from exc
-        if not 1000 <= duration <= 3600000:
-            raise HTTPException(422, "单个项目支持 1 秒至 1 小时")
-        parts = [x for x in re.split(r"(?<=[。！？])|\n+", text) if x.strip()]
-        if len(parts) * 500 > duration:
-            parts = [text]
-        total = sum(map(len, parts))
-        start = offset = 0
-        lines = []
-        for i, line in enumerate(parts, 1):
-            offset += len(line)
-            end = round(duration * offset / total)
-            if end <= start:
-                raise HTTPException(422, "语句过短，请合并后重试")
-            lines.append(Subtitle(id=f"S{i}", text=line, start_ms=start, end_ms=end))
-            start = end
+        lines = input_outline(text, duration, srt)
+        if srt:
+            text = "\n".join(line.text for line in lines)
+            duration = duration if duration is not None else max(1500, lines[-1].end_ms)
+            data["timing_source"] = "srt"
+        data["duration_ms"] = duration if duration is not None else lines[-1].end_ms
+        data["text"] = text
+        data["title"] = data.get("title", "").strip()
+        data["direction"] = data.get("direction", "").strip()
         key = uid()
         root = owner / key
         root.mkdir(parents=True)
@@ -107,14 +173,9 @@ class Host(StudioV4):
             (root / audio.name).write_bytes(audio.read_bytes())
             data["audio"] = audio.name
         data["lines"] = [x.model_dump() for x in lines]
-        (root / "sub.srt").write_text(
-            "\n\n".join(
-                f"{i}\n{stamp(x.start_ms)} --> {stamp(x.end_ms)}\n{x.text}"
-                for i, x in enumerate(lines, 1)
-            )
-            + "\n",
-            encoding="utf8",
-        )
+        if srt:
+            (root / "input.srt").write_text(srt, encoding="utf8")
+        (root / "sub.srt").write_text(render_srt(lines), encoding="utf8")
         write(root / "brief.json", data)
         w = self.resolve_job(key, request)
         send(w, "start", {}, "user")
@@ -216,7 +277,6 @@ class Host(StudioV4):
             if s["state"] not in ("planning", "producing", "composing"):
                 raise HTTPException(409)
             if w.store.root not in self.busy:
-                w.recover(lambda _: False)
                 self.schedule(w)
             return {"version": s["version"]}
         if op == "export":
@@ -233,8 +293,8 @@ class Host(StudioV4):
         res = super().command(data, request)
         self.sync(w)
         if (
-            op in ("approve_plan", "edit", "retry", "undo", "unlock", "resume")
-            and res["state"] != "paused"
+            op in ("approve_plan", "edit", "repair_once", "retry", "undo", "unlock", "resume", "parallelize")
+            and res["state"] in ("producing", "composing", "planning")
             and res["version"] > s["version"]
         ):
             self.schedule(w)
@@ -251,18 +311,24 @@ class Host(StudioV4):
     def view(self, v, s, request):
         w = self.resolve_job(s["workflow_id"], request)
         root = w.store.root
+        v["group_exports"] = group_exports.status_bundle(root, s)
         prefs = self.sync(w)
         brief = json.loads((root / "brief.json").read_bytes())
         status = root / "status.json"
         error = json.loads(status.read_bytes()).get("error") if status.exists() else None
         v.update(
-            title=brief["text"][:38],
+            title=brief.get("title") or brief["text"][:38],
+            direction=brief.get("direction", ""),
+            timing_source=brief.get("timing_source", "estimated"),
+            duration_ms=brief.get("duration_ms") or (brief["lines"][-1]["end_ms"] if brief.get("lines") else None),
             busy=root in self.busy,
             messages=[
                 "原库关键词检索" if brief["index"] == "original" else ("增强检索" if brief["index"] == "enhanced" else "改写索引检索"),
-                "音轨总时长对齐，分句时间按字数估算"
-                if brief.get("audio")
-                else "纯文本估时，仅可预览",
+                ("SRT 原始时间戳 · 全片按录音时长对齐" if brief.get("audio")
+                 else "SRT 原始时间戳 · 无录音，仅可预览")
+                if brief.get("timing_source") == "srt"
+                else ("音轨总时长对齐，分句时间按字数估算" if brief.get("audio")
+                      else "纯文本估时，仅可预览"),
             ],
         )
         if error:
@@ -282,6 +348,10 @@ class Host(StudioV4):
                 query = event["payload"]
                 for item in query["candidates"]:
                     evidence[query["query_id"], item["candidate_id"]] = item
+        from .reviews import decorate_reviews
+        decorate_reviews(w, s, v["groups"])
+        from .work_queue import pending
+        phases = {task.attempt_id: phase for task, phase in pending(w)}
         for g in v["groups"]:
             group = s["groups"][g["group_id"]]
             if group.get("prior_result"):
@@ -303,8 +373,14 @@ class Host(StudioV4):
                 )
                 folder = root / attempt
                 if group["status"] == "running":
-                    g["phase"] = "Codex 生成动效源码"
-                    if (folder / "scene.json").is_file():
+                    phase = phases.get(attempt, "unknown")
+                    g["work_phase"] = phase
+                    g["work_attempt"] = attempt
+                    g["phase"] = {"ready": "等待领取", "preparing": "准备素材与偏好",
+                                  "sending": "正在请求 Codex", "waiting": "Codex 已接收请求",
+                                  "rendering": "准备渲染", "recovering": "核对产物",
+                                  "unknown": "执行结果待核对，未自动重发"}.get(phase, "等待状态更新")
+                    if phase == "rendering" and (folder / "scene.json").is_file():
                         g["phase"] = "本机渲染中"
                         log = folder / "render.log"
                         if log.is_file():
@@ -316,7 +392,7 @@ class Host(StudioV4):
                             if frames:
                                 n, total = map(int, frames[-1])
                                 g["phase"] += f" · {n} / {total} 帧"
-                    if (folder / "media/shot0.jpg").exists():
+                    if phase == "rendering" and (folder / "media/shot0.jpg").exists():
                         g["phase"] = "生成关键帧与保存预览"
                 if group["status"] == "completed":
                     g["preview"] = f"/v4-group/{s['workflow_id']}/{attempt}"
@@ -335,6 +411,9 @@ class Host(StudioV4):
                 except OSError:
                     pass
             labels = {
+                "restore": "无法核对原源码，未重新调用 Codex。请通过修改意见重新制作",
+                "recovery": "已放弃原尝试，重试可能再次调用 Codex",
+                "prepare": "准备素材或偏好失败",
                 "producer": "Codex 生成源码失败",
                 "render": "本地渲染失败，已保存源码",
                 "review": "导演审片未完成",
@@ -342,6 +421,8 @@ class Host(StudioV4):
             }
             if stage in labels:
                 g["blocked_reason"] = labels[stage] + " · " + reason
+            if reason == "render.abandoned":
+                g["blocked_reason"] = "已放弃原尝试，重试将校验并复用已保存的源码"
             if reason == "render.interrupted":
                 g["blocked_reason"] = "本地渲染收到中断信号（SIGINT），源码已保存；重试时优先直接渲染"
             for card in g["cards"]:
@@ -390,10 +471,21 @@ def install(app, root, **kwargs):
     install_curated(app, host)
     from .taste import install
     install(app, host)
+    from . import memory
+    memory.install(app, host, guard)
+    from . import analytics, experiments
+    analytics.install(app, host, guard)
+    experiments.install(app, host, guard)
+    from . import benchmark
+    benchmark.install(app, host, guard)
+    from . import offline_checks
+    offline_checks.install(app, host, guard)
+    from . import eval_insights
+    eval_insights.install(app, host, guard)
 
     @app.middleware("http")
     async def owner(request, call_next):
-        if not request.url.path.startswith(("/studio-v4", "/v4-")):
+        if not request.url.path.startswith(("/studio-v4", "/v4-", "/v4/jobs/")):
             return await call_next(request)
         token = request.cookies.get(COOKIE, "")
         valid = bool(re.fullmatch("[a-f0-9]{64}", token))
@@ -406,6 +498,52 @@ def install(app, root, **kwargs):
         response.headers["Cache-Control"] = "no-store"
         return response
 
+    @app.get("/v4/jobs/{key}/timeline")
+    def timeline(key: str, request: Request):
+        from .timeline import replay
+
+        guard(request)
+        w = host._authorized(key, request)
+        with w.store.tx(False) as db:
+            return replay(db, w.scope)
+
+    @app.post("/v4/jobs/{key}/group-exports")
+    def export_groups(key: str, request: Request, body: group_exports.ExportRequest):
+        guard(request)
+        w = host._authorized(key, request)
+        with host.export_lock:
+            try:
+                result = group_exports.export(w.store.root, w.snapshot(), body)
+            except ValueError as exc:
+                raise HTTPException(409, str(exc)) from exc
+            except OSError as exc:
+                raise HTTPException(500, "导出文件写入失败，请检查磁盘空间及目录权限") from exc
+            result["status"] = group_exports.status_bundle(w.store.root, w.snapshot())
+        return result
+
+    from .reviews import Review, save_review
+
+    @app.post("/v4/jobs/{key}/reviews")
+    def review(key: str, request: Request, body: Review):
+        guard(request)
+        return save_review(host._authorized(key, request), body)
+
+    @app.get("/v4-setup")
+    def setup(request: Request):
+        guard(request)
+        cfg = get_settings()
+        return {
+            "draft_scope": hashlib.sha256(("draft:" + request.state.v4_owner).encode()).hexdigest(),
+            "srt_import": True,
+            "cards": library_count(cfg.db_path, "cards"),
+            "profiles": library_count(cfg.db_path.with_name("card_retrieval.db"), "card_retrieval_profiles"),
+        }
+
+    @app.post("/v4-outline")
+    def preview_outline(request: Request, data: OutlineRequest):
+        guard(request)
+        return input_outline(data.text, data.duration_ms, data.srt)
+
     @app.get("/v4-projects")
     def projects(request: Request):
         guard(request)
@@ -414,7 +552,12 @@ def install(app, root, **kwargs):
         for f in sorted(owner.glob("*/brief.json"), key=lambda p: p.stat().st_mtime, reverse=True)[
             :50
         ]:
-            results.append({"id": f.parent.name, "title": json.loads(f.read_bytes())["text"][:40]})
+            try:
+                brief = json.loads(f.read_bytes())
+                title = brief.get("title") or brief["text"][:40]
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                continue
+            results.append({"id": f.parent.name, "title": title})
         return results
 
     @app.post("/v4-audio")

@@ -31,7 +31,9 @@ def test_selection(client):
         client.post(path, json={"versions": {"a": 1, "b": 0}, "state": "trash"}).status_code == 200
     )
     restored = client.post(path, json={"versions": {"a": 2, "b": 1}, "undo": True}).json()
-    assert restored["a"]["clips"] == [clip] and "state" not in restored["b"]
+    saved, = restored["a"]["clips"]
+    assert saved == dict(clip, clip_uid=saved["clip_uid"], clip_version=1)
+    assert "state" not in restored["b"]
     for start, end in [(900, 1100), (2000, 13000), (8000, 8000)]:
         assert (
             client.post(
@@ -41,6 +43,28 @@ def test_selection(client):
         )
     assert client.get("/v4-taste/data", headers={"X-Studio": "wrong"}).status_code == 403
     assert "局部精选" in client.get("/v4-taste").text
+
+
+def test_clip_identity(client):
+    def edit(version, **kw):
+        return client.post("/v4-taste/edit", json={"versions":{"a":version}, **kw})
+
+    c = dict(start=1400,end=2000,facets=["运动"],note="a")
+    a,b = edit(0, clips=[c,dict(c,note="b")]).json()["a"]["clips"]
+    assert a["clip_uid"] != b["clip_uid"]
+    assert edit(1,clips=[b,a]).json()["a"]["clips"] == [b,a]
+    changed = edit(2,clips=[b,dict(a,end=2150)]).json()["a"]["clips"]
+    assert changed == [b,dict(a,end=2150,clip_version=2)]
+    assert edit(3,clips=[a]).status_code == 409
+    assert edit(3,undo=True).json()["a"]["clips"] == [b,dict(a,clip_version=3)]
+
+
+def test_own_clip_retrievable():
+    from perihelion.runtime.clip_search import documents
+    c = dict(start=7000,end=10000,facets=["运动"],note="限制条件",
+             clip_uid="a"*32,clip_version=2)
+    doc, = documents({"own/example":{"clips":[c]}})
+    assert doc[0]["clip_id"] == "a"*32+"@2"
 
 
 def test_order():

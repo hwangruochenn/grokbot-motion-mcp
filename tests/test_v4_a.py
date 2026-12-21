@@ -7,7 +7,7 @@ from perihelion.runtime.workflow_v4 import QuotaExceeded, Rejected
 
 
 def make(tmp_path):
-    return Workflow(Store(tmp_path), "p", "w", "j", verify=lambda evidence: True, max_attempts=2)
+    return Workflow(Store(tmp_path), "p", "w", "j", verify=lambda evidence: True, max_attempts=2, capacity=2)
 
 
 def cmd(w, op, **payload):
