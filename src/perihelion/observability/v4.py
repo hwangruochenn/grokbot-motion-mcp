@@ -8,6 +8,7 @@ from uuid import uuid4
 from . import digest
 
 FIELDS = {
+    "prefix_digest","prompt_digest","prefix_bytes","context_bytes","tier_bytes","estimated_tokens","trimmed_rules","trimmed_candidates",
     "card_method", "card_status", "clip_search", "clip_mode", "clip_error",
     "clip_hits", "clip_label", "clip_local", "意图", "视觉", "运动",
     "query_id",

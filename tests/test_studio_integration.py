@@ -1,11 +1,10 @@
 import json
 import time
 import wave
-
-import pytest
 from io import BytesIO
 from queue import Queue
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from test_v4_b import board, proposal, setup  # noqa: F401
@@ -21,28 +20,28 @@ def test_answer():
     q = Queue()
     for turn in ["wrong", "t"]:
         q.put(
-            dict(
-                method="item/completed",
-                params=dict(
-                    threadId="w",
-                    turnId=turn,
-                    item=dict(type="agentMessage", text=json.dumps({"turn": turn})),
-                ),
-            )
+            {
+                "method": "item/completed",
+                "params": {
+                    "threadId": "w",
+                    "turnId": turn,
+                    "item": {"type": "agentMessage", "text": json.dumps({"turn": turn})},
+                },
+            }
         )
     q.put(
-        dict(
-            method="turn/completed",
-            params=dict(threadId="w", turn=dict(id="t", status="completed")),
-        )
+        {
+            "method": "turn/completed",
+            "params": {"threadId": "w", "turn": {"id": "t", "status": "completed"}},
+        }
     )
     from types import SimpleNamespace
 
-    assert answer(SimpleNamespace(events=q), dict(thread_id="w", turn_id="t")) == dict(turn="t")
+    assert answer(SimpleNamespace(events=q), {"thread_id": "w", "turn_id": "t"}) == {"turn": "t"}
 
 
 @pytest.mark.parametrize("use_srt", [False, True])
-def test_http_flow(setup, request, use_srt):
+def test_http_flow(setup, request, use_srt):  # noqa: F811 - pytest fixture
     import tempfile
     from pathlib import Path
 
@@ -88,11 +87,11 @@ def test_http_flow(setup, request, use_srt):
                 b["shots"][0]["start_ms"] = 400
                 b["shots"][0]["actions"][0]["at_ms"] = 400
                 b["shots"][-1]["end_ms"] = 5450
-            return dict(plan=proposal(q).model_dump(), board=b)
+            return {"plan": proposal(q).model_dump(), "board": b}
         if role == "producer":
             return five()[0]["motion"]
         if role == "composer":
-            return dict(action="assemble" if "manifest" in data else "accept")
+            return {"action": "assemble" if "manifest" in data else "accept"}
         assert images
         return {"pass": True}
 
@@ -112,8 +111,8 @@ def test_http_flow(setup, request, use_srt):
         out.writeframes(bytes(6 * 32000))
     audio = client.post("/v4-audio?ext=wav", content=voice.getvalue()).json()["id"]
     res = client.post(
-        "/studio-v4", json=dict(text=d.lines["S2"].text.replace("。", "，"), media_ids=[audio],
-                                 title="  第一期  ", direction=direction, srt=srt_text if use_srt else "")
+        "/studio-v4", json={"text": d.lines["S2"].text.replace("。", "，"), "media_ids": [audio],
+                                 "title": "  第一期  ", "direction": direction, "srt": srt_text if use_srt else ""}
     )
     assert res.status_code == 200, res.text
     key = res.json()["workflow_id"]
@@ -143,16 +142,16 @@ def test_http_flow(setup, request, use_srt):
     def post(v, op, **payload):
         r = client.post(
             path,
-            json=dict(
-                schema="command.v1",
-                workflow_id=key,
-                project_id=key,
-                command_id=uid(),
-                expected_version=v["version"],
-                target_revision_id=v["revision_id"],
-                op=op,
-                payload=payload,
-            ),
+            json={
+                "schema": "command.v1",
+                "workflow_id": key,
+                "project_id": key,
+                "command_id": uid(),
+                "expected_version": v["version"],
+                "target_revision_id": v["revision_id"],
+                "op": op,
+                "payload": payload,
+            },
         )
         assert r.status_code == 200, r.text
 
@@ -172,27 +171,28 @@ def test_http_flow(setup, request, use_srt):
 
 def test_freeform_no_editorial_gate(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from perihelion.runtime.studio_engine import render
+
     from perihelion.render import freeform
+    from perihelion.runtime.studio_engine import render
 
     calls, results = [], []
-    workflow = SimpleNamespace(snapshot=lambda: dict(project_id="p", run_id="r"),
-                               events=lambda: [], finish=results.append)
-    task = SimpleNamespace(inputs=dict(shots=[dict(start_ms=0, end_ms=2000, card_refs=[])]),
+    workflow = SimpleNamespace(snapshot=lambda: {"project_id": "p", "run_id": "r"},
+                               events=list, finish=results.append)
+    task = SimpleNamespace(inputs={"shots": [{"start_ms": 0, "end_ms": 2000, "card_refs": []}]},
                            group_id="g", plan_revision_id="v", attempt_id="a", input_digest="i", adjacent_state={})
-    prefs = SimpleNamespace(recall=lambda *a, **kw: dict(effective={}))
+    prefs = SimpleNamespace(recall=lambda *a, **kw: {"effective": {}})
 
     def model(w, folder, role, data, task):
         calls.append(role)
-        return dict(html="<div>Preview</div>")
+        return {"html": "<div>Preview</div>"}
 
     def fake_render(root, task, motion, *, assets):
         assert motion["css"] == motion["js"] == ""
-        return dict(status="completed")
+        return {"status": "completed"}
 
     monkeypatch.setattr(freeform, "render_scene", fake_render)
     render(workflow, tmp_path, task, prefs, model)
-    assert results == [dict(status="completed")]
+    assert results == [{"status": "completed"}]
     assert calls == ["producer"]
 
 def test_new_video_draft(tmp_path):
@@ -259,3 +259,21 @@ def test_srt_only_and_invalid_timing(tmp_path):
         if not app.state.studio_v4.busy:
             break
         time.sleep(0.02)
+
+
+def test_offline_browser_render(tmp_path,monkeypatch):
+    import os
+    from pathlib import Path
+
+    from test_v4_a import make, ready
+
+    from perihelion.render import freeform
+
+    base=Path(os.environ.get("OPENMOTION_ROOT",Path(freeform.__file__).resolve().parents[4]/"openmotion"))
+    chrome=Path(os.environ.get("HYPERFRAMES_BROWSER_PATH",Path.home()/"AppData/Local/Google/Chrome/Application/chrome.exe"))
+    if not (chrome.is_file() and (base/"node_modules/puppeteer-core/package.json").is_file() and (base/"library/brand-kits/assets/gsap.min.js").is_file()):
+        pytest.skip("requires local hyperframes/chrome renderer")
+    monkeypatch.setenv("PERIHELION_RENDER_BACKEND","offline")
+    task,=ready(make(tmp_path))
+    result=freeform.render_scene(tmp_path,task,{"html":"<b>Preview</b>","css":"","js":""})
+    assert result["status"]=="completed"

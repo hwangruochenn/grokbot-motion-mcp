@@ -336,8 +336,16 @@ class Workspace:
     def __init__(self, root):
         self.root = root.resolve(strict=True)
 
+    def evidence_path(self, wire):
+        # Preserve all 256 bits in a case-insensitive filesystem.
+        import base64
+        key = digest(wire)
+        short = self.root / (base64.b32encode(bytes.fromhex(key)).decode().rstrip("=") + ".ev")
+        legacy = self.root / (key + ".evidence.json")
+        return short if short.exists() or short.is_symlink() or not legacy.exists() else legacy
+
     def _record(self, wire, hashes):
-        index = self.root / (digest(wire) + ".evidence.json")
+        index = self.evidence_path(wire)
         with index.open("xb") as f:
             f.write(media.encode(hashes))
         if wire.get("schema") == "production_result.v1" and wire.get("status") == "completed":
@@ -352,7 +360,9 @@ class Workspace:
         import json
 
         try:
-            index = self.root / (digest(wire) + ".evidence.json")
+            index = self.evidence_path(wire)
+            if index.is_symlink():
+                return False
             refs = json.loads(index.read_bytes())
             return bool(refs) and all(
                 (self.root / n).resolve().is_relative_to(self.root)

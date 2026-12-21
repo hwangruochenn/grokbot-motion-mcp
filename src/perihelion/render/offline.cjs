@@ -26,7 +26,8 @@ async function main(){
     encoder.stdin.on('error',e=>{error=e})
     for(let i=0;i<Number(count);i++){
       if(error)throw error
-      await page.evaluate(t=>window.__timelines.main.seek(t,false),i/30)
+      // GSAP timelines are thenable. A paused timeline never resolves.
+      await page.evaluate(t => { window.__timelines.main.seek(t, false) }, i / 30)
       const buf=await page.screenshot({type:'jpeg',quality:94,optimizeForSpeed:true})
       if(!encoder.stdin.write(buf))await once(encoder.stdin,'drain')
       if(i%30===0)console.log('frame',i,count)

@@ -24,7 +24,7 @@ def resolve(board, hits, proposed):
             continue
         why = row.get("why")
         seen.add((shot,key))
-        uses.append(dict(use_id=digest(dump([shot,sid,key]).encode()), shot_id=shot,
-                         segment_id=sid, clip_ref=key, borrow=borrow,
-                         why=why[:300] if isinstance(why,str) else "", clip=clip))
+        uses.append({"use_id": digest(dump([shot,sid,key]).encode()), "shot_id": shot,
+                         "segment_id": sid, "clip_ref": key, "borrow": borrow,
+                         "why": why[:300] if isinstance(why,str) else "", "clip": clip})
     return uses

@@ -331,7 +331,7 @@ def install(app, host, guard):
         trace, batch = lf.batch_for(key, log, data)
         try:
             lf.send(settings, batch)
-        except Exception:
+        except Exception:  # noqa: BLE001 - redact transport errors
             raise HTTPException(502, "Langfuse 未确认全部记录，请检查地址、密钥和网络后重试") from None
         return {"trace":trace,"count":len(batch)}
 

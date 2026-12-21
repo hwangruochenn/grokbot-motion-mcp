@@ -2,7 +2,7 @@
 
 import json
 import os
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import NAMESPACE_URL, uuid5
@@ -60,7 +60,7 @@ def batch_for(job, log, data):
 
     def add(kind, key, at, **body):
         uid = str(uuid5(NAMESPACE_URL, trace + kind + str(key)))
-        batch.append(dict(id=uid, timestamp=at, type=kind, body=body))
+        batch.append({"id": uid, "timestamp": at, "type": kind, "body": body})
 
     add(
         "trace-create",

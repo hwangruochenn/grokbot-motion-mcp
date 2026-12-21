@@ -18,10 +18,10 @@ from ..observability import Ledger
 from ..preferences import Preferences
 from ..schemas import DiscourseTag
 from ..studio_media import POSTER_EXTENSIONS, _media_url, _read_index
+from . import choice_memory, learning, visual_review
 from . import curated_library as library
-from . import learning, choice_memory, visual_review
-from .creator import guard
 from .clip_versions import identified, version_clips
+from .creator import guard
 
 
 class Recipe(BaseModel):

@@ -49,8 +49,8 @@ def claims(inputs, report):
         if state not in ("used", "partial", "skipped"):
             continue
         span, reason = entry.get("group_ms"), entry.get("reason")
-        result[key] = dict(status=state, reason=reason[:300] if isinstance(reason, str) else "",
-                           group_ms=span if state != "skipped" and valid_span(span, bounds(inputs)) else None)
+        result[key] = {"status": state, "reason": reason[:300] if isinstance(reason, str) else "",
+                           "group_ms": span if state != "skipped" and valid_span(span, bounds(inputs)) else None}
     return result
 
 
@@ -133,5 +133,5 @@ def summary(c, scope, state):
             vote = votes.get((aid, use["shot_id"], key), {}).get("adoption")
             confirmed += vote in ("yes", "partial")
             rejected += vote == "no"
-    return dict(shots=shots, planned=planned, claimed=claimed, confirmed=confirmed,
-                rejected=rejected, unknown=planned-confirmed-rejected)
+    return {"shots": shots, "planned": planned, "claimed": claimed, "confirmed": confirmed,
+                "rejected": rejected, "unknown": planned-confirmed-rejected}

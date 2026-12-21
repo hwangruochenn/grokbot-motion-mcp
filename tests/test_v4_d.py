@@ -1,12 +1,13 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+
 from perihelion.runtime.creator import router
 
 
 class Fake:
     def __init__(self):
-        self.data = dict(project_id="p", workflow_id="w", version=1,
-                         state="awaiting_plan", revision_id="plan1")
+        self.data = {"project_id": "p", "workflow_id": "w", "version": 1,
+                         "state": "awaiting_plan", "revision_id": "plan1"}
 
     def snapshot(self, workflow, request):
         return self.data
@@ -35,9 +36,9 @@ def test_review():
     app.state.studio_v4 = Fake()
 
     def post(op, number, version, rev, **payload):
-        return client.post(url, json=dict(schema="command.v1", command_id=str(number),
-            project_id="p", workflow_id="w", expected_version=version,
-            target_revision_id=rev, op=op, payload=payload))
+        return client.post(url, json={"schema": "command.v1", "command_id": str(number),
+            "project_id": "p", "workflow_id": "w", "expected_version": version,
+            "target_revision_id": rev, "op": op, "payload": payload})
 
     assert post("edit", 0, 1, "plan1", group_id="g", instruction="改", scope="card").status_code == 422
     assert post("approve_plan", 1, 1, "plan1").status_code == 200

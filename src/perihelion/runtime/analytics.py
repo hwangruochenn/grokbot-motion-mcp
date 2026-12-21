@@ -48,6 +48,31 @@ def stats(samples):
     }
 
 
+def context_stats(rows):
+    from itertools import pairwise
+
+    stages = defaultdict(list)
+    for row in rows:
+        stages[row.get("stage")].append(row)
+    pairs = [
+        (a, b)
+        for requests in stages.values()
+        for a, b in pairwise(requests)
+        if a.get("group_id") and b.get("group_id") and a["group_id"] != b["group_id"]
+    ]
+    hits = sum(a["prefix_digest"] == b["prefix_digest"] for a, b in pairs)
+    return {
+        "context_bytes": stats([r["context_bytes"] for r in rows]),
+        "prefix_reuse": {
+            "numerator": hits,
+            "denominator": len(pairs),
+            "applicable": len(pairs),
+            "unknown": 0,
+            "rate": hits / len(pairs) if pairs else None,
+        },
+    }
+
+
 def inspect(root):
     with snapshot(root) as (c, scope):
         view = replay(c, scope)
@@ -72,6 +97,15 @@ def inspect(root):
                 search["clip_observed"] += 1
                 search["clip_hits"] += bool(clip.get("clip_hits"))
                 search["clip_errors"] += bool(clip.get("clip_error"))
+        requests = []
+        if "v41_observation_outbox" in tables:
+            requests = [
+                json.loads(raw)
+                for (raw,) in c.execute(
+                    "SELECT body FROM v41_observation_outbox WHERE scope=? AND json_extract(body,'$.phase')='context' ORDER BY obs_seq",
+                    (scope,),
+                )
+            ]
         last = c.execute(
             "SELECT seq,json_extract(body,'$.at') FROM v4_log WHERE scope=? ORDER BY seq DESC LIMIT 1",
             (scope,),
@@ -103,6 +137,8 @@ def inspect(root):
     ]
     return {
         "key": root.name,
+        "context": context_stats(requests),
+        "context_samples": [r["context_bytes"] for r in requests],
         "title": json.loads((root / "brief.json").read_bytes()).get("text", "")[:42],
         "state": view["state"],
         "version": view["version"],
@@ -140,7 +176,19 @@ def aggregate(rows):
         )
         for k, v in phases.items()
     }
+    reuse = Counter()
+    for row in rows:
+        values = row.get("context", {}).get("prefix_reuse", {})
+        for field in ("numerator", "denominator", "applicable", "unknown"):
+            reuse[field] += values.get(field, 0)
     return {
+        "context": {
+            "context_bytes": stats([n for row in rows for n in row.get("context_samples", [])]),
+            "prefix_reuse": {
+                **reuse,
+                "rate": reuse["numerator"] / reuse["denominator"] if reuse["denominator"] else None,
+            },
+        },
         "metrics": dict(counts),
         "reviews": dict(reviews),
         "memory": dict(memory),
@@ -167,7 +215,8 @@ def overview(owner, key, all_projects=False):
         **aggregate(rows),
         missing=missing,
         projects=[
-            {k: v for k, v in row.items() if k not in ("durations", "stages")} for row in rows
+            {k: v for k, v in row.items() if k not in ("durations", "stages", "context_samples")}
+            for row in rows
         ],
     )
 

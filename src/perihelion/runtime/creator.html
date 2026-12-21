@@ -776,7 +776,7 @@ function showProgress(box,s){
       pane.append(list)
       if(['producing','paused','awaiting_plan','awaiting_cut','accepted'].includes(s.state)){
         const policy=make('div','','row')
-        policy.append(make('small',s.auto_repair?'本期已开启一次自动修复，触发后自动关闭。':'默认仅诊断。可为下一次可复现的脚本语法错误启用一次 Codex 修复。','grow'),
+        policy.append(make('small',s.auto_repair?'本期已开启一次自动修复，触发后自动关闭。':'默认仅诊断。可为下一次可复现的脚本语法、选择器或时间参数错误启用一次 Codex 修复。','grow'),
           action(s.auto_repair?'关闭自动修复':'允许自动修复一次',async()=>{
             if(s.auto_repair||confirm('只对之后的故障生效。额外调用一次 Codex，发送本组分镜和脚本。'))
               await send('repair_policy',{enabled:!s.auto_repair})

@@ -576,6 +576,7 @@ def movie(key: str):
 # V4 is an adapter only. The workflow owner authorizes requests and commits
 # commands (including replay checks, version CAS and outbox) atomically.
 from typing import Literal
+
 from pydantic import Field
 
 

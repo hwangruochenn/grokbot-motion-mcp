@@ -172,15 +172,15 @@ def test_vote_memory(tmp_path):
 
 def test_independent_intervals(monkeypatch):
     monkeypatch.setattr(learning, "beats", lambda uid: [
-        dict(start=i, end=i+1000, action="条形逐行增长") for i in range(0, 3000, 1000)
+        {"start": i, "end": i+1000, "action": "条形逐行增长"} for i in range(0, 3000, 1000)
     ])
     clips = [
-        dict(start=0, end=3000, facets=["运动"], note="数据可视化，三个横条对比"),
-        dict(start=3000, end=4000, facets=["视觉"], note="原文高亮"),
+        {"start": 0, "end": 3000, "facets": ["运动"], "note": "数据可视化，三个横条对比"},
+        {"start": 3000, "end": 4000, "facets": ["视觉"], "note": "原文高亮"},
     ]
     saved = {"a": {"clips": clips}}
-    segments = [dict(segment_id="chart", text="电池续航从8小时提升到12小时", frame={}),
-                dict(segment_id="quote", text="强调原文关键句", frame={})]
+    segments = [{"segment_id": "chart", "text": "电池续航从8小时提升到12小时", "frame": {}},
+                {"segment_id": "quote", "text": "强调原文关键句", "frame": {}}]
     result = learning.retrieve_clips(saved, segments, limit=1)
     chart, quote = result["chart"][0], result["quote"][0]
     assert len(chart["relative_steps"]) == 3 and chart["start"] == 0

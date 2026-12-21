@@ -15,8 +15,8 @@ from ..rerank_pilot import score_candidates
 from .learning import _terms, enrich
 
 CHANNELS = ("意图", "视觉", "运动")
-SCENES = dict(contrast="对比", demo="操作演示", composition="组成", selection="选择",
-              steps="步骤", hook="开场", summary="总结", pain="痛点", general="")
+SCENES = {"contrast": "对比", "demo": "操作演示", "composition": "组成", "selection": "选择",
+              "steps": "步骤", "hook": "开场", "summary": "总结", "pain": "痛点", "general": ""}
 ERRORS = (ValueError, TypeError, KeyError, RuntimeError, httpx.HTTPError, sqlite3.Error,
           IndexError, OSError, AttributeError)
 
@@ -160,18 +160,20 @@ def search(selections, segments, limit=3, *, owner=None, cfg=None, embedder=None
         selected = order[:limit]
         if selected:
             result[sid] = [docs[i][0] for i in selected]
-        trace[sid] = dict(mode=mode, error=error, clips=[
-            dict(uid=docs[i][0]["source"], start=docs[i][0]["start"], end=docs[i][0]["end"],
-                 name=(docs[i][0].get("recipe") or {}).get("name") or docs[i][0].get("note","")[:50],
-                 scores=diagnostics[i]) for i in selected])
+        trace[sid] = {"mode": mode, "error": error, "clips": [
+            {"uid": docs[i][0]["source"], "start": docs[i][0]["start"], "end": docs[i][0]["end"],
+                 "name": (docs[i][0].get("recipe") or {}).get("name") or docs[i][0].get("note","")[:50],
+                 "scores": diagnostics[i]} for i in selected]}
     return result, trace
 
 
 def contact_sheet(root, queries, clips, cfg):
     """One ordered evidence sheet, with a bounded number of local video decodes."""
     from io import BytesIO
-    from PIL import Image, ImageOps
+
     from fastapi import HTTPException
+    from PIL import Image, ImageOps
+
     from . import taste, visual_review
 
     assets = {a["id"]: a for a in taste.sources(root.parent)}
@@ -197,7 +199,7 @@ def contact_sheet(root, queries, clips, cfg):
             for i in range(4):
                 with Image.open(BytesIO(frames[round(i*(len(frames)-1)/3)])) as im:
                     sheet.paste(ImageOps.pad(im.convert("RGB"), (320,180)), (320*i,180*len(rows)))
-            rows.append(dict(row=len(rows)+1, id=key, source=uid, start=start, end=end))
+            rows.append({"row": len(rows)+1, "id": key, "source": uid, "start": start, "end": end})
         except (HTTPException, OSError, ValueError, IndexError):
             continue
     if not rows:

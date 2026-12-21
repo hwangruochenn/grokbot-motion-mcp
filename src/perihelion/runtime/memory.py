@@ -19,8 +19,8 @@ def token(data):
 
 
 def evidence(owner, impacts=None):
-    from .taste import records
     from .curated_library import list_cards
+    from .taste import records
 
     choices = records(owner)
     items = {}
@@ -83,8 +83,8 @@ def evidence(owner, impacts=None):
 
 def draft(item):
     note = item["note"]
-    result = dict(target="motion", condition="", desired="", exception="", interval=None)
-    span = re.search(r"(\d+(?:\.\d+)?)\s*(?:秒|s)?\s*(?:至|到|[-–~])\s*(\d+(?:\.\d+)?)\s*(?:秒|s)", note, re.I)
+    result = {"target": "motion", "condition": "", "desired": "", "exception": "", "interval": None}
+    span = re.search(r"(\d+(?:\.\d+)?)\s*(?:秒|s)?\s*(?:至|到|[-–~])\s*(\d+(?:\.\d+)?)\s*(?:秒|s)", note, re.IGNORECASE)
     if span and item.get("duration") and all(len(x)<12 for x in span.groups()):
         a,b = [round(float(x)*1000) for x in span.groups() if len(x)<12]
         if 0 <= a < b <= item["duration"]:
@@ -188,13 +188,13 @@ def catalog(owner, prefs):
         for p in prefs.list("active"):
             selector = p["selector"]
             for k,v in p["rule"].items():
-                entries.append(dict(id=p["preference_id"],version=p["version"],scope=p["scope"],
-                                    selector=next(iter(selector.values()),"*"), filters=selector,
-                                    target=selector.get("pattern_id") or k,desired=v))
+                entries.append({"id": p["preference_id"],"version": p["version"],"scope": p["scope"],
+                                    "selector": next(iter(selector.values()),"*"), "filters": selector,
+                                    "target": selector.get("pattern_id") or k,"desired": v})
     for p in choice_memory.principles(owner):
         if p["status"]=="active":
-            entries.append(dict(id=p["id"],version=p["version"],scope="global" if p["scene"]=="*" else "scene",
-                                selector=p["scene"],target=p["kind"]+"."+p["label"],desired=p["rule"]))
+            entries.append({"id": p["id"],"version": p["version"],"scope": "global" if p["scene"]=="*" else "scene",
+                                "selector": p["scene"],"target": p["kind"]+"."+p["label"],"desired": p["rule"]})
     return entries
 
 
@@ -253,8 +253,8 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
             skipped.extend(dict(x,reason="duplicate") for x in top[1:])
     effective.sort(key=lambda x:(RANK[x["scope"]],x["target"],x["id"]))
     skipped.extend(dict(x,reason="budget") for x in effective[3:])
-    result = dict(effective=effective[:3],conflicts=conflicts,skipped=skipped,
-                  scenes=sorted(values["scene"]), focus_signal=signal)
+    result = {"effective": effective[:3],"conflicts": conflicts,"skipped": skipped,
+                  "scenes": sorted(values["scene"]), "focus_signal": signal}
     return dict(result,digest=token(result))
 
 
@@ -289,7 +289,7 @@ def record(w, key, snapshot):
 
 def contexts(w):
     with w.store.tx(False) as c:
-        return [dict(key=k,at=t,items=json.loads(raw)) for k,t,raw in c.execute(
+        return [{"key": k,"at": t,"items": json.loads(raw)} for k,t,raw in c.execute(
             "SELECT ref,at,body FROM v41_memory_context WHERE scope=? ORDER BY rowid DESC",(w.scope,))]
 
 
@@ -314,9 +314,9 @@ def panel(w):
                                  (rule["scope"],rule["selector"],rule["target"])
                              and (any(other[k]!=rule[k] for k in ("desired","condition","exception"))
                                   or other.get("routing","scope") != rule.get("routing","scope"))]
-    return dict(evidence=list(pool.values()), rules=visible, contexts=contexts(w),
-                evaluations_available=available, evaluation_labels=memory_feedback.LABELS,
-                recurring=[[x["id"] for x in group.values()][:12] for group in clusters.values() if len(group)>1])
+    return {"evidence": list(pool.values()), "rules": visible, "contexts": contexts(w),
+                "evaluations_available": available, "evaluation_labels": memory_feedback.LABELS,
+                "recurring": [[x["id"] for x in group.values()][:12] for group in clusters.values() if len(group)>1]}
 
 
 def install(app, host, guard):

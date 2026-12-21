@@ -4,7 +4,8 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from perihelion.runtime import taste, visual_review as vr
+from perihelion.runtime import taste
+from perihelion.runtime import visual_review as vr
 
 
 def test_review_clip(tmp_path, monkeypatch):
@@ -15,7 +16,7 @@ def test_review_clip(tmp_path, monkeypatch):
     settings = SimpleNamespace(studio_media_root=tmp_path, vision_api_key="test",
                                vision_model="fake", vision_base_url="https://example.invalid/v1")
     monkeypatch.setattr(vr, "get_settings", lambda: settings)
-    asset = dict(id="a", start=100, end=3000, preview="/media/videos/a.mp4")
+    asset = {"id": "a", "start": 100, "end": 3000, "preview": "/media/videos/a.mp4"}
     monkeypatch.setattr(taste, "sources", lambda o, media=True: [asset] if o == owner else [])
     calls = []
 
@@ -34,7 +35,7 @@ def test_review_clip(tmp_path, monkeypatch):
     app = FastAPI()
     taste.install(app, SimpleNamespace(owner=lambda r: tmp_path / r.headers.get("owner", "owner")))
     c = TestClient(app, headers={"X-Studio": "creator"})
-    body = dict(uid="a", start=200, end=2200, note="这里好看")
+    body = {"uid": "a", "start": 200, "end": 2200, "note": "这里好看"}
     url = "/v4-taste/analyze"
     assert c.post(url, json=body, headers={"owner":"b"}).status_code == 404
     assert c.post(url, json=body, headers={"X-Studio":"bad"}).status_code == 403
@@ -42,10 +43,10 @@ def test_review_clip(tmp_path, monkeypatch):
     result = c.post(url, json=body).json()
     assert result["scene"] == "summary" and len(calls) == 1
     assert not owner.exists()
-    clip = dict(body, recipe=dict(name=result["name"],scene=result["scene"]),
+    clip = dict(body, recipe={"name": result["name"],"scene": result["scene"]},
                 facets=result["facets"],insight=result)
-    assert c.post("/v4-taste/edit", json=dict(versions={"a":0}, clips=[clip],
-                                               folder=result["folder"])).is_success
+    assert c.post("/v4-taste/edit", json={"versions": {"a":0}, "clips": [clip],
+                                               "folder": result["folder"]}).is_success
     entry = taste.records(owner)["a"]
     assert entry["clips"][0]["note"] == body["note"]
     assert entry["clips"][0]["insight"]["reuse"] == "突出结论"

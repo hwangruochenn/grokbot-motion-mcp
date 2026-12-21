@@ -1,9 +1,15 @@
 """Six reference studies. Run from repo root with python -m perihelion.render.studies."""
 
-import json, math, random, subprocess, base64, html
-from pathlib import Path
+import itertools
+import json
+import math
+import random
+import subprocess
 from functools import lru_cache
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
 from . import font_path
 from .styles import numeral
 
@@ -389,7 +395,7 @@ def night(i):
 
 def eight(im, t):
     starts = [0.07, 2.04, 4.03, 8.16, 8.98]
-    z = [e(t, a) - e(t, b) for a, b in zip(starts, starts[1:])]
+    z = [e(t, a) - e(t, b) for a, b in itertools.pairwise(starts)]
     for i in sorted(range(4), key=lambda j: z[j]):
         p = night(i)
         f = z[i]

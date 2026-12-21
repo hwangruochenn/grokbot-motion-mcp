@@ -122,4 +122,4 @@ class Scheduler:
             [r[0] for r in rows], foreground=foreground, policy=policy, steps=steps
         )
 
-from .workflow_v4 import Workflow as Workflow  # noqa: E402
+from .workflow_v4 import Workflow as Workflow  # noqa: PLC0414

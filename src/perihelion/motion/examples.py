@@ -1,13 +1,13 @@
 """Hand-authored controls. No generated example is passed off as live retrieval."""
-from contextlib import closing
 import sqlite3
+from contextlib import closing
 
 from perihelion.config import Settings
 from perihelion.projects.alignment import Subtitle
 from perihelion.schemas import ChoreographyCard
 from perihelion.studio_media import resolve_card_media
 
-from .schemas import Board,Borrow,Context,Creative,Move,Phase,Reference,Shot
+from .schemas import Board, Borrow, Context, Creative, Move, Phase, Reference, Shot
 
 CARDS={
     "R1":"FredTalk:a66de489:step_directory",
@@ -120,7 +120,7 @@ def boards(ctx:Context)->list[Board]:
 def materialize(ctx:Context,picks:list[int],shots:list[Shot])->Creative:
     moves=[]
     for i,(p,pick,s) in enumerate(zip(ctx.phases,picks,shots,strict=True)):
-        def add(op,targets,**kw):
+        def add(op,targets,*,p=p,s=s,**kw):
             moves.append(Move(action_id=f"a{len(moves)+1}",phase=p.id,op=op,targets=targets,
                               detail=s.picture,sources=s.sources,**kw))
         if ctx.key=="checklist":

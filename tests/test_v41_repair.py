@@ -2,11 +2,11 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
+from test_v4_a import done, make, ready, send
 
 from perihelion.runtime import repair, studio_engine, work_queue
 from perihelion.runtime.timeline import replay
 from perihelion.runtime.workflow_v4 import Rejected
-from test_v4_a import make, send, ready, done
 
 
 class Prefs:
@@ -30,7 +30,7 @@ def test_repair_path(tmp_path, monkeypatch, auto):
     def model(worker, folder, role, prompt, task):
         calls.append(role)
         if role == "producer":
-            return dict(html="hello", css="body{}", js=BAD)
+            return {"html": "hello", "css": "body{}", "js": BAD}
         assert prompt["js"] == BAD and "rules" not in prompt
         return FIX
 
@@ -75,11 +75,11 @@ def test_interrupt_and_generic_failure(tmp_path):
     path = tmp_path/"x"
     path.mkdir()
     reason = "render.CalledProcessError"
-    assert repair.diagnose(tmp_path,t,reason,dict(js="alert('a')"),"ctx")["action"] == "wait_user"
+    assert repair.diagnose(tmp_path,t,reason,{"js": "alert('a')"},"ctx")["action"] == "wait_user"
     for log, code in [("render_cancelled_by_sigint","interrupted"),("ENOSPC","disk_full"),
                       ("file ENOENT","missing_file"),("EAGAIN","temporary")]:
         (path/"render.log").write_text(log)
-        d = repair.diagnose(tmp_path,t,reason,dict(js=BAD),"ctx")
+        d = repair.diagnose(tmp_path,t,reason,{"js": BAD},"ctx")
         assert d["code"] == code and d["action"] != "repair_source"
 
 
@@ -89,7 +89,7 @@ def test_one_reservation_and_no_loop(tmp_path):
     a,b = ready(w, 2)
     send(w, "repair_policy", enabled=True)
     def fail(t):
-        d = repair.diagnose(tmp_path,t,"render.CalledProcessError",dict(js=BAD),"ctx")
+        d = repair.diagnose(tmp_path,t,"render.CalledProcessError",{"js": BAD},"ctx")
         w.finish(dict(done(t),status="blocked",reason="render.CalledProcessError"), diagnosis=d)
     fail(a)
     fail(b)
@@ -109,7 +109,7 @@ def test_changed_inputs_block_model_and_retry(tmp_path, monkeypatch):
     worker = work_queue.claim(w, task)
     work_queue.save_source(worker, task, b'{"html":"test","css":"","js":"tl.to(el,{opacity:1);"}')
     reason = "render.CalledProcessError"
-    d = repair.diagnose(tmp_path, task, reason, dict(js=BAD), "changed-context")
+    d = repair.diagnose(tmp_path, task, reason, {"js": BAD}, "changed-context")
     worker.finish(dict(done(task), status="blocked", reason=reason), diagnosis=d)
     send(w, "repair_once", group_id="0", attempt_id=task.attempt_id)
     studio_engine.advance(w, tmp_path, {}, [], Prefs(), lambda *_: pytest.fail("model called"))

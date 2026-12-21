@@ -1,5 +1,6 @@
 """M5 boundary types. The LLM never authors project identity, timecodes or approval."""
 from typing import Literal
+
 from pydantic import Field, model_validator
 
 from perihelion.projects.alignment import StrictModel, Subtitle, TimeRange

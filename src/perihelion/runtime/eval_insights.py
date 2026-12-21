@@ -37,12 +37,12 @@ def trace(root):
             for a in p.get("group_versions", []):
                 if results.get(a) != "completed":
                     issues.append(f"事件 {event['seq']} · 合成引用未完成版本")
-    rows = [dict(group=sent[a], status=results.get(a,"unknown"), automatic=bool(r.get("automatic")),
-                 source=r.get("attempt_id")) for a,r in repairs]
-    return dict(events=len(events), dispatched=len(sent), pending=len(sent.keys()-results.keys()),
-                issues=issues, repairs=rows, completed=sum(x["status"]=="completed" for x in rows),
-                groups=len(state["groups"]), ready=sum(g["status"]=="completed" for g in state["groups"].values()),
-                cut=bool(state.get("cut")), approved=bool(state.get("cut") and state.get("approved_cut")))
+    rows = [{"group": sent[a], "status": results.get(a,"unknown"), "automatic": bool(r.get("automatic")),
+                 "source": r.get("attempt_id")} for a,r in repairs]
+    return {"events": len(events), "dispatched": len(sent), "pending": len(sent.keys()-results.keys()),
+                "issues": issues, "repairs": rows, "completed": sum(x["status"]=="completed" for x in rows),
+                "groups": len(state["groups"]), "ready": sum(g["status"]=="completed" for g in state["groups"].values()),
+                "cut": bool(state.get("cut")), "approved": bool(state.get("cut") and state.get("approved_cut"))}
 
 
 def compare(root):
@@ -54,7 +54,7 @@ def compare(root):
     rows = []
     for case in cases:
         text = case["input"]["narration"] + " " + case["input"]["instruction"]
-        tags = memory.scene_tags(dict(text=text, frame={}))
+        tags = memory.scene_tags({"text": text, "frame": {}})
         clips = [dict(case["candidates"][k], clip_id=k) for k in case["ranks"][1]]
         signal = memory.focus_signal(case["input"]["instruction"], bool(case["input"].get("materials")))
         variants = []
@@ -62,9 +62,9 @@ def compare(root):
             out = memory.resolve_context(entries, root.name, scenes=tags, text=text,
                                          cards=[x["source"] for x in picks],
                                          clips=[x["clip_id"] for x in picks], signal=signal)
-            variants.append(dict(rules=[r["desired"] for r in out["effective"]],
-                                 conflicts=len(out["conflicts"]), clips=[x["note"] for x in picks]))
-        rows.append(dict(id=case["id"], text=text, variants=variants))
+            variants.append({"rules": [r["desired"] for r in out["effective"]],
+                                 "conflicts": len(out["conflicts"]), "clips": [x["note"] for x in picks]})
+        rows.append({"id": case["id"], "text": text, "variants": variants})
     return rows
 
 
@@ -75,7 +75,7 @@ def install(app, host, guard):
     def insights(key: str, request: Request):
         guard(request)
         root = analytics.project(host.owner(request), key)
-        return dict(trace=trace(root), cases=compare(root))
+        return {"trace": trace(root), "cases": compare(root)}
 
     @app.get(base + "/experiments/{eid}/previews")
     def previews(key: str, eid: str, request: Request):
@@ -84,5 +84,5 @@ def install(app, host, guard):
         with closing(experiments.database(root)) as db:
             run, _ = experiments.load(db, root, eid)
         refs = {case["candidates"][k]["source"] for _,case,k in experiments.items(run) if k}
-        return {a["id"]: dict(url=a["preview"], poster=a["poster"]) for a in taste.sources(root.parent)
+        return {a["id"]: {"url": a["preview"], "poster": a["poster"]} for a in taste.sources(root.parent)
                 if a["id"] in refs}

@@ -1,6 +1,7 @@
 """Single-process local Studio host. Owner cookies are capabilities, not project IDs."""
 
 import hashlib
+import itertools
 import json
 import re
 import secrets
@@ -14,21 +15,20 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from ..config import get_settings
-
 from ..observability import Ledger
 from ..observability.v4 import receive
 from ..preferences import Preferences
 from ..projects.alignment import Subtitle, read_srt, render_srt
-from ..render.production import Workspace, digest
+from ..render.production import Workspace
+from . import group_exports
 from .assembly import probe
 from .creator import guard
-from . import group_exports
 from .store import Store, uid
 from .studio_engine import advance, send
 from .studio_v4 import StudioV4
 from .workflow_v4 import DEFAULT_PRODUCTION_CAPACITY, Rejected, Workflow
 
-PATTERNS = dict(entry="入场", focus="聚焦", transition="转场", layout="布局", timing="节奏")
+PATTERNS = {"entry": "入场", "focus": "聚焦", "transition": "转场", "layout": "布局", "timing": "节奏"}
 COOKIE = "perihelion_owner"
 
 
@@ -84,7 +84,7 @@ def subtitle_outline(srt, duration=None):
         raise HTTPException(422, "SRT 时间或格式无效，请检查字幕序号、起止时间及文本（最长 1 小时）") from exc
     if not lines:
         raise HTTPException(422, "SRT 没有字幕，请重新选择")
-    for i, (a, b) in enumerate(zip(lines, lines[1:]), 2):
+    for i, (a, b) in enumerate(itertools.pairwise(lines), 2):
         if a.end_ms > b.start_ms:
             raise HTTPException(422, f"第 {i} 条字幕与上一条重叠或顺序错误，请修正 SRT")
     text = "\n".join(line.text for line in lines)
@@ -441,7 +441,7 @@ class Host(StudioV4):
                     ),
                     "",
                 )
-            g["patterns"] = [dict(pattern_id=k, label=l) for k, l in PATTERNS.items()]
+            g["patterns"] = [{"pattern_id": k, "label": l} for k, l in PATTERNS.items()]
             ids = s["groups"][g["group_id"]]["shot_ids"]
             shots = [x for x in s["board"]["shots"] if x["shot_id"] in ids]
             g["segment_ids"] = list(dict.fromkeys(k for shot in shots for k in shot["segment_ids"]))
@@ -603,7 +603,7 @@ def install(app, root, **kwargs):
         root = w.store.root
         if not Workspace(root).verify(cut):
             raise HTTPException(409)
-        refs = json.loads((root / (digest(cut) + ".evidence.json")).read_bytes())
+        refs = json.loads(Workspace(root).evidence_path(cut).read_bytes())
         for n, h in refs.items():
             if h == cut["export_digest"]:
                 return FileResponse(

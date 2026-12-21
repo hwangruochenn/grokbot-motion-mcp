@@ -1,7 +1,7 @@
+from test_v4_a import done, plan, send
+
 from perihelion.runtime.store import Store
 from perihelion.runtime.workflow_v4 import Workflow
-
-from test_v4_a import done, plan, send
 
 
 def test_three_parallel_slots_refill_after_failure(tmp_path):
@@ -49,6 +49,7 @@ def test_parallelize_approved_serial_plan_preserves_attempt_and_artifacts(tmp_pa
 
 def test_three_workers_actually_run_together(tmp_path, monkeypatch):
     from threading import Barrier
+
     from perihelion.runtime import studio_engine
 
     w = Workflow(Store(tmp_path), "p", "w", "j", verify=lambda _: True)

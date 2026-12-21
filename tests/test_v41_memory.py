@@ -6,23 +6,23 @@ from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from test_v4_a import make, ready
 
 from perihelion.runtime import memory as m
-from perihelion.runtime.studio_host import install, COOKIE
-from test_v4_a import make, ready
+from perihelion.runtime.studio_host import COOKIE, install
 
 
 def seed(owner, version=1):
     with sqlite3.connect(owner / "taste.db") as db:
         db.execute("CREATE TABLE IF NOT EXISTS selections(id TEXT PRIMARY KEY,body TEXT)")
-        entry = {"version":version,"clips":[dict(start=0,end=1000,clip_uid="abc",
-                 clip_version=version,note="截图里把10倍放大",facets=["运动"])]}
+        entry = {"version":version,"clips":[{"start": 0,"end": 1000,"clip_uid": "abc",
+                 "clip_version": version,"note": "截图里把10倍放大","facets": ["运动"]}]}
         db.execute("INSERT OR REPLACE INTO selections VALUES('card1',?)",(json.dumps(entry),))
     return next(iter(m.evidence(owner)))
 
 
 def rule(key, scope="global", selector="*", target="focus", text="zoom"):
-    return dict(id=key,version=1,scope=scope,selector=selector,target=target,desired=text)
+    return {"id": key,"version": 1,"scope": scope,"selector": selector,"target": target,"desired": text}
 
 
 def test_priority_conflict_and_abstention():
@@ -41,7 +41,7 @@ def test_priority_conflict_and_abstention():
 
 def test_history_and_pause(tmp_path):
     key = seed(tmp_path)
-    args = dict(evidence_ids=[key],target="focus",desired="focus the label",scope="clip")
+    args = {"evidence_ids": [key],"target": "focus","desired": "focus the label","scope": "clip"}
     draft = m.decide(tmp_path,"p",m.Decision(op="save",**args))
     assert not m.catalog(tmp_path,None)
     active = m.decide(tmp_path,"p",m.Decision(op="confirm",id=draft["id"],version=1,**args))
@@ -62,8 +62,8 @@ def test_history_and_pause(tmp_path):
 def test_legacy_pattern_and_snapshot(tmp_path):
     w = make(tmp_path)
     task, = ready(w)
-    prefs = SimpleNamespace(list=lambda _: [dict(preference_id="x",version=3,scope="pattern",
-                          selector={"pattern_id":"entry"},rule={"instruction":"先看清楚"})])
+    prefs = SimpleNamespace(list=lambda _: [{"preference_id": "x","version": 3,"scope": "pattern",
+                          "selector": {"pattern_id":"entry"},"rule": {"instruction":"先看清楚"}}])
     entries = m.catalog(tmp_path,prefs)
     assert not m.resolve_context(entries,"p",text="画面静止")["effective"]
     state = w.snapshot()
@@ -91,7 +91,7 @@ def test_owner_bound_memory(tmp_path):
     client.cookies.set(COOKIE,cookie)
     res=client.get(url)
     assert res.status_code==200 and res.json()["evidence"][0]["id"]==source
-    cmd=dict(op="confirm",desired="Zoom",scope="global",evidence_ids=[source])
+    cmd={"op": "confirm","desired": "Zoom","scope": "global","evidence_ids": [source]}
     assert client.post(url,json=cmd).status_code==200
     assert client.get(url).json()["rules"][0]["desired"]=="Zoom"
     assert client.post(url,json=dict(cmd,evidence_ids=["bad"])).status_code==409
@@ -100,15 +100,16 @@ def test_owner_bound_memory(tmp_path):
 
 
 def test_proposal_limits():
-    d=m.draft(dict(note="07s到10s的可视化动效很好看",duration=18901))
+    d=m.draft({"note": "07s到10s的可视化动效很好看","duration": 18901})
     assert d["interval"] == [7000,10000] and not d["desired"]
-    assert "10" not in m.draft(dict(note="把图片里10倍放大"))["desired"]
-    assert not m.draft(dict(note="不要放大图片里的数字"))["desired"]
+    assert "10" not in m.draft({"note": "把图片里10倍放大"})["desired"]
+    assert not m.draft({"note": "不要放大图片里的数字"})["desired"]
 
 
 def test_thread_does_not_resume_after_memory_change(tmp_path):
-    from perihelion.runtime.session import MockSession
     from test_v4_a import send
+
+    from perihelion.runtime.session import MockSession
     w = make(tmp_path)
     send(w,"start")
     session = MockSession()
@@ -124,7 +125,7 @@ def test_scope_impact_and_conflicts(tmp_path):
     job = "f"*32
     w = Workflow(Store(tmp_path/job),job,job,job)
     key = seed(tmp_path)
-    args = dict(op="confirm",scope="scene",scene="demo",target="focus",evidence_ids=[key])
+    args = {"op": "confirm","scope": "scene","scene": "demo","target": "focus","evidence_ids": [key]}
     m.decide(tmp_path,job,m.Decision(**args,desired="zoom"))
     snapshot = m.resolve_context(m.catalog(tmp_path,None),job,scenes=["demo"])
     m.record(w,"attempt",{"shot":snapshot})

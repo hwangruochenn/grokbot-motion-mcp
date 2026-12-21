@@ -1,13 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from test_v4_a import done, make, ready, send
 
 from perihelion.render.production import Workspace
 from perihelion.runtime import work_queue as queue
 from perihelion.runtime.assembly import sha
 from perihelion.runtime.store import Store
 from perihelion.runtime.workflow_v4 import Rejected, Workflow
-from test_v4_a import done, make, ready, send
 
 
 def expire(w):
@@ -48,7 +48,7 @@ def test_result_unknown_never_auto_retries(tmp_path, monkeypatch):
     assert queue.claim(w, task) is None
     monkeypatch.setattr(studio_engine, "render", lambda *_: pytest.fail("duplicate request"))
     studio_engine.advance(make(tmp_path), tmp_path, {}, [], None)
-    assert list(queue.pending(w))[0][1] == "unknown"
+    assert next(iter(queue.pending(w)))[1] == "unknown"
     send(w, "abandon_attempt", group_id="0", attempt_id=task.attempt_id)
     assert not worker.finish(done(task))
     assert w.snapshot()["groups"]["0"]["status"] == "blocked"
@@ -121,7 +121,7 @@ def test_ready_restart_and_no_receipt(tmp_path, monkeypatch):
     for _ in range(2):
         studio_engine.advance(make(tmp_path), tmp_path, {}, [], None)
     assert seen == [task.attempt_id]
-    assert list(queue.pending(w))[0][1] == "unknown"
+    assert next(iter(queue.pending(w)))[1] == "unknown"
 
 
 def test_saved_source_retry_after_abandon(tmp_path, monkeypatch):

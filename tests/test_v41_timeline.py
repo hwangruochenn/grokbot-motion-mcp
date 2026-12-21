@@ -5,22 +5,24 @@ import sqlite3
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from test_v4_a import done, make, ready, send
 
 from perihelion.runtime.studio_host import COOKIE, install
 from perihelion.runtime.timeline import replay, stage
-from test_v4_a import done, make, ready, send
 
 
 def test_design_selection_scoped_and_frozen(tmp_path):
     from types import SimpleNamespace
-    from perihelion.runtime.design_uses import resolve
+
     from test_v4_a import plan
+
+    from perihelion.runtime.design_uses import resolve
 
     w = make(tmp_path)
     payload = plan(w, 2)
     board = SimpleNamespace(shots=[SimpleNamespace(**s) for s in payload["storyboard"]["shots"]])
-    clip = dict(clip_id="clip@2", note="original", facets=["运动"])
-    pick = dict(shot_id="0", segment_id="seg", clip_ref="clip@2", borrow=["运动","布局"])
+    clip = {"clip_id": "clip@2", "note": "original", "facets": ["运动"]}
+    pick = {"shot_id": "0", "segment_id": "seg", "clip_ref": "clip@2", "borrow": ["运动","布局"]}
     uses = resolve(board, {"seg":[clip]}, [pick,pick,dict(pick,segment_id="wrong"),
                                          dict(pick,clip_ref="bad"),None])
     assert len(uses) == 1 and uses[0]["borrow"] == ["运动"]
@@ -38,9 +40,8 @@ def test_run_history(tmp_path):
     before = w.snapshot()
     with stage(w, "producer", task, "codex") as emit:
         emit("receipt")
-    with pytest.raises(ValueError):
-        with stage(w, "render", task):
-            raise ValueError("private log line")
+    with pytest.raises(ValueError), stage(w, "render", task):
+        raise ValueError("private log line")
     assert w.snapshot() == before
     w.finish(dict(done(task), status="blocked", reason="render.interrupted"))
     send(w, "retry", group_id=task.group_id)

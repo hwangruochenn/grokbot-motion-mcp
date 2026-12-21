@@ -1,8 +1,11 @@
 """Local Studio theme settings, independent of the workflow database."""
-import json, re, os, threading, uuid
-from pathlib import Path
-from fastapi import HTTPException, Request
+import json
+import os
+import threading
+import uuid
 from urllib.parse import urlsplit
+
+from fastapi import HTTPException, Request
 
 _lock = threading.Lock()
 def _read(path):

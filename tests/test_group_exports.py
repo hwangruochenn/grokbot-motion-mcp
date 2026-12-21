@@ -1,3 +1,4 @@
+import itertools
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
@@ -97,6 +98,7 @@ def test_voice_exports_are_aligned_and_independent(project):
     import math
     import shutil
     import wave
+
     from perihelion.runtime.assembly import probe, run
 
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
@@ -142,7 +144,7 @@ def test_voice_exports_are_aligned_and_independent(project):
         pcm.frombytes(run("ffmpeg", "-v", "error", "-i", str(target), "-map", "0:a:0",
                           "-ac", "1", "-ar", "48000", "-f", "s16le", "-"))
         values = pcm[4800:43200]
-        crossings = sum((a < 0) != (b < 0) for a, b in zip(values, values[1:]))
+        crossings = sum((a < 0) != (b < 0) for a, b in itertools.pairwise(values))
         assert abs(crossings / 1.6 - (440 if i == 0 else 880)) < 10
     assert ex.status_bundle(root, state)["with_audio"]["pending"] == 0
     assert ex.status_bundle(root, state)["pending"] == 0

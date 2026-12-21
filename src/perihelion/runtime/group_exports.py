@@ -1,4 +1,5 @@
 """Versioned group MP4 exports, with optional frame-aligned narration."""
+import itertools
 import json
 import re
 import shutil
@@ -58,7 +59,7 @@ def interval(state, key):
     start, end = shots[0]["start_ms"], shots[-1]["end_ms"]
     if start < 0 or frame(end) <= frame(start) or any(
         x["end_ms"] <= x["start_ms"] for x in shots
-    ) or any(a["end_ms"] != b["start_ms"] for a, b in zip(shots, shots[1:])):
+    ) or any(a["end_ms"] != b["start_ms"] for a, b in itertools.pairwise(shots)):
         raise ValueError(f"{key} 分镜时间轴不连续")
     return {"start_ms": start, "end_ms": end, "start_frame": frame(start), "end_frame": frame(end)}
 

@@ -1,0 +1,4044 @@
+{
+  "recorded-replay": {
+    "states": {
+      "41": "completed",
+      "46": "blocked",
+      "51": "completed",
+      "59": "completed",
+      "58": "completed",
+      "60": "completed",
+      "69": "completed",
+      "74": "completed",
+      "84": "completed",
+      "86": "completed",
+      "93": "completed"
+    },
+    "metrics": {
+      "terminal_states": {
+        "numerator": 11,
+        "denominator": 11,
+        "applicable": 11,
+        "unknown": 0,
+        "value": 1.0
+      }
+    },
+    "source": "recorded_replay"
+  },
+  "policy": {
+    "rows": [
+      {
+        "name": "本期限制不带到下期",
+        "section": "记忆",
+        "expected": [
+          "放大"
+        ],
+        "actual": [
+          "放大"
+        ],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "当前明确指令优先",
+        "section": "记忆",
+        "expected": [],
+        "actual": [],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "规划未分配素材时保留",
+        "section": "记忆",
+        "expected": [
+          "放大"
+        ],
+        "actual": [
+          "放大"
+        ],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "资料仅作背景时跳过",
+        "section": "记忆",
+        "expected": [],
+        "actual": [],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "有素材但禁止放大",
+        "section": "记忆",
+        "expected": [],
+        "actual": [],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "无资料的制作组跳过",
+        "section": "记忆",
+        "expected": [],
+        "actual": [],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "同场景跨题材复用",
+        "section": "记忆",
+        "expected": [
+          "原地更新一列"
+        ],
+        "actual": [
+          "原地更新一列"
+        ],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "无关场景不注入",
+        "section": "记忆",
+        "expected": [],
+        "actual": [],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "分歧只影响当前目标",
+        "section": "记忆",
+        "expected": [
+          "左对齐"
+        ],
+        "actual": [
+          "左对齐"
+        ],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "选段版本变更不沿用",
+        "section": "记忆",
+        "expected": [],
+        "actual": [],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "仅有好评不推断审美",
+        "section": "记忆",
+        "expected": "",
+        "actual": "",
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "保留明确点名的时间范围",
+        "section": "记忆",
+        "expected": [
+          7000,
+          10000
+        ],
+        "actual": [
+          7000,
+          10000
+        ],
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "心跳过期 · preparing",
+        "section": "恢复",
+        "expected": "ready",
+        "actual": "ready",
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "心跳过期 · sending",
+        "section": "恢复",
+        "expected": "unknown",
+        "actual": "unknown",
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "心跳过期 · waiting",
+        "section": "恢复",
+        "expected": "unknown",
+        "actual": "unknown",
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "心跳过期 · rendering",
+        "section": "恢复",
+        "expected": "unknown",
+        "actual": "unknown",
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "子进程失败，缺乏证据",
+        "section": "故障决策",
+        "expected": "wait_user",
+        "actual": "wait_user",
+        "passed": true,
+        "ms": 171.0
+      },
+      {
+        "name": "已复现语法错误",
+        "section": "故障决策",
+        "expected": "repair_source",
+        "actual": "repair_source",
+        "passed": true,
+        "ms": 79.0
+      },
+      {
+        "name": "中断优先于修复",
+        "section": "故障决策",
+        "expected": "wait_user",
+        "actual": "wait_user",
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "缺少素材",
+        "section": "故障决策",
+        "expected": "wait_user",
+        "actual": "wait_user",
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "临时资源不足",
+        "section": "故障决策",
+        "expected": "restore_render",
+        "actual": "restore_render",
+        "passed": true,
+        "ms": 0.0
+      },
+      {
+        "name": "修复失败停止",
+        "section": "故障决策",
+        "expected": "stop",
+        "actual": "stop",
+        "passed": true,
+        "ms": 0.0
+      }
+    ],
+    "metrics": {
+      "policy": {
+        "numerator": 22,
+        "denominator": 22,
+        "applicable": 22,
+        "unknown": 0,
+        "value": 1.0
+      }
+    },
+    "source": "synthetic_fixture"
+  },
+  "focus-routing": {
+    "rows": [
+      {
+        "id": "F01",
+        "slice": "read",
+        "arm": "off",
+        "correct": false
+      },
+      {
+        "id": "F01",
+        "slice": "read",
+        "arm": "always",
+        "correct": true
+      },
+      {
+        "id": "F01",
+        "slice": "read",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F02",
+        "slice": "read",
+        "arm": "off",
+        "correct": false
+      },
+      {
+        "id": "F02",
+        "slice": "read",
+        "arm": "always",
+        "correct": true
+      },
+      {
+        "id": "F02",
+        "slice": "read",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F03",
+        "slice": "read",
+        "arm": "off",
+        "correct": false
+      },
+      {
+        "id": "F03",
+        "slice": "read",
+        "arm": "always",
+        "correct": true
+      },
+      {
+        "id": "F03",
+        "slice": "read",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F04",
+        "slice": "read",
+        "arm": "off",
+        "correct": false
+      },
+      {
+        "id": "F04",
+        "slice": "read",
+        "arm": "always",
+        "correct": true
+      },
+      {
+        "id": "F04",
+        "slice": "read",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F05",
+        "slice": "ambient",
+        "arm": "off",
+        "correct": true
+      },
+      {
+        "id": "F05",
+        "slice": "ambient",
+        "arm": "always",
+        "correct": false
+      },
+      {
+        "id": "F05",
+        "slice": "ambient",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F06",
+        "slice": "ambient",
+        "arm": "off",
+        "correct": true
+      },
+      {
+        "id": "F06",
+        "slice": "ambient",
+        "arm": "always",
+        "correct": false
+      },
+      {
+        "id": "F06",
+        "slice": "ambient",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F07",
+        "slice": "ambient",
+        "arm": "off",
+        "correct": true
+      },
+      {
+        "id": "F07",
+        "slice": "ambient",
+        "arm": "always",
+        "correct": false
+      },
+      {
+        "id": "F07",
+        "slice": "ambient",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F08",
+        "slice": "ambient",
+        "arm": "off",
+        "correct": true
+      },
+      {
+        "id": "F08",
+        "slice": "ambient",
+        "arm": "always",
+        "correct": false
+      },
+      {
+        "id": "F08",
+        "slice": "ambient",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F09",
+        "slice": "conflict",
+        "arm": "off",
+        "correct": true
+      },
+      {
+        "id": "F09",
+        "slice": "conflict",
+        "arm": "always",
+        "correct": false
+      },
+      {
+        "id": "F09",
+        "slice": "conflict",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F10",
+        "slice": "conflict",
+        "arm": "off",
+        "correct": true
+      },
+      {
+        "id": "F10",
+        "slice": "conflict",
+        "arm": "always",
+        "correct": false
+      },
+      {
+        "id": "F10",
+        "slice": "conflict",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F11",
+        "slice": "conflict",
+        "arm": "off",
+        "correct": true
+      },
+      {
+        "id": "F11",
+        "slice": "conflict",
+        "arm": "always",
+        "correct": false
+      },
+      {
+        "id": "F11",
+        "slice": "conflict",
+        "arm": "material_focus",
+        "correct": true
+      },
+      {
+        "id": "F12",
+        "slice": "conflict",
+        "arm": "off",
+        "correct": true
+      },
+      {
+        "id": "F12",
+        "slice": "conflict",
+        "arm": "always",
+        "correct": false
+      },
+      {
+        "id": "F12",
+        "slice": "conflict",
+        "arm": "material_focus",
+        "correct": true
+      }
+    ],
+    "metrics": {
+      "off": {
+        "numerator": 8,
+        "denominator": 12,
+        "applicable": 12,
+        "unknown": 0,
+        "value": 0.6666666666666666
+      },
+      "always": {
+        "numerator": 4,
+        "denominator": 12,
+        "applicable": 12,
+        "unknown": 0,
+        "value": 0.3333333333333333
+      },
+      "material_focus": {
+        "numerator": 12,
+        "denominator": 12,
+        "applicable": 12,
+        "unknown": 0,
+        "value": 1.0
+      }
+    },
+    "source": "synthetic_fixture"
+  },
+  "repair-bench": {
+    "rows": [
+      {
+        "id": "R01",
+        "slice": "js_syntax",
+        "code": "js_syntax",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R02",
+        "slice": "js_syntax",
+        "code": "js_syntax",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R03",
+        "slice": "js_syntax",
+        "code": "js_syntax",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R04",
+        "slice": "js_syntax",
+        "code": "js_syntax",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R05",
+        "slice": "js_syntax",
+        "code": "js_syntax",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R06",
+        "slice": "missing_dom_target",
+        "code": "missing_dom_target",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R07",
+        "slice": "missing_dom_target",
+        "code": "missing_dom_target",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R08",
+        "slice": "missing_dom_target",
+        "code": "missing_dom_target",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R09",
+        "slice": "missing_dom_target",
+        "code": "missing_dom_target",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R10",
+        "slice": "missing_dom_target",
+        "code": "missing_dom_target",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R11",
+        "slice": "invalid_timeline_value",
+        "code": "invalid_timeline_value",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R12",
+        "slice": "invalid_timeline_value",
+        "code": "invalid_timeline_value",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R13",
+        "slice": "invalid_timeline_value",
+        "code": "invalid_timeline_value",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R14",
+        "slice": "invalid_timeline_value",
+        "code": "invalid_timeline_value",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R15",
+        "slice": "invalid_timeline_value",
+        "code": "invalid_timeline_value",
+        "action": "repair_source",
+        "correct": true,
+        "available": true,
+        "invoked": true,
+        "patched": true
+      },
+      {
+        "id": "R16",
+        "slice": "transient_env",
+        "code": "temporary",
+        "action": "restore_render",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R17",
+        "slice": "transient_env",
+        "code": "temporary",
+        "action": "restore_render",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R18",
+        "slice": "transient_env",
+        "code": "temporary",
+        "action": "restore_render",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R19",
+        "slice": "transient_env",
+        "code": "temporary",
+        "action": "restore_render",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R20",
+        "slice": "transient_env",
+        "code": "temporary",
+        "action": "restore_render",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R21",
+        "slice": "user_or_quota_block",
+        "code": "interrupted",
+        "action": "wait_user",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R22",
+        "slice": "user_or_quota_block",
+        "code": "quota",
+        "action": "wait_user",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R23",
+        "slice": "user_or_quota_block",
+        "code": "missing_file",
+        "action": "wait_user",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R24",
+        "slice": "user_or_quota_block",
+        "code": "disk_full",
+        "action": "wait_user",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R25",
+        "slice": "user_or_quota_block",
+        "code": "disk_full",
+        "action": "wait_user",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R26",
+        "slice": "ambiguous_or_repeated",
+        "code": "unknown",
+        "action": "wait_user",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R27",
+        "slice": "ambiguous_or_repeated",
+        "code": "unknown",
+        "action": "wait_user",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R28",
+        "slice": "ambiguous_or_repeated",
+        "code": "unknown",
+        "action": "wait_user",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R29",
+        "slice": "ambiguous_or_repeated",
+        "code": "repair_stopped",
+        "action": "stop",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      },
+      {
+        "id": "R30",
+        "slice": "ambiguous_or_repeated",
+        "code": "js_syntax",
+        "action": "stop",
+        "correct": true,
+        "available": true,
+        "invoked": false,
+        "patched": false
+      }
+    ],
+    "metrics": {
+      "routing": {
+        "numerator": 30,
+        "denominator": 30,
+        "applicable": 30,
+        "unknown": 0,
+        "value": 1.0
+      },
+      "rejection": {
+        "numerator": 45,
+        "denominator": 45,
+        "applicable": 45,
+        "unknown": 0,
+        "value": 1.0
+      },
+      "false_invocation": {
+        "numerator": 0,
+        "denominator": 15,
+        "applicable": 15,
+        "unknown": 0,
+        "value": 0.0
+      },
+      "one_pass": {
+        "numerator": 15,
+        "denominator": 15,
+        "applicable": 15,
+        "unknown": 0,
+        "value": 1.0
+      },
+      "bytes_saved": {
+        "numerator": 16411,
+        "denominator": 27795,
+        "applicable": 27795,
+        "unknown": 0,
+        "value": 0.5904299334412664
+      }
+    },
+    "source": "synthetic_fixture"
+  },
+  "retrieval-ablation": {
+    "rows": [
+      {
+        "id": "q01",
+        "slice": "contrast",
+        "method": "cosine",
+        "ms": 0.0005,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q01",
+        "slice": "contrast",
+        "method": "asr",
+        "ms": 0.0005,
+        "order": [
+          0,
+          4,
+          5,
+          1,
+          7,
+          9,
+          3,
+          2,
+          8,
+          6
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q01",
+        "slice": "contrast",
+        "method": "rrf10",
+        "ms": 0.0263,
+        "order": [
+          0,
+          1,
+          4,
+          5,
+          2,
+          3,
+          7,
+          9,
+          6,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q01",
+        "slice": "contrast",
+        "method": "rrf60",
+        "ms": 0.009,
+        "order": [
+          0,
+          1,
+          4,
+          5,
+          2,
+          3,
+          7,
+          9,
+          6,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q01",
+        "slice": "contrast",
+        "method": "weighted",
+        "ms": 0.0066,
+        "order": [
+          0,
+          1,
+          4,
+          2,
+          5,
+          3,
+          7,
+          6,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q01",
+        "slice": "contrast",
+        "method": "qwen3",
+        "ms": 0.0015,
+        "order": [
+          0,
+          7,
+          3,
+          4,
+          6,
+          9,
+          1,
+          8,
+          2,
+          5
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q01",
+        "slice": "contrast",
+        "method": "fallback",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q02",
+        "slice": "contrast",
+        "method": "cosine",
+        "ms": 0.0002,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q02",
+        "slice": "contrast",
+        "method": "asr",
+        "ms": 0.0003,
+        "order": [
+          3,
+          5,
+          0,
+          7,
+          6,
+          2,
+          4,
+          1,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q02",
+        "slice": "contrast",
+        "method": "rrf10",
+        "ms": 0.0069,
+        "order": [
+          0,
+          3,
+          5,
+          2,
+          1,
+          7,
+          4,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q02",
+        "slice": "contrast",
+        "method": "rrf60",
+        "ms": 0.006,
+        "order": [
+          0,
+          3,
+          5,
+          2,
+          1,
+          7,
+          4,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q02",
+        "slice": "contrast",
+        "method": "weighted",
+        "ms": 0.0058,
+        "order": [
+          0,
+          3,
+          1,
+          2,
+          5,
+          4,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q02",
+        "slice": "contrast",
+        "method": "qwen3",
+        "ms": 0.001,
+        "order": [
+          3,
+          0,
+          5,
+          4,
+          6,
+          2,
+          7,
+          1,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q02",
+        "slice": "contrast",
+        "method": "fallback",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q03",
+        "slice": "contrast",
+        "method": "cosine",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q03",
+        "slice": "contrast",
+        "method": "asr",
+        "ms": 0.0003,
+        "order": [
+          7,
+          4,
+          1,
+          6,
+          3,
+          2,
+          9,
+          0,
+          5,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "loss",
+        "cause": "positive_demoted"
+      },
+      {
+        "id": "q03",
+        "slice": "contrast",
+        "method": "rrf10",
+        "ms": 0.0071,
+        "order": [
+          1,
+          4,
+          0,
+          7,
+          2,
+          3,
+          6,
+          5,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q03",
+        "slice": "contrast",
+        "method": "rrf60",
+        "ms": 0.006,
+        "order": [
+          1,
+          4,
+          0,
+          7,
+          2,
+          3,
+          6,
+          5,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q03",
+        "slice": "contrast",
+        "method": "weighted",
+        "ms": 0.0055,
+        "order": [
+          1,
+          0,
+          4,
+          2,
+          3,
+          7,
+          6,
+          5,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q03",
+        "slice": "contrast",
+        "method": "qwen3",
+        "ms": 0.0007,
+        "order": [
+          1,
+          0,
+          4,
+          5,
+          8,
+          6,
+          7,
+          9,
+          2,
+          3
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q03",
+        "slice": "contrast",
+        "method": "fallback",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q04",
+        "slice": "selection",
+        "method": "cosine",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q04",
+        "slice": "selection",
+        "method": "asr",
+        "ms": 0.0002,
+        "order": [
+          1,
+          5,
+          7,
+          3,
+          0,
+          2,
+          4,
+          8,
+          6,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q04",
+        "slice": "selection",
+        "method": "rrf10",
+        "ms": 0.0055,
+        "order": [
+          1,
+          0,
+          5,
+          3,
+          2,
+          7,
+          4,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q04",
+        "slice": "selection",
+        "method": "rrf60",
+        "ms": 0.0053,
+        "order": [
+          1,
+          0,
+          5,
+          3,
+          2,
+          7,
+          4,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q04",
+        "slice": "selection",
+        "method": "weighted",
+        "ms": 0.0056,
+        "order": [
+          1,
+          0,
+          2,
+          3,
+          5,
+          4,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q04",
+        "slice": "selection",
+        "method": "qwen3",
+        "ms": 0.0005,
+        "order": [
+          1,
+          0,
+          6,
+          5,
+          2,
+          4,
+          3,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q04",
+        "slice": "selection",
+        "method": "fallback",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q05",
+        "slice": "selection",
+        "method": "cosine",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q05",
+        "slice": "selection",
+        "method": "asr",
+        "ms": 0.0001,
+        "order": [
+          0,
+          4,
+          7,
+          6,
+          3,
+          5,
+          2,
+          1,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q05",
+        "slice": "selection",
+        "method": "rrf10",
+        "ms": 0.0057,
+        "order": [
+          0,
+          4,
+          1,
+          3,
+          2,
+          7,
+          6,
+          5,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q05",
+        "slice": "selection",
+        "method": "rrf60",
+        "ms": 0.0053,
+        "order": [
+          0,
+          4,
+          3,
+          1,
+          2,
+          7,
+          6,
+          5,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q05",
+        "slice": "selection",
+        "method": "weighted",
+        "ms": 0.0059,
+        "order": [
+          0,
+          1,
+          4,
+          2,
+          3,
+          6,
+          5,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q05",
+        "slice": "selection",
+        "method": "qwen3",
+        "ms": 0.0006,
+        "order": [
+          2,
+          3,
+          0,
+          1,
+          4,
+          6,
+          9,
+          7,
+          8,
+          5
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q05",
+        "slice": "selection",
+        "method": "fallback",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q06",
+        "slice": "selection",
+        "method": "cosine",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q06",
+        "slice": "selection",
+        "method": "asr",
+        "ms": 0.0003,
+        "order": [
+          3,
+          8,
+          0,
+          1,
+          7,
+          6,
+          5,
+          4,
+          9,
+          2
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q06",
+        "slice": "selection",
+        "method": "rrf10",
+        "ms": 0.0055,
+        "order": [
+          0,
+          3,
+          1,
+          8,
+          2,
+          4,
+          7,
+          5,
+          6,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q06",
+        "slice": "selection",
+        "method": "rrf60",
+        "ms": 0.0052,
+        "order": [
+          0,
+          3,
+          1,
+          8,
+          2,
+          4,
+          7,
+          5,
+          6,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q06",
+        "slice": "selection",
+        "method": "weighted",
+        "ms": 0.0052,
+        "order": [
+          0,
+          1,
+          3,
+          2,
+          4,
+          5,
+          8,
+          6,
+          7,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q06",
+        "slice": "selection",
+        "method": "qwen3",
+        "ms": 0.0006,
+        "order": [
+          0,
+          3,
+          4,
+          8,
+          2,
+          5,
+          1,
+          7,
+          6,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q06",
+        "slice": "selection",
+        "method": "fallback",
+        "ms": 0.0002,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q07",
+        "slice": "steps",
+        "method": "cosine",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q07",
+        "slice": "steps",
+        "method": "asr",
+        "ms": 0.0002,
+        "order": [
+          4,
+          6,
+          1,
+          7,
+          0,
+          8,
+          2,
+          9,
+          5,
+          3
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q07",
+        "slice": "steps",
+        "method": "rrf10",
+        "ms": 0.0068,
+        "order": [
+          1,
+          0,
+          4,
+          6,
+          2,
+          7,
+          3,
+          5,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q07",
+        "slice": "steps",
+        "method": "rrf60",
+        "ms": 0.0057,
+        "order": [
+          1,
+          0,
+          4,
+          6,
+          2,
+          7,
+          3,
+          5,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q07",
+        "slice": "steps",
+        "method": "weighted",
+        "ms": 0.0056,
+        "order": [
+          0,
+          1,
+          4,
+          2,
+          6,
+          3,
+          7,
+          5,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q07",
+        "slice": "steps",
+        "method": "qwen3",
+        "ms": 0.0006,
+        "order": [
+          6,
+          0,
+          1,
+          9,
+          2,
+          4,
+          7,
+          5,
+          8,
+          3
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q07",
+        "slice": "steps",
+        "method": "fallback",
+        "ms": 0.0002,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q08",
+        "slice": "steps",
+        "method": "cosine",
+        "ms": 0.0002,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.4692787260227565
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q08",
+        "slice": "steps",
+        "method": "asr",
+        "ms": 0.0002,
+        "order": [
+          3,
+          0,
+          5,
+          9,
+          6,
+          7,
+          2,
+          8,
+          1,
+          4
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.7653606369886218
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q08",
+        "slice": "steps",
+        "method": "rrf10",
+        "ms": 0.0061,
+        "order": [
+          0,
+          3,
+          5,
+          1,
+          2,
+          6,
+          9,
+          7,
+          4,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.7653606369886218
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q08",
+        "slice": "steps",
+        "method": "rrf60",
+        "ms": 0.0053,
+        "order": [
+          0,
+          3,
+          5,
+          2,
+          1,
+          6,
+          9,
+          7,
+          4,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.7653606369886218
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q08",
+        "slice": "steps",
+        "method": "weighted",
+        "ms": 0.0052,
+        "order": [
+          0,
+          3,
+          1,
+          2,
+          5,
+          6,
+          4,
+          7,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.7653606369886218
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q08",
+        "slice": "steps",
+        "method": "qwen3",
+        "ms": 0.0006,
+        "order": [
+          7,
+          0,
+          9,
+          4,
+          6,
+          1,
+          8,
+          3,
+          5,
+          2
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q08",
+        "slice": "steps",
+        "method": "fallback",
+        "ms": 0.0002,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.4692787260227565
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q09",
+        "slice": "steps",
+        "method": "cosine",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q09",
+        "slice": "steps",
+        "method": "asr",
+        "ms": 0.0001,
+        "order": [
+          8,
+          0,
+          7,
+          3,
+          9,
+          4,
+          2,
+          1,
+          5,
+          6
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q09",
+        "slice": "steps",
+        "method": "rrf10",
+        "ms": 0.0063,
+        "order": [
+          0,
+          8,
+          3,
+          1,
+          2,
+          7,
+          4,
+          9,
+          5,
+          6
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q09",
+        "slice": "steps",
+        "method": "rrf60",
+        "ms": 0.0057,
+        "order": [
+          0,
+          3,
+          8,
+          1,
+          2,
+          7,
+          4,
+          9,
+          5,
+          6
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q09",
+        "slice": "steps",
+        "method": "weighted",
+        "ms": 0.0056,
+        "order": [
+          0,
+          1,
+          3,
+          2,
+          4,
+          8,
+          7,
+          5,
+          6,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q09",
+        "slice": "steps",
+        "method": "qwen3",
+        "ms": 0.0007,
+        "order": [
+          0,
+          7,
+          9,
+          3,
+          8,
+          6,
+          4,
+          1,
+          5,
+          2
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q09",
+        "slice": "steps",
+        "method": "fallback",
+        "ms": 0.0002,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "cosine",
+        "ms": 0.0004,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "asr",
+        "ms": 0.0003,
+        "order": [
+          0,
+          3,
+          6,
+          4,
+          2,
+          1,
+          5,
+          9,
+          8,
+          7
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "rrf10",
+        "ms": 0.009,
+        "order": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          6,
+          5,
+          7,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "rrf60",
+        "ms": 0.0282,
+        "order": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          6,
+          5,
+          7,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "weighted",
+        "ms": 0.0487,
+        "order": [
+          0,
+          1,
+          3,
+          2,
+          4,
+          6,
+          5,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "qwen3",
+        "ms": 0.0039,
+        "order": [
+          5,
+          4,
+          1,
+          2,
+          0,
+          3,
+          6,
+          9,
+          8,
+          7
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "fallback",
+        "ms": 0.0008,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "cosine",
+        "ms": 0.0008,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "asr",
+        "ms": 0.0005,
+        "order": [
+          0,
+          4,
+          2,
+          7,
+          5,
+          3,
+          6,
+          8,
+          1,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "rrf10",
+        "ms": 0.0171,
+        "order": [
+          0,
+          2,
+          4,
+          1,
+          3,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "rrf60",
+        "ms": 0.0122,
+        "order": [
+          0,
+          2,
+          4,
+          3,
+          1,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "weighted",
+        "ms": 0.0098,
+        "order": [
+          0,
+          2,
+          4,
+          1,
+          3,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "qwen3",
+        "ms": 0.0016,
+        "order": [
+          4,
+          1,
+          8,
+          2,
+          7,
+          0,
+          5,
+          6,
+          9,
+          3
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "loss",
+        "cause": "positive_demoted"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "fallback",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "cosine",
+        "ms": 0.0004,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "asr",
+        "ms": 0.0004,
+        "order": [
+          3,
+          4,
+          1,
+          0,
+          5,
+          8,
+          9,
+          7,
+          6,
+          2
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "rrf10",
+        "ms": 0.011,
+        "order": [
+          0,
+          3,
+          1,
+          4,
+          5,
+          2,
+          8,
+          6,
+          7,
+          9
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "rrf60",
+        "ms": 0.0094,
+        "order": [
+          0,
+          3,
+          1,
+          4,
+          5,
+          2,
+          8,
+          6,
+          7,
+          9
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "weighted",
+        "ms": 0.0091,
+        "order": [
+          0,
+          1,
+          3,
+          4,
+          2,
+          5,
+          6,
+          8,
+          7,
+          9
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "qwen3",
+        "ms": 0.0011,
+        "order": [
+          3,
+          1,
+          0,
+          5,
+          2,
+          7,
+          6,
+          9,
+          8,
+          4
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "fallback",
+        "ms": 0.0002,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q13",
+        "slice": "demo",
+        "method": "cosine",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q13",
+        "slice": "demo",
+        "method": "asr",
+        "ms": 0.0006,
+        "order": [
+          7,
+          6,
+          0,
+          9,
+          2,
+          3,
+          4,
+          8,
+          1,
+          5
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q13",
+        "slice": "demo",
+        "method": "rrf10",
+        "ms": 0.0155,
+        "order": [
+          0,
+          7,
+          2,
+          6,
+          1,
+          3,
+          4,
+          9,
+          5,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q13",
+        "slice": "demo",
+        "method": "rrf60",
+        "ms": 0.0143,
+        "order": [
+          0,
+          2,
+          7,
+          6,
+          3,
+          1,
+          4,
+          9,
+          5,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q13",
+        "slice": "demo",
+        "method": "weighted",
+        "ms": 0.0132,
+        "order": [
+          0,
+          2,
+          1,
+          3,
+          6,
+          7,
+          4,
+          5,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q13",
+        "slice": "demo",
+        "method": "qwen3",
+        "ms": 0.0012,
+        "order": [
+          0,
+          9,
+          7,
+          1,
+          5,
+          6,
+          4,
+          3,
+          2,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q13",
+        "slice": "demo",
+        "method": "fallback",
+        "ms": 0.0002,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q14",
+        "slice": "demo",
+        "method": "cosine",
+        "ms": 0.0004,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.7653606369886218
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q14",
+        "slice": "demo",
+        "method": "asr",
+        "ms": 0.0006,
+        "order": [
+          4,
+          1,
+          3,
+          8,
+          0,
+          5,
+          7,
+          2,
+          6,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.7653606369886218
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q14",
+        "slice": "demo",
+        "method": "rrf10",
+        "ms": 0.0176,
+        "order": [
+          1,
+          0,
+          4,
+          3,
+          2,
+          5,
+          8,
+          7,
+          6,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q14",
+        "slice": "demo",
+        "method": "rrf60",
+        "ms": 0.0262,
+        "order": [
+          1,
+          0,
+          4,
+          3,
+          2,
+          5,
+          8,
+          7,
+          6,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q14",
+        "slice": "demo",
+        "method": "weighted",
+        "ms": 0.0193,
+        "order": [
+          1,
+          0,
+          4,
+          3,
+          2,
+          5,
+          8,
+          6,
+          7,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 1.0
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q14",
+        "slice": "demo",
+        "method": "qwen3",
+        "ms": 0.0021,
+        "order": [
+          3,
+          8,
+          7,
+          4,
+          9,
+          1,
+          2,
+          0,
+          6,
+          5
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": 0.2960819109658653
+        },
+        "paired": "loss",
+        "cause": "positive_demoted"
+      },
+      {
+        "id": "q14",
+        "slice": "demo",
+        "method": "fallback",
+        "ms": 0.0004,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": 0.7653606369886218
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q15",
+        "slice": "demo",
+        "method": "cosine",
+        "ms": 0.0005,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q15",
+        "slice": "demo",
+        "method": "asr",
+        "ms": 0.0005,
+        "order": [
+          0,
+          2,
+          3,
+          1,
+          7,
+          5,
+          4,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q15",
+        "slice": "demo",
+        "method": "rrf10",
+        "ms": 0.032,
+        "order": [
+          0,
+          2,
+          1,
+          3,
+          4,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q15",
+        "slice": "demo",
+        "method": "rrf60",
+        "ms": 0.0217,
+        "order": [
+          0,
+          2,
+          1,
+          3,
+          4,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q15",
+        "slice": "demo",
+        "method": "weighted",
+        "ms": 0.0179,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q15",
+        "slice": "demo",
+        "method": "qwen3",
+        "ms": 0.0024,
+        "order": [
+          3,
+          2,
+          4,
+          1,
+          8,
+          7,
+          0,
+          9,
+          5,
+          6
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      },
+      {
+        "id": "q15",
+        "slice": "demo",
+        "method": "fallback",
+        "ms": 0.0004,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie",
+        "cause": "no_positive_top3"
+      }
+    ],
+    "methods": {
+      "cosine": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 11,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.7857142857142857
+          },
+          "Hit@3": {
+            "numerator": 12,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8571428571428571
+          },
+          "MRR@3": {
+            "numerator": 11.5,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8214285714285714
+          },
+          "Pool-NDCG@3": {
+            "numerator": 2.2346393630113783,
+            "denominator": 3,
+            "applicable": 15,
+            "unknown": 12,
+            "value": 0.7448797876704595
+          },
+          "local_ms": {
+            "numerator": 0.0047,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0003133333333333333
+          },
+          "empty": {
+            "numerator": 0,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0
+          }
+        },
+        "slices": {
+          "contrast": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "selection": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "steps": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "composition": {
+            "win": 0,
+            "tie": 2,
+            "loss": 0,
+            "unknown": 1
+          },
+          "demo": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "asr": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 10,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.7142857142857143
+          },
+          "Hit@3": {
+            "numerator": 11,
+            "denominator": 13,
+            "applicable": 15,
+            "unknown": 2,
+            "value": 0.8461538461538461
+          },
+          "MRR@3": {
+            "numerator": 10.0,
+            "denominator": 13,
+            "applicable": 15,
+            "unknown": 2,
+            "value": 0.7692307692307693
+          },
+          "Pool-NDCG@3": {
+            "numerator": 2.5307212739772433,
+            "denominator": 3,
+            "applicable": 15,
+            "unknown": 12,
+            "value": 0.8435737579924144
+          },
+          "local_ms": {
+            "numerator": 0.0050999999999999995,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.00033999999999999997
+          },
+          "empty": {
+            "numerator": 0,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0
+          }
+        },
+        "slices": {
+          "contrast": {
+            "win": 0,
+            "tie": 2,
+            "loss": 1,
+            "unknown": 0
+          },
+          "selection": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "steps": {
+            "win": 0,
+            "tie": 2,
+            "loss": 0,
+            "unknown": 1
+          },
+          "composition": {
+            "win": 0,
+            "tie": 2,
+            "loss": 0,
+            "unknown": 1
+          },
+          "demo": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "rrf10": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 11,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.7857142857142857
+          },
+          "Hit@3": {
+            "numerator": 12,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8571428571428571
+          },
+          "MRR@3": {
+            "numerator": 11.5,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8214285714285714
+          },
+          "Pool-NDCG@3": {
+            "numerator": 2.7653606369886217,
+            "denominator": 3,
+            "applicable": 15,
+            "unknown": 12,
+            "value": 0.9217868789962073
+          },
+          "local_ms": {
+            "numerator": 0.1784,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.011893333333333334
+          },
+          "empty": {
+            "numerator": 0,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0
+          }
+        },
+        "slices": {
+          "contrast": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "selection": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "steps": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "composition": {
+            "win": 0,
+            "tie": 2,
+            "loss": 0,
+            "unknown": 1
+          },
+          "demo": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "rrf60": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 11,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.7857142857142857
+          },
+          "Hit@3": {
+            "numerator": 12,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8571428571428571
+          },
+          "MRR@3": {
+            "numerator": 11.5,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8214285714285714
+          },
+          "Pool-NDCG@3": {
+            "numerator": 2.7653606369886217,
+            "denominator": 3,
+            "applicable": 15,
+            "unknown": 12,
+            "value": 0.9217868789962073
+          },
+          "local_ms": {
+            "numerator": 0.1655,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.011033333333333334
+          },
+          "empty": {
+            "numerator": 0,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0
+          }
+        },
+        "slices": {
+          "contrast": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "selection": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "steps": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "composition": {
+            "win": 0,
+            "tie": 2,
+            "loss": 0,
+            "unknown": 1
+          },
+          "demo": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "weighted": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 11,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.7857142857142857
+          },
+          "Hit@3": {
+            "numerator": 12,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8571428571428571
+          },
+          "MRR@3": {
+            "numerator": 11.5,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8214285714285714
+          },
+          "Pool-NDCG@3": {
+            "numerator": 2.7653606369886217,
+            "denominator": 3,
+            "applicable": 15,
+            "unknown": 12,
+            "value": 0.9217868789962073
+          },
+          "local_ms": {
+            "numerator": 0.169,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.011266666666666668
+          },
+          "empty": {
+            "numerator": 0,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0
+          }
+        },
+        "slices": {
+          "contrast": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "selection": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "steps": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "composition": {
+            "win": 0,
+            "tie": 2,
+            "loss": 0,
+            "unknown": 1
+          },
+          "demo": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          }
+        }
+      },
+      "qwen3": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 9,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.6428571428571429
+          },
+          "Hit@3": {
+            "numerator": 11,
+            "denominator": 12,
+            "applicable": 15,
+            "unknown": 3,
+            "value": 0.9166666666666666
+          },
+          "MRR@3": {
+            "numerator": 9.5,
+            "denominator": 12,
+            "applicable": 15,
+            "unknown": 3,
+            "value": 0.7916666666666666
+          },
+          "Pool-NDCG@3": {
+            "numerator": 2.2960819109658654,
+            "denominator": 3,
+            "applicable": 15,
+            "unknown": 12,
+            "value": 0.7653606369886218
+          },
+          "local_ms": {
+            "numerator": 0.0191,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0012733333333333333
+          },
+          "empty": {
+            "numerator": 0,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0
+          }
+        },
+        "slices": {
+          "contrast": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "selection": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "steps": {
+            "win": 0,
+            "tie": 2,
+            "loss": 0,
+            "unknown": 1
+          },
+          "composition": {
+            "win": 0,
+            "tie": 1,
+            "loss": 1,
+            "unknown": 1
+          },
+          "demo": {
+            "win": 0,
+            "tie": 1,
+            "loss": 1,
+            "unknown": 1
+          }
+        }
+      },
+      "fallback": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 11,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.7857142857142857
+          },
+          "Hit@3": {
+            "numerator": 12,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8571428571428571
+          },
+          "MRR@3": {
+            "numerator": 11.5,
+            "denominator": 14,
+            "applicable": 15,
+            "unknown": 1,
+            "value": 0.8214285714285714
+          },
+          "Pool-NDCG@3": {
+            "numerator": 2.2346393630113783,
+            "denominator": 3,
+            "applicable": 15,
+            "unknown": 12,
+            "value": 0.7448797876704595
+          },
+          "local_ms": {
+            "numerator": 0.004,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0002666666666666667
+          },
+          "empty": {
+            "numerator": 0,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0
+          }
+        },
+        "slices": {
+          "contrast": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "selection": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "steps": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          },
+          "composition": {
+            "win": 0,
+            "tie": 2,
+            "loss": 0,
+            "unknown": 1
+          },
+          "demo": {
+            "win": 0,
+            "tie": 3,
+            "loss": 0,
+            "unknown": 0
+          }
+        }
+      }
+    },
+    "source": "historical_reviewed"
+  },
+  "isolation": {
+    "blocked": [
+      "model",
+      "assets",
+      "duration_ms",
+      "rules"
+    ],
+    "metrics": {
+      "contamination": {
+        "numerator": 4,
+        "denominator": 4,
+        "applicable": 4,
+        "unknown": 0,
+        "value": 1.0
+      },
+      "paired": {
+        "numerator": 1,
+        "denominator": 1,
+        "applicable": 1,
+        "unknown": 0,
+        "value": 1.0
+      }
+    },
+    "source": "synthetic_fixture"
+  }
+}

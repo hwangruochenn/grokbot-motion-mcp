@@ -252,9 +252,9 @@ class Scene:
             require(all(x >= box[2] for box in boxes.values()), f"{k}: overlapping cards, reflow")
             boxes[k] = (x, y, x + w, y + h)
             if snapshot is not None:
-                snapshot[k] = dict(
-                    box=boxes[k], scale=scale, opacity=alpha * opacity, z=i, emphasis=emphasis
-                )
+                snapshot[k] = {
+                    "box": boxes[k], "scale": scale, "opacity": alpha * opacity, "z": i, "emphasis": emphasis
+                }
             if self.style is None:
                 card = tile(self.font, self.p.entities[k], i + 1, w, h, round(self.fs * scale))
             else:

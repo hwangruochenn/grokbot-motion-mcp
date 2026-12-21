@@ -7,7 +7,7 @@ from threading import Event, Thread
 from time import time
 
 from .contracts import ProductionResult, ProductionTask
-from .store import uid, digest
+from .store import digest, uid
 
 TTL = 45
 LOG = logging.getLogger(__name__)
@@ -138,8 +138,8 @@ def execute(w, task, render, root, prefs, model):
         with worker.store.tx() as c:
             row = lookup(c, worker.scope, task.attempt_id)
         if row and row["phase"] == "preparing":
-            worker.finish(dict(schema="production_result.v1", attempt_id=task.attempt_id,
-                               input_digest=task.input_digest, status="blocked", reason="prepare.failed"))
+            worker.finish({"schema": "production_result.v1", "attempt_id": task.attempt_id,
+                               "input_digest": task.input_digest, "status": "blocked", "reason": "prepare.failed"})
     finally:
         stop.set()
         pulse.join()
@@ -186,6 +186,7 @@ def scan_receipts(root):
     """Only reconcile existing jobs. Never start paid work or create a project."""
     import re
     from contextlib import closing
+
     from ..render.production import Workspace
     from .store import Store
     from .workflow_v4 import Workflow

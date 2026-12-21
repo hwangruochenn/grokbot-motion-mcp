@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 
 from pydantic import ValidationError
 
+from . import work_queue
 from .contracts import Command, Cut, Event, ProductionResult, ProductionTask, Storyboard, VisualPlan
 from .store import digest, dump, uid
-from . import work_queue
 
 DEFAULT_PRODUCTION_CAPACITY = 3
 
@@ -459,8 +459,8 @@ class Workflow:
                     else:
                         g.update(status="blocked", blocked_reason=r.reason)
                     if diagnosis and r.status == "blocked":
-                        if g.get("repair_used") or g["tries"] >= self.limit:
-                            diagnosis = dict(diagnosis, action="stop", title=diagnosis["title"]+" 已达到本轮修复或尝试上限。")
+                        from .repair import bounded
+                        diagnosis = bounded(diagnosis,g.get("repair_used"),g["tries"] >= self.limit)
                         g["diagnosis"] = diagnosis
                     self._save(c, s, "production_result", "producer", r.wire())
                     if diagnosis:
@@ -470,7 +470,7 @@ class Workflow:
                         g.update(status="pending", blocked_reason=None, repair_used=True,
                                  pending_repair=dict(diagnosis, automatic=True))
                         self._save(c, s, "repair_scheduled", "scheduler",
-                                   dict(group_id=t["group_id"], attempt_id=r.attempt_id))
+                                   {"group_id": t["group_id"], "attempt_id": r.attempt_id})
                     return True
             self._save(c, s, "late_result", "producer", r.wire())
             return False

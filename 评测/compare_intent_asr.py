@@ -16,7 +16,6 @@ from perihelion.embedding_pilot import encode_cards
 from perihelion.ingest import build_utterance_text, normalize_zh_text
 from perihelion.schemas import ChoreographyCard
 
-
 EVAL_DIR = Path(__file__).resolve().parent
 UNKNOWN = {None, "unjudged", "undecided"}
 

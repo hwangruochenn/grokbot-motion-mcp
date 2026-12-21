@@ -1,0 +1,617 @@
+[
+  {
+    "id": "q01",
+    "slice": "contrast",
+    "reviewed": true,
+    "labels": [
+      "presenter_overlay",
+      "adapt",
+      "rejected",
+      "adapt",
+      "partial_adapt",
+      "adapt",
+      "partial_adapt",
+      "partial_adapt",
+      "undecided",
+      "unjudged"
+    ],
+    "asr": [
+      0,
+      4,
+      5,
+      1,
+      7,
+      9,
+      3,
+      2,
+      8,
+      6
+    ],
+    "qwen": [
+      0,
+      7,
+      3,
+      4,
+      6,
+      9,
+      1,
+      8,
+      2,
+      5
+    ]
+  },
+  {
+    "id": "q02",
+    "slice": "contrast",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "rejected",
+      "adapt",
+      "partial_adapt",
+      "partial_adapt",
+      "rejected",
+      "rejected",
+      "rejected",
+      "unjudged",
+      "unjudged"
+    ],
+    "asr": [
+      3,
+      5,
+      0,
+      7,
+      6,
+      2,
+      4,
+      1,
+      8,
+      9
+    ],
+    "qwen": [
+      3,
+      0,
+      5,
+      4,
+      6,
+      2,
+      7,
+      1,
+      9,
+      8
+    ]
+  },
+  {
+    "id": "q03",
+    "slice": "contrast",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "adapt",
+      "rejected",
+      "adapt",
+      "partial_adapt",
+      "adapt",
+      "rejected",
+      "rejected",
+      "adapt",
+      "unjudged"
+    ],
+    "asr": [
+      7,
+      4,
+      1,
+      6,
+      3,
+      2,
+      9,
+      0,
+      5,
+      8
+    ],
+    "qwen": [
+      1,
+      0,
+      4,
+      5,
+      8,
+      6,
+      7,
+      9,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "q04",
+    "slice": "selection",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "partial_adapt",
+      "partial_adapt",
+      "rejected",
+      "rejected",
+      "partial_adapt",
+      "adapt",
+      "rejected",
+      "partial_adapt",
+      "unjudged"
+    ],
+    "asr": [
+      1,
+      5,
+      7,
+      3,
+      0,
+      2,
+      4,
+      8,
+      6,
+      9
+    ],
+    "qwen": [
+      1,
+      0,
+      6,
+      5,
+      2,
+      4,
+      3,
+      7,
+      8,
+      9
+    ]
+  },
+  {
+    "id": "q05",
+    "slice": "selection",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "adapt",
+      "adapt",
+      "adapt",
+      "adapt",
+      "rejected",
+      "rejected",
+      "partial_adapt",
+      "partial_adapt",
+      "unjudged"
+    ],
+    "asr": [
+      0,
+      4,
+      7,
+      6,
+      3,
+      5,
+      2,
+      1,
+      9,
+      8
+    ],
+    "qwen": [
+      2,
+      3,
+      0,
+      1,
+      4,
+      6,
+      9,
+      7,
+      8,
+      5
+    ]
+  },
+  {
+    "id": "q06",
+    "slice": "selection",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "adapt",
+      "rejected",
+      "adapt",
+      "rejected",
+      "adapt",
+      "rejected",
+      "adapt",
+      "adapt",
+      "unjudged"
+    ],
+    "asr": [
+      3,
+      8,
+      0,
+      1,
+      7,
+      6,
+      5,
+      4,
+      9,
+      2
+    ],
+    "qwen": [
+      0,
+      3,
+      4,
+      8,
+      2,
+      5,
+      1,
+      7,
+      6,
+      9
+    ]
+  },
+  {
+    "id": "q07",
+    "slice": "steps",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "adapt",
+      "adapt",
+      "rejected",
+      "adapt",
+      "adapt",
+      "adapt",
+      "rejected",
+      "partial_adapt",
+      "adapt"
+    ],
+    "asr": [
+      4,
+      6,
+      1,
+      7,
+      0,
+      8,
+      2,
+      9,
+      5,
+      3
+    ],
+    "qwen": [
+      6,
+      0,
+      1,
+      9,
+      2,
+      4,
+      7,
+      5,
+      8,
+      3
+    ]
+  },
+  {
+    "id": "q08",
+    "slice": "steps",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "rejected",
+      "rejected",
+      "adapt",
+      "rejected",
+      "rejected",
+      "adapt",
+      "adapt",
+      "rejected",
+      "adapt"
+    ],
+    "asr": [
+      3,
+      0,
+      5,
+      9,
+      6,
+      7,
+      2,
+      8,
+      1,
+      4
+    ],
+    "qwen": [
+      7,
+      0,
+      9,
+      4,
+      6,
+      1,
+      8,
+      3,
+      5,
+      2
+    ]
+  },
+  {
+    "id": "q09",
+    "slice": "steps",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "adapt",
+      "adapt",
+      "adapt",
+      "rejected",
+      "rejected",
+      "rejected",
+      "unjudged",
+      "adapt",
+      "adapt"
+    ],
+    "asr": [
+      8,
+      0,
+      7,
+      3,
+      9,
+      4,
+      2,
+      1,
+      5,
+      6
+    ],
+    "qwen": [
+      0,
+      7,
+      9,
+      3,
+      8,
+      6,
+      4,
+      1,
+      5,
+      2
+    ]
+  },
+  {
+    "id": "q10",
+    "slice": "composition",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "rejected",
+      "adapt",
+      "adapt",
+      "adapt",
+      "partial_adapt",
+      "adapt",
+      "adapt",
+      "adapt",
+      "unjudged"
+    ],
+    "asr": [
+      0,
+      3,
+      6,
+      4,
+      2,
+      1,
+      5,
+      9,
+      8,
+      7
+    ],
+    "qwen": [
+      5,
+      4,
+      1,
+      2,
+      0,
+      3,
+      6,
+      9,
+      8,
+      7
+    ]
+  },
+  {
+    "id": "q11",
+    "slice": "composition",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "partial_adapt",
+      "adapt",
+      "rejected",
+      "rejected",
+      "rejected",
+      "rejected",
+      "rejected",
+      "rejected",
+      "unjudged"
+    ],
+    "asr": [
+      0,
+      4,
+      2,
+      7,
+      5,
+      3,
+      6,
+      8,
+      1,
+      9
+    ],
+    "qwen": [
+      4,
+      1,
+      8,
+      2,
+      7,
+      0,
+      5,
+      6,
+      9,
+      3
+    ]
+  },
+  {
+    "id": "q12",
+    "slice": "composition",
+    "reviewed": false,
+    "labels": [
+      "unjudged",
+      "unjudged",
+      "unjudged",
+      "unjudged",
+      "unjudged",
+      "unjudged",
+      "unjudged",
+      "unjudged",
+      "unjudged",
+      "unjudged"
+    ],
+    "asr": [
+      3,
+      4,
+      1,
+      0,
+      5,
+      8,
+      9,
+      7,
+      6,
+      2
+    ],
+    "qwen": [
+      3,
+      1,
+      0,
+      5,
+      2,
+      7,
+      6,
+      9,
+      8,
+      4
+    ]
+  },
+  {
+    "id": "q13",
+    "slice": "demo",
+    "reviewed": true,
+    "labels": [
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "style_only",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "unjudged"
+    ],
+    "asr": [
+      7,
+      6,
+      0,
+      9,
+      2,
+      3,
+      4,
+      8,
+      1,
+      5
+    ],
+    "qwen": [
+      0,
+      9,
+      7,
+      1,
+      5,
+      6,
+      4,
+      3,
+      2,
+      8
+    ]
+  },
+  {
+    "id": "q14",
+    "slice": "demo",
+    "reviewed": true,
+    "labels": [
+      "adapt",
+      "adapt",
+      "rejected",
+      "rejected",
+      "adapt",
+      "adapt",
+      "rejected",
+      "rejected",
+      "adapt",
+      "rejected"
+    ],
+    "asr": [
+      4,
+      1,
+      3,
+      8,
+      0,
+      5,
+      7,
+      2,
+      6,
+      9
+    ],
+    "qwen": [
+      3,
+      8,
+      7,
+      4,
+      9,
+      1,
+      2,
+      0,
+      6,
+      5
+    ]
+  },
+  {
+    "id": "q15",
+    "slice": "demo",
+    "reviewed": true,
+    "labels": [
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "no_full_adaptation",
+      "unjudged"
+    ],
+    "asr": [
+      0,
+      2,
+      3,
+      1,
+      7,
+      5,
+      4,
+      6,
+      8,
+      9
+    ],
+    "qwen": [
+      3,
+      2,
+      4,
+      1,
+      8,
+      7,
+      0,
+      9,
+      5,
+      6
+    ]
+  }
+]

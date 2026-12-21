@@ -1,19 +1,20 @@
 import httpx
 import pytest
+
 from perihelion.runtime import langfuse_export as lf
 from perihelion.runtime.benchmark import summarize
 
 
 def test_redacted_snapshot(monkeypatch):
-    data = dict(rows=[], queries=[], dataset="abc")
+    data = {"rows": [], "queries": [], "dataset": "abc"}
     data["metrics"] = summarize(data)
     log = [
-        dict(
-            seq=i,
-            type=t,
-            at=f"2026-12-21T10:00:0{i}+00:00",
-            payload=dict(attempt_id="secret", group_id="secret", note="secret"),
-        )
+        {
+            "seq": i,
+            "type": t,
+            "at": f"2026-12-21T10:00:0{i}+00:00",
+            "payload": {"attempt_id": "secret", "group_id": "secret", "note": "secret"},
+        }
         for i, t in enumerate(["dispatched", "production_result"])
     ]
     trace, batch = lf.batch_for("secret", log, data)
@@ -80,7 +81,7 @@ def test_studio_export(studio, monkeypatch):
     monkeypatch.setattr(lf, "send", lambda settings, batch: sent.extend(batch))
     item = c.get(url).json()["rows"][0]["item"]
     assert (
-        c.post(url + "/label", json=dict(item=item, version=0, value="accept")).status_code == 200
+        c.post(url + "/label", json={"item": item, "version": 0, "value": "accept"}).status_code == 200
     )
     assert c.post(url + "/langfuse").status_code == 200
     assert any(e["body"]["name"] == "first_accept" and e["body"]["value"] == 1 for e in sent)

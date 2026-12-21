@@ -1,9 +1,10 @@
 """User-approved motion references. Separate from the imported retrieval index."""
-from datetime import datetime, timezone
 import hashlib
+import itertools
 import json
 import re
 import shutil
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import RLock
 
@@ -54,13 +55,13 @@ def summary(c):
 
 
 def planning_cards(owner, text, limit=60):
-    from .taste import records, guidance
+    from .taste import guidance, records
     saved = records(owner)
     cards = [c for c in list_cards(owner) if saved.get("own/"+c["id"], {}).get("state") != "trash"]
     if len(cards) > limit:
         def grams(s):
             s = re.sub(r"\W+", "", s.lower())
-            return set(zip(s, s[1:]))
+            return set(itertools.pairwise(s))
         query = grams(text)
         cards.sort(key=lambda c: (len(query & grams(c["title"] + c["note"] + " ".join(c["actions"]))), c["saved_at"]), reverse=True)
     cards.sort(key=lambda c: {"favorite":-1,"low":1}.get(saved.get("own/"+c["id"], {}).get("state"),0))
@@ -68,7 +69,7 @@ def planning_cards(owner, text, limit=60):
 
 
 def producer_cards(owner, ids):
-    from .taste import records, guidance
+    from .taste import guidance, records
     saved = records(owner)
     result = []
     for key in dict.fromkeys(ids):
@@ -151,7 +152,7 @@ def save(owner, workflow, payload):
                                      if u["shot_id"] in {x["shot_id"] for x in chosen}))
         item = {
             "id": key, "title": title, "note": note,
-            "saved_at": datetime.now(timezone.utc).isoformat(), "archived": False,
+            "saved_at": datetime.now(UTC).isoformat(), "archived": False,
             "workflow_id": s["workflow_id"], "group_id": group_id, "attempt_id": attempt,
             "shot_ids": [x["shot_id"] for x in chosen],
             "shot_id": shot_id, "source_kind": "改编" if refs or curated or clip_refs else "自主设计",

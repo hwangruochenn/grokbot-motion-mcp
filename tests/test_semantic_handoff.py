@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from perihelion.runtime.group_media import split_guide, folder_notes
+from perihelion.runtime.group_media import folder_notes, split_guide
 
 HTML = Path(__file__).resolve().parents[1] / "src/perihelion/runtime/creator.html"
 

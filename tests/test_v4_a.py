@@ -229,7 +229,7 @@ def test_render_retry_reuses_saved_scene(tmp_path, monkeypatch):
     (first,) = ready(w)
     path = tmp_path / first.attempt_id
     path.mkdir()
-    scene = dict(group_id=first.group_id, html="<div>existing</div>", css="", js="")
+    scene = {"group_id": first.group_id, "html": "<div>existing</div>", "css": "", "js": ""}
     (path / "scene.json").write_text(json.dumps(scene), encoding="utf8")
     w.finish(dict(done(first), status="blocked", reason="render.interrupted"))
     send(w, "retry", group_id=first.group_id)

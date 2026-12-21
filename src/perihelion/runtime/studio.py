@@ -1,10 +1,10 @@
 """Local M7 inspector. Run with python -m perihelion.runtime.studio."""
 
 import json
+from contextlib import asynccontextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from contextlib import asynccontextmanager
-from threading import Lock, Event, Thread
+from threading import Event, Lock, Thread
 from time import perf_counter
 
 from fastapi import FastAPI, HTTPException
@@ -20,6 +20,7 @@ from .review8 import router as review_router
 from .service import Runtime
 from .store import uid
 from .studio_host import install
+
 
 def register_v4(application, *, create, resolve, preference=None, decorate=None, registrations=()):
     """Install trusted host callbacks and optional provider registrations."""

@@ -49,7 +49,7 @@ def test_clip_identity(client):
     def edit(version, **kw):
         return client.post("/v4-taste/edit", json={"versions":{"a":version}, **kw})
 
-    c = dict(start=1400,end=2000,facets=["运动"],note="a")
+    c = {"start": 1400,"end": 2000,"facets": ["运动"],"note": "a"}
     a,b = edit(0, clips=[c,dict(c,note="b")]).json()["a"]["clips"]
     assert a["clip_uid"] != b["clip_uid"]
     assert edit(1,clips=[b,a]).json()["a"]["clips"] == [b,a]
@@ -61,8 +61,8 @@ def test_clip_identity(client):
 
 def test_own_clip_retrievable():
     from perihelion.runtime.clip_search import documents
-    c = dict(start=7000,end=10000,facets=["运动"],note="限制条件",
-             clip_uid="a"*32,clip_version=2)
+    c = {"start": 7000,"end": 10000,"facets": ["运动"],"note": "限制条件",
+             "clip_uid": "a"*32,"clip_version": 2}
     doc, = documents({"own/example":{"clips":[c]}})
     assert doc[0]["clip_id"] == "a"*32+"@2"
 
@@ -131,7 +131,7 @@ def test_choice_memory(client, tmp_path):
         assert len(panel["experiences"]) == int(k == "b")
     assert len(panel["recent"]) == 2
     assert not choice_memory.recall(tmp_path / "one", [])
-    body = dict(id=panel["experiences"][0]["id"], version=0, op="confirm", rule="保留轻微回弹")
+    body = {"id": panel["experiences"][0]["id"], "version": 0, "op": "confirm", "rule": "保留轻微回弹"}
     assert client.post(url, json=body).is_success
     assert client.post(url, json=body).status_code == 409
     assert choice_memory.recall(tmp_path / "one", []) == [{"scene": "*", "rule": body["rule"]}]

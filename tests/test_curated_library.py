@@ -1,12 +1,17 @@
-from types import SimpleNamespace
 import json
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from perihelion.runtime.curated_library import (
-    get, install_curated, list_cards, planning_cards, producer_cards, save,
+    get,
+    install_curated,
+    list_cards,
+    planning_cards,
+    producer_cards,
+    save,
 )
 from perihelion.runtime.studio_v4 import StudioV4
 
@@ -25,18 +30,18 @@ def project(tmp_path):
     (folder / "media" / "preview.mp4").write_bytes(b"video")
     (folder / "media" / "shot1.jpg").write_bytes(b"poster")
     shots = [
-        dict(shot_id="s1", start_ms=1000, end_ms=3000, actions=[{"action": "入场"}], card_refs=[]),
-        dict(shot_id="s2", start_ms=3000, end_ms=5000, actions=[{"action": "聚焦"}], card_refs=[]),
+        {"shot_id": "s1", "start_ms": 1000, "end_ms": 3000, "actions": [{"action": "入场"}], "card_refs": []},
+        {"shot_id": "s2", "start_ms": 3000, "end_ms": 5000, "actions": [{"action": "聚焦"}], "card_refs": []},
     ]
-    state = dict(
-        workflow_id="w", project_id="p", revision_id="r", version=1, state="paused",
-        board={"shots": shots}, locked=[], history=[],
-        groups={"group_01": dict(status="completed", shot_ids=["s1","s2"], depends_on=[],
-                                 result={"attempt_id":attempt})},
-    )
+    state = {
+        "workflow_id": "w", "project_id": "p", "revision_id": "r", "version": 1, "state": "paused",
+        "board": {"shots": shots}, "locked": [], "history": [],
+        "groups": {"group_01": {"status": "completed", "shot_ids": ["s1","s2"], "depends_on": [],
+                                 "result": {"attempt_id":attempt}}},
+    }
     w = SimpleNamespace(snapshot=lambda: state, store=SimpleNamespace(root=root), capacity=1)
-    payload = dict(op="save", workflow_id="w", group_id="group_01", shot_id="s2",
-                   attempt_id=attempt, title="聚焦卡", note="先展示再聚焦")
+    payload = {"op": "save", "workflow_id": "w", "group_id": "group_01", "shot_id": "s2",
+                   "attempt_id": attempt, "title": "聚焦卡", "note": "先展示再聚焦"}
     return owner, w, payload
 
 

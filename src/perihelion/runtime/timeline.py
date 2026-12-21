@@ -18,15 +18,18 @@ def stage(workflow, name, task=None, mode=None):
     operation = uuid4().hex
     start = monotonic()
 
-    def emit(phase, error=None):
+    def emit(phase, error=None, *, metrics=None):
         if getattr(workflow, 'store', None) is None:
             return
-        body = dict(
-            operation_id=operation, stage=name, phase=phase, source_mode=mode,
-            at=datetime.now(UTC).isoformat(), attempt_id=getattr(task, "attempt_id", None),
-            group_id=getattr(task, "group_id", None), error_code=error,
-            elapsed_ms=round((monotonic() - start) * 1000),
-        )
+        body = {
+            'operation_id': operation, 'stage': name, 'phase': phase, 'source_mode': mode,
+            'at': datetime.now(UTC).isoformat(), 'attempt_id': getattr(task, "attempt_id", None),
+            'group_id': getattr(task, "group_id", None), 'error_code': error,
+            'elapsed_ms': round((monotonic() - start) * 1000),
+        }
+        if metrics:
+            from ..observability.v4 import clean
+            body.update(clean(metrics))
         try:
             with workflow.store.tx() as c:
                 c.execute(
@@ -61,9 +64,9 @@ def replay(c, scope):
         if kind == "dispatched":
             group = p["group_id"]
             first.setdefault(group, aid)
-            rows[aid] = dict(attempt_id=aid, group_id=group, revision_id=e.get("revision_id"),
-                             seq=seq, at=e["at"], status="unresolved", reason=None,
-                             elapsed_ms=None, mode="unknown", stages=[])
+            rows[aid] = {'attempt_id': aid, 'group_id': group, 'revision_id': e.get("revision_id"),
+                             'seq': seq, 'at': e["at"], 'status': "unresolved", 'reason': None,
+                             'elapsed_ms': None, 'mode': "unknown", 'stages': []}
             if p.get("repair"):
                 rows[aid]["repair"] = p["repair"]
         elif kind == "diagnosis" and aid in rows:
@@ -115,22 +118,22 @@ def replay(c, scope):
     status = Counter(row["status"] for row in rows.values())
     durations = [row["elapsed_ms"] for row in rows.values()
                  if row["status"] == "completed" and row["elapsed_ms"] is not None]
-    return dict(
-        version=version, obs_seq=watermark, state=state["state"], attempts=list(rows.values()),
-        other=other, summary=dict(
-            reviews=summary(c, scope, state),
-            dispatched=len(rows), completed=status["completed"], blocked=status["blocked"],
-            failed=status["failed"], first_completed=initial["completed"],
-            first_total=sum(initial[k] for k in terminal), first_unknown=sum(
+    return {
+        'version': version, 'obs_seq': watermark, 'state': state["state"], 'attempts': list(rows.values()),
+        'other': other, 'summary': {
+            'reviews': summary(c, scope, state),
+            'dispatched': len(rows), 'completed': status["completed"], 'blocked': status["blocked"],
+            'failed': status["failed"], 'first_completed': initial["completed"],
+            'first_total': sum(initial[k] for k in terminal), 'first_unknown': sum(
                 n for k,n in initial.items() if k not in terminal),
-            median_ms=median(durations) if durations else None,
-            edits=counts["edit"], retries=counts["retry"], approvals=counts["approve_cut"],
-            cuts=counts["submit_cut"], workflow_turns=turns,
-            repairs=sum(bool(row.get("repair")) for row in rows.values()),
-            repaired=sum(bool(row.get("repair")) and row["status"] == "completed" for row in rows.values()),
-            producer_receipts=sum(bool(op.get("receipt")) for op in ops.values()
+            'median_ms': median(durations) if durations else None,
+            'edits': counts["edit"], 'retries': counts["retry"], 'approvals': counts["approve_cut"],
+            'cuts': counts["submit_cut"], 'workflow_turns': turns,
+            'repairs': sum(bool(row.get("repair")) for row in rows.values()),
+            'repaired': sum(bool(row.get("repair")) and row["status"] == "completed" for row in rows.values()),
+            'producer_receipts': sum(bool(op.get("receipt")) for op in ops.values()
                                   if op["stage"] in ("producer", "repair")),
-            reused=sum(r["mode"] in ("restore_render","cache") for r in rows.values()),
-            unknown=sum(r["mode"] == "unknown" for r in rows.values()),
-        ),
-    )
+            'reused': sum(r["mode"] in ("restore_render","cache") for r in rows.values()),
+            'unknown': sum(r["mode"] == "unknown" for r in rows.values()),
+        },
+    }

@@ -4,10 +4,10 @@ import json
 import sqlite3
 import time
 from contextlib import closing
+from typing import Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
-from typing import Literal
 
 from . import learning
 
@@ -35,7 +35,7 @@ def experiences(entries, votes):
         for clip in entry.get("clips", []):
             scene = (clip.get("recipe") or {}).get("scene", "*")
             for facet in clip["facets"]:
-                add(scene, ("facet", facet), uid, dict(uid=uid, version=entry["version"], clip=clip))
+                add(scene, ("facet", facet), uid, {"uid": uid, "version": entry["version"], "clip": clip})
     latest = {}
     for vote in sorted(votes.values(), key=lambda v: v["at"]):
         if vote["value"]:
@@ -57,8 +57,8 @@ def experiences(entries, votes):
             if len(signs) > 1:
                 draft = ""
         token = hashlib.sha256(json.dumps([scene, key, group], sort_keys=True).encode()).hexdigest()
-        result.append(dict(id=token, scene=scene, kind=kind, label=label,
-                           evidence=evidence, draft=draft))
+        result.append({"id": token, "scene": scene, "kind": kind, "label": label,
+                           "evidence": evidence, "draft": draft})
     return result
 
 
@@ -83,7 +83,7 @@ def recall(owner, segments):
     scenes = {"*"}
     for segment in segments:
         scenes.update([learning.context(segment), (segment.get("frame") or {}).get("discourse_tag")])
-    return [dict(scene=p["scene"], rule=p["rule"]) for p in principles(owner)
+    return [{"scene": p["scene"], "rule": p["rule"]} for p in principles(owner)
             if p["status"] == "active" and p["scene"] in scenes]
 
 
@@ -99,15 +99,15 @@ def panel(owner, entries):
             if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
                 for uid, at, op, raw in db.execute(query):
                     body = json.loads(raw)
-                    recent.append(dict(uid=uid or body["uid"], at=at or body.get("at", 0),
-                                       operation=op, body=body))
+                    recent.append({"uid": uid or body["uid"], "at": at or body.get("at", 0),
+                                       "operation": op, "body": body})
     logged = {r["uid"] for r in recent if r["operation"] != "vote"}
     for uid, entry in entries.items():
         if uid not in logged and entry.get("updated"):
-            recent.append(dict(uid=uid, at=entry["updated"], operation="snapshot", body=entry))
+            recent.append({"uid": uid, "at": entry["updated"], "operation": "snapshot", "body": entry})
     recent.sort(key=lambda x: x["at"], reverse=True)
-    return dict(recent=recent[:30], experiences=experiences(entries, learning.votes(owner)),
-                principles=principles(owner))
+    return {"recent": recent[:30], "experiences": experiences(entries, learning.votes(owner)),
+                "principles": principles(owner)}
 
 
 def decide(owner, decision, records):

@@ -1,13 +1,13 @@
 """Local, project-owned files attached to individual Studio production groups."""
 
+import hashlib
 import json
 import os
 import re
-import hashlib
 import shutil
 import subprocess
-from threading import Lock
 from pathlib import Path
+from threading import Lock
 from uuid import uuid4
 
 from fastapi import HTTPException, Request
@@ -80,7 +80,7 @@ def split_guide(guide, groups, rows):
     numbered = {}
     current = None
     for line in guide.splitlines():
-        match = re.match(r"^\s*(?:#+\s*)?(?:\*\*)?(?:第\s*0*(\d+)\s*组|group[_ -]?0*(\d+)|0*(\d+)\s*组)", line, re.I)
+        match = re.match(r"^\s*(?:#+\s*)?(?:\*\*)?(?:第\s*0*(\d+)\s*组|group[_ -]?0*(\d+)|0*(\d+)\s*组)", line, re.IGNORECASE)
         if match:
             current = int(next(x for x in match.groups() if x is not None))
             numbered.setdefault(current, []).append(line)
@@ -133,8 +133,8 @@ def import_folder(root, directory, guide_name, groups):
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
             asset_id = hashlib.sha256((rel + "\n" + digest).encode("utf8")).hexdigest()
             file = f"{asset_id}.{ext}"
-            row = dict(id=asset_id, name=rel, file=file, type=FORMATS[ext],
-                       size=path.stat().st_size, src="assets/" + file)
+            row = {"id": asset_id, "name": rel, "file": file, "type": FORMATS[ext],
+                       "size": path.stat().st_size, "src": "assets/" + file}
             if not (target / file).exists():
                 temp = target / (uuid4().hex + ".tmp")
                 try:
@@ -150,9 +150,9 @@ def import_folder(root, directory, guide_name, groups):
                 finally:
                     temp.unlink(missing_ok=True)
             rows.append(row)
-    folder_plan = dict(path=str(directory), guide=guide.relative_to(directory).as_posix(),
-                       note=note, files=[a["id"] for a in rows],
-                       groups=split_guide(note, groups, rows))
+    folder_plan = {"path": str(directory), "guide": guide.relative_to(directory).as_posix(),
+                       "note": note, "files": [a["id"] for a in rows],
+                       "groups": split_guide(note, groups, rows)}
     with PLAN_LOCK:
         current = read_plan(root)
         current["version"] += 1
@@ -167,13 +167,13 @@ def import_folder(root, directory, guide_name, groups):
 
 
 def scene_source(scene):
-    return re.sub(r"<!--.*?-->", "", scene.get("html", ""), flags=re.S) + "\n" + scene.get("css", "") + "\n" + scene.get("js", "")
+    return re.sub(r"<!--.*?-->", "", scene.get("html", ""), flags=re.DOTALL) + "\n" + scene.get("css", "") + "\n" + scene.get("js", "")
 
 
 def record_picks(root, attempt, assets, scene):
     """Record model explanations and source references for the rendered version."""
     html = scene.get("html", "")
-    note = re.search(r"<!--\s*PICKS\s*[:：](.*?)-->", html, re.S | re.I)
+    note = re.search(r"<!--\s*PICKS\s*[:：](.*?)-->", html, re.DOTALL | re.IGNORECASE)
     source = scene_source(scene)
     audit = {
         "items": [{"name": a["name"], "referenced": a["src"] in source} for a in assets],
@@ -208,8 +208,8 @@ async def save_asset(folder, request, name):
                     raise ValueError("missing video stream")
             except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
                 raise HTTPException(422, "无法读取该视频，请试用 MP4") from exc
-        row = dict(id=asset_id, name=Path(name).name[:200], file=file, type=FORMATS[ext],
-                   size=size, src="assets/" + file)
+        row = {"id": asset_id, "name": Path(name).name[:200], "file": file, "type": FORMATS[ext],
+                   "size": size, "src": "assets/" + file}
         os.replace(temp, folder / file)
         temp.write_text(json.dumps(row, ensure_ascii=False), encoding="utf8")
         os.replace(temp, folder / (asset_id + ".json"))
