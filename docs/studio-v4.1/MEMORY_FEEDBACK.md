@@ -33,7 +33,7 @@ flowchart LR
 |---|---|---|
 | 原始经验 | `memory.evidence`、`choice_memory`、作品和选段记录 | 多次出现可以提示复核。点赞、导出、评测分数均无写规则权限 |
 | 可复用偏好 | `memory.decide`、`learning.db/v41_suggestions` | 按用户隔离，版本检查后追加。旧偏好和选段原则沿用原管理入口 |
-| 选择 | `memory.resolve_context`、`studio_engine` | 当前明确目标优先。项目、选段版本、卡片、场景或动作、全局依序匹配。同级分歧弃用。筛选在三条预算之前执行，被挡掉时不退回较宽范围的同目标规则 |
+| 选择 | `memory.resolve_context`、`studio_engine` | 当前明确目标优先。项目、选段版本、卡片、场景或动作、全局依序匹配。同级分歧弃用。筛选在分层预算之前执行，被挡掉时不退回较宽范围的同目标规则 |
 | 证据 | `runtime.sqlite3/v41_memory_context`、`v4_log` | 记录候选去向、场景及筛选信号。模型只取 effective。规划记录和失败尝试保留在历史选入中，不计入成功制作评测 |
 | 评测 | `benchmark`、`experiments/studio.sqlite3/bench_labels` | 项目、评测类型、制作尝试、预览摘要、镜头和规则快照共同确定案例。选入案例沿用旧标识。新跳过案例单独标注 |
 | 复核 | `memory_feedback`、`GET /v4/jobs/{key}/memory` | 只读关联原有快照和最新票，按规则 ID 和版本汇总。评语、标准答案、历史分数不入生成请求。实验库不可读时提示不可用 |
@@ -56,3 +56,7 @@ flowchart LR
 - [Hindsight Observations](https://github.com/vectorize-io/hindsight/blob/main/skills/hindsight-docs/references/developer/observations.md)展示了如何将归纳结果追溯到支持它的记忆。这里保留了原始案例链接，并由创作者决定规则变化。
 - [LongMemEval](https://github.com/xiaowu0162/longmemeval)将跨会话、知识更新、时间和弃答分别评测。对应本地测试覆盖跨项目、改票、版本隔离和跳过复核。
 - [Langfuse Datasets](https://langfuse.com/docs/evaluation/experiments/datasets)介绍了从生产轨迹构建评测案例。这里沿用本地实验库和冻结报告，无需新增外部服务。
+
+## 镜头偏好预算
+
+镜头偏好先处理当前要求、作用域覆盖、同级冲突与资料聚焦条件。项目、选段、卡片显式绑定优先，不占自动推荐名额。动作和场景优先于全局，同级按镜头线索、词项重合、证据数（最多计 5）和稳定哈希排序。软偏好默认最多 3 条、720 字节，全部入选项合计最多 2400 字节。按条件、要求与例外的 UTF-8 净字节计，超限跳过并继续尝试。证据数仅用于本地排序，制作目录保持跨组一致。

@@ -633,7 +633,9 @@ def create_mcp_http_app(
             transport_security=tunnel_security,
         )
 
-    if api_token:
+    if api_token is not None:
+        if not api_token.strip():
+            raise ValueError("HTTP authentication requires a non-empty API token")
         return _TokenGuardMiddleware(app, api_token)
     return app
 

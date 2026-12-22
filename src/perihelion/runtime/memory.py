@@ -179,6 +179,8 @@ def decide(owner, project, cmd):
 RANK = {"project":0, "clip":1, "card":2, "pattern":3, "scene":3, "global":4}
 PATTERNS = {"entry":"入场|进入|开场|出现|淡入|展开", "focus":"放大|聚焦|突出|强调|定位",
             "transition":"切换|转场|淡出|过渡", "layout":"排列|布局|并排|分栏|对比",
+            "motion":"移动|运动|滑动|旋转|弹跳|平移|缩放|动效",
+            "color":"颜色|色彩|配色|色调|饱和度|暖色|冷色|高亮",
             "timing":"节奏|停留|等待|逐一|依次"}
 
 
@@ -195,6 +197,8 @@ def catalog(owner, prefs):
         if p["status"]=="active":
             entries.append({"id": p["id"],"version": p["version"],"scope": "global" if p["scene"]=="*" else "scene",
                                 "selector": p["scene"],"target": p["kind"]+"."+p["label"],"desired": p["rule"]})
+    for entry in entries:
+        entry["evidence_count"] = len(entry.get("evidence") or ())
     return entries
 
 
@@ -215,13 +219,27 @@ def focus_signal(instruction, material=None):
     return "uncertain"
 
 
+PINNED = {"project", "clip", "card"}
+
+
+def payload_bytes(row):
+    return sum(len(str(row.get(k) or "").encode()) for k in ("condition", "desired", "exception"))
+
+
+def _terms(text):
+    return set(re.findall(r"(?=([一-鿿]{2}|\b[a-z0-9]+\b))", text.lower()))
+
+
 def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="", current=None,
-                    signal="uncertain"):
+                    signal="uncertain", action_targets=(), max_soft_rules: int = 3, soft_budget_bytes: int = 720,
+                    max_total_bytes: int = 2400):
+    support = {}
+    valid_targets = {t for t in action_targets if isinstance(t, str) and t in PATTERNS}
     patterns = {k for k,v in PATTERNS.items() if re.search(v,text)}
     if "hook" in scenes:
         patterns.add("entry")
     values = dict(project={project},scene=set(scenes),clip=set(clips),card=set(cards),
-                  pattern=patterns, **{"global":{"*"}})
+                  pattern=patterns | valid_targets, **{"global":{"*"}})
     candidates, skipped, conflicts, effective = {}, [], [], []
     for rule in entries:
         scope = rule["scope"]
@@ -235,6 +253,7 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
         row = {k:rule.get(k,"") for k in ("id","version","scope","selector","target","condition","desired","exception")}
         if rule.get("routing") == "material_focus" and row["target"] == "focus":
             row["routing"] = "material_focus"
+        support[row["id"], row["target"]] = rule.get("evidence_count", len(rule.get("evidence") or ()))
         candidates.setdefault(row["target"],[]).append(row)
     for target, rows in candidates.items():
         if current and target in current:
@@ -251,9 +270,36 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
             else:
                 effective.append(top[0])
             skipped.extend(dict(x,reason="duplicate") for x in top[1:])
-    effective.sort(key=lambda x:(RANK[x["scope"]],x["target"],x["id"]))
-    skipped.extend(dict(x,reason="budget") for x in effective[3:])
-    result = {"effective": effective[:3],"conflicts": conflicts,"skipped": skipped,
+    terms = _terms(text)
+
+    def priority(row):
+        target = row["target"]
+        structured_hit = target in valid_targets
+        lexical_hit = target in patterns or (target == "focus" and signal == "evidence")
+        overlap = terms & (_terms(row["condition"]) | _terms(str(row["desired"])))
+        relevance = 6 * int(structured_hit) + 4 * int(lexical_hit) + min(len(overlap), 3)
+        evidence = min(support[row["id"], target], 5)
+        # One preference ID can supply multiple targets.
+        return (RANK[row["scope"]], -relevance, -evidence, token(row["id"]), token(target))
+
+    selected = []
+    total = soft_bytes = soft_count = 0
+    for row in sorted(effective, key=priority):
+        size = payload_bytes(row)
+        soft = row["scope"] not in PINNED
+        if total + size > max_total_bytes or (
+            soft and (soft_count >= max_soft_rules or soft_bytes + size > soft_budget_bytes)
+        ):
+            skipped.append(dict(row, reason="budget"))
+            continue
+        selected.append(row)
+        total += size
+        if soft:
+            soft_count += 1
+            soft_bytes += size
+    # Preserve display order only after admission is final.
+    selected.sort(key=lambda row: (RANK[row["scope"]], row["target"], row["id"]))
+    result = {"effective": selected,"conflicts": conflicts,"skipped": skipped,
                   "scenes": sorted(values["scene"]), "focus_signal": signal}
     return dict(result,digest=token(result))
 
@@ -275,7 +321,8 @@ def shot_context(entries, state, task, *, direction="", material=None, notes=())
         tags = {tag for seg in shot.get("segment_ids",[]) for tag in state.get("segment_scenes",{}).get(seg,[])}
         text = " ".join(x.get("action","") for x in shot.get("actions",[]))
         result[sid] = resolve_context(entries,state["project_id"],scenes=tags,cards=cards,
-                                      clips=[x["clip_ref"] for x in uses], text=text, signal=signal)
+                                      clips=[x["clip_ref"] for x in uses], text=text, signal=signal,
+                                      action_targets=shot.get("action_targets") or ())
     return result
 
 

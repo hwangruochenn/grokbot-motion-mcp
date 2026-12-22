@@ -28,8 +28,6 @@
 
 在仓库根目录使用 `.venv\Scripts\python.exe -m pytest tests/test_taste.py tests/test_taste_learning.py tests/test_studio_integration.py -q`。测试使用独立项目和模拟模型。全仓使用 `.venv\Scripts\python.exe -m pytest tests -q`。
 
-本次基于 E 盘已有 V4 代码和 TASTE_PROGRESS.md 增量开发。凌晨 03:03 的压缩包无法从本机下载核对，后续取得时请先比较差异，避免以旧文件覆盖工作树。
-
 ## 三层选择记忆
 
 入口为 Studio V4 → 审美记忆 → 选择记忆。该区域汇总当前浏览器身份下全部项目，项目筛选仅影响制作复盘。使用原浏览器身份重启工作台即可。无需重建索引。

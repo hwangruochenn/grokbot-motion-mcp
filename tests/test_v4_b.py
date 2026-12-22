@@ -295,7 +295,11 @@ async def test_workflow_handoff(setup, tmp_path):
     key = (await call("director_intents", segments=[seg.model_dump()]))["bundle_id"]
     q = await call("director_search", bundle_id=key, segment_id="abilities")
     await call("director_visual", bundle_id=key, plan=proposal(q).model_dump())
-    await call("director_storyboard", board=board(q).model_dump(), save=True)
+    payload = board(q).model_dump(exclude_defaults=True)
+    assert "action_targets" not in payload["shots"][0]
+    assert Board.model_validate(payload).shots[0].action_targets == []
+    payload["shots"][0]["action_targets"] = ["timing", "color"]
+    await call("director_storyboard", board=payload, save=True)
     args = {
         "revision_id": "v1",
         "command_id": "proposal",
@@ -308,6 +312,18 @@ async def test_workflow_handoff(setup, tmp_path):
     assert w.snapshot()["plan"]["style"]["simulated"]
     assert (await call("project_task", payload={"op": "approve_plan"}))["code"] == "forbidden"
     assert w.snapshot()["state"] == "awaiting_plan"
+
+    from test_v4_a import send
+
+    from perihelion.runtime import memory
+
+    send(w, "approve_plan")
+    task, = w.dispatch()
+    shot = task.inputs["shots"][0]
+    assert shot["action_targets"] == ["timing", "color"]
+    rules = [{"id": "c", "scope": "pattern", "selector": "color", "target": "color", "desired": "暖色"}]
+    contexts = memory.shot_context(rules, w.snapshot(), task)
+    assert contexts[shot["shot_id"]]["effective"][0]["id"] == "c"
 
 
 def test_wrong_source_and_cycle(setup):

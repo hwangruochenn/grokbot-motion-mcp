@@ -6,7 +6,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ..runtime import memory, policy_eval
-from . import repair_bench, retrieval_bench
+from . import (
+    enhanced_retrieval_bench,
+    live,
+    memory_budget_bench,
+    repair_bench,
+    retrieval_bench,
+    scene_graders,
+)
 from .harness import (
     CaseVersion,
     DatasetVersion,
@@ -115,9 +122,13 @@ def recorded():
 
 
 RUNNERS = {
+    "grader-calibration": scene_graders.run,
+    "partial-slots": enhanced_retrieval_bench.quota,
+    "clip-rrf": enhanced_retrieval_bench.clip,
     "recorded-replay": recorded,
     "policy": policy,
     "focus-routing": focus,
+    "memory-budget": memory_budget_bench.run,
     "repair-bench": repair_bench.run,
     "retrieval-ablation": retrieval_bench.run,
     "isolation": isolation,
@@ -126,7 +137,7 @@ RUNNERS = {
 
 def markdown(data):
     lines = [
-        "# Perihelion V4.2 离线基准",
+        "# Perihelion V4.3 基准",
         "",
         "每项显示实测分子、有效分母、适用数及未知数。比率采用 0–1 小数。复现命令为 `python -m perihelion.evaluation run-all --output docs/studio-v4.1/BENCHMARK_REPORT.md`。",
         "",
@@ -137,6 +148,14 @@ def markdown(data):
         "历史数据使用同一 Top 10 池内的动作与口播通道。adapt、partial_adapt 分别计 2、1，明确否决、仅风格或仅叠加计 0，未评与未决保留未知。Top 3 指标要求前三项均已判断，NDCG 要求整池已判且有正例。local_ms 仅计本地排名回放或融合，Qwen3 使用已有排序。fallback 模拟重排不可用。",
         "",
     ]
+    lines.extend(
+        [
+            "校准以故障为正类，弃判率分母排除不适用项。矩阵计数、拒绝数和毫秒分位数按原值展示。几何与时序来自结构化夹具，未测 OCR 或审美。",
+            "",
+            "配额实验固定 10 个查询，每个查询的理想排序取自合并前 15 项。Full 指标以全部查询为分母。局部首项插入第 3 位，非零配额的差别主要体现在 Top 10。选段实验使用 10 个查询和 6 个单位向量原型，Chart-block 仅统计 4 条日期或版本负例的门控拦截，不含远程精排。",
+            "",
+        ]
+    )
     for key, section in data.items():
         lines.extend(
             [
@@ -153,7 +172,27 @@ def markdown(data):
                     f"|{name}|{k}|{m['numerator']:.6f}|{m['denominator']}|{m['applicable']}|{m['unknown']}|{value}|"
                 )
         lines.append("")
-        if "methods" in section:
+        if key == "memory-budget":
+            lines.extend(["15 个合成镜头，五类各三例。synonym_recall 仅统计携带结构化标签的同义表述。召回与保留按规则汇总。有效利用率为命中目标的软规则净字节 / (720 × 镜头数)。旧法不限字节，另计超预算镜头比例。", ""])
+        if key == "live-codex":
+            lines.extend(
+                [
+                    f"模型 `{section['model']}`，已占用 {len(section['rows'])}/27 次。每例独立只读会话，耗时含进程启动与回收，分位数取最近秩。修复按已派发计分，未收到结果计失败。文本字节对照同题整组 producer 提示，不代表实际账单。",
+                    "",
+                    "分镜以动作 JSON 为准。阅读例包含放大、裁切或高亮即覆盖。背景例出现任一聚焦动作、禁缩放例出现缩放或裁切即违例。无有效动作的输出记未知。",
+                    "",
+                    "### 所有未通过项",
+                    "",
+                ]
+            )
+            failures = [
+                f"- {r['id']} · {r['status']} {r.get('error', '')}".rstrip()
+                for r in section["rows"]
+                if r["status"] != "pass"
+            ]
+            lines.extend(failures or ["无"])
+            lines.append("")
+        if key == "retrieval-ablation":
             lines.extend(
                 [
                     "### 按表达结构配对 · MRR@3 相对 cosine",
@@ -176,10 +215,17 @@ def markdown(data):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["run-all", *RUNNERS])
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("--confirm-budget", action="store_true")
+    parser.add_argument("--max-calls", type=int, default=27)
+    parser.add_argument("command", choices=["run-all", "live-codex", *RUNNERS])
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.command == "live-codex":
+        if not args.confirm_budget or not 1 <= args.max_calls <= 27:
+            parser.error("requires --confirm-budget and 1..27 calls")
+        live.run(args.max_calls)
+        return 0
     data = {}
     ok = True
     for name, run in RUNNERS.items():
@@ -191,10 +237,15 @@ def main():
             "retrieval-ablation": "historical_reviewed",
             "recorded-replay": "recorded_replay",
         }.get(name, "synthetic_fixture")
+        if name == "memory-budget":
+            ok &= memory_budget_bench.passed(r)
         if name == "policy":
             ok &= len(r["rows"]) >= 18
         if name == "focus-routing":
             ok &= r["metrics"]["material_focus"]["denominator"] == 12
+        if name == "grader-calibration":
+            ok &= len(r["rows"]) >= 18 and all(x["expected"] == x["actual"] for x in r["rows"])
+            continue
         for k, m in r.get("metrics", {}).items():
             if k not in {"off", "always", "bytes_saved"}:
                 ok &= m["value"] == (0 if k == "false_invocation" else 1) and m["unknown"] == 0
@@ -207,6 +258,8 @@ def main():
                 len({x["id"] for x in r["rows"]}) >= 30
                 and len({x["slice"] for x in r["rows"]}) >= 6
             )
+    if args.command == "run-all" and live.RESULTS.is_file():
+        data["live-codex"] = live.summary()
     report = markdown(data)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

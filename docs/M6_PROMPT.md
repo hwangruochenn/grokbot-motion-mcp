@@ -1,3 +1,0 @@
-请在 `E:\aphelion\perihelion` 负责 Perihelion M6 组件与渲染。直接开发、测试并交付可播放样片。先读 `docs/M6_HANDOFF.md`、`docs/m6_example.json` 和 `docs/CREATOR_AGENT_ROADMAP_V3.md` 的 M5–M8、P03/P04，再检查 git 状态和 M1 的 ProjectStore、Visual、Asset。M5 正在同一工作区并行开发。请保留其他改动，不切分支。请在 `src/perihelion/render/`、`tests/test_render*.py` 和单独的 M6 说明文件内实现，避免改动 motion/、Studio 和共享 API 入口。
-
-以 motion.v1 样例为首轮输入，先完成独立 CLI、透明动效层和 FFmpeg 合成。实现 stagger_slide、bounce、focus，交付聚焦记忆、保留三项总览、回弹减半三版 MP4，另给关键帧、manifest、运行命令和测试结果。注意全片与组内时间、保持终态、中文字体、避让字幕和越界检查。先用纯色背景，不等 M5，不调用付费模型。然后按交接文档接 M1 真实底片、音轨与字幕，有素材才做实片验证。缺输入或未知动作请明确报出，不要用参考片代替生成结果。别提交媒体、密钥或自动推送。用中文解释主要设计取舍和未验证项。

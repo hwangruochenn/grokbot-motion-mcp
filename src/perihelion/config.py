@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     samples_dir: Path = Field(default=PROJECT_ROOT / "data" / "samples")
     studio_media_root: Path = Field(default=PROJECT_ROOT / "自媒体动效库")
     m1_project_dir: Path | None = None
-    api_token: str = Field(default="dev-token", min_length=1)
+    api_token: str = ""
     embed_dim: int = Field(default=64, ge=8, le=4096)
     embed_api_key: str = Field(default="")
     embed_base_url: str = Field(

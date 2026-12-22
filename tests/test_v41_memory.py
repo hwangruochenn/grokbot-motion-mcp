@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import sqlite3
 from types import SimpleNamespace
 
@@ -134,3 +135,69 @@ def test_scope_impact_and_conflicts(tmp_path):
     assert rows[0]["usage"][0]["job"] == job
     assert rows[0]["opposing"] == ["no zoom"]
     assert not m.resolve_context(m.catalog(tmp_path,None),job,scenes=["demo"])["effective"]
+
+
+def test_memory_budget_ablation():
+    from perihelion.evaluation import memory_budget_bench as bench
+
+    report = bench.run()
+    assert report == bench.run() and bench.passed(report)
+    assert len({r["id"] for r in report["rows"]}) == 15
+    old = report["methods"]["legacy_top3"]["metrics"]
+    assert old["synonym_recall"]["value"] == 0
+    for kind, entries, targets, _, text, labels in bench.cases():
+        if kind != "synonym_structured_targets":
+            continue
+        assert not any(re.search(pattern, text) for pattern in m.PATTERNS.values())
+        assert all(not m._terms(text) & m._terms(row["desired"]) for row in entries)
+        for tags, expected in [((), False), (labels, True)]:
+            result = m.resolve_context(entries, "p", text=text, action_targets=tags)
+            assert (targets[0] in {r["target"] for r in result["effective"]}) == expected
+    assert old["gate_accuracy"]["value"] == 1
+    assert old["pinned_retention_rate"]["value"] < 1
+    assert old["over_budget_rate"]["numerator"] == 3
+
+
+def test_action_target_fallback_and_pattern():
+    rows = [rule("t", "pattern", "timing", "timing"), rule("x", "pattern", "unknown", "x")]
+    old = m.resolve_context(rows, "p", text="依次停留")
+    assert old["effective"][0]["id"] == "t"
+    assert old == m.resolve_context(rows, "p", text="依次停留", action_targets=[])
+    assert not m.resolve_context(rows, "p", text="略作停顿")["effective"]
+    result = m.resolve_context(rows, "p", text="略作停顿", action_targets=["unknown", "timing"])
+    assert [r["id"] for r in result["effective"]] == ["t"]
+    lexical = [rule("a", target="entry", text="天空"), rule("b", target="color", text="海洋")]
+    assert m.resolve_context(lexical, "p", text="海洋", max_soft_rules=1)["effective"][0]["id"] == "b"
+
+
+def test_packing_and_utility():
+    rows = [dict(rule("a", target="entry", text="长"*4), evidence_count=5),
+            rule("b", target="timing", text="停留"), rule("c", target="color", text="红")]
+    result = m.resolve_context(rows, "p", soft_budget_bytes=9)
+    assert {x["id"] for x in result["effective"]} == {"b","c"}
+    assert result["skipped"][0]["reason"] == "budget"
+    for text, expected in [("", "a"), ("停留", "b"), ("配色", "c"), ("红色停留", "b")]:
+        assert m.resolve_context(rows,"p",text=text,max_soft_rules=1)["effective"][0]["id"] == expected
+    pinned = [rule(str(i),"project","p",str(i),"字") for i in range(4)]
+    assert len(m.resolve_context(pinned+rows,"p")["effective"]) == 7
+    assert len(m.resolve_context(pinned,"p",max_total_bytes=9)["effective"]) == 3
+
+
+def test_memory_prefix_across_shots(tmp_path, monkeypatch):
+    from perihelion.runtime.context_budget import RequestData, pack
+
+    rows = [dict(rule(t,target=t),status="active",evidence=["private"]) for t in ("motion","timing")]
+    monkeypatch.setattr(m,"rules",lambda owner: rows)
+    entries = m.catalog(tmp_path,None)
+    assert entries[0]["evidence_count"] == 1
+    catalog = [rule(t,target=t) for t in ("motion","timing")]
+    stats = []
+    for text,target in [("旋转","motion"),("等待","timing")]:
+        selected = m.resolve_context(entries,"p",text=text,max_soft_rules=1)["effective"]
+        assert selected[0]["target"] == target and "evidence_count" not in selected[0]
+        prompt, info = pack("",RequestData(trimming={},catalog=catalog,
+            rules=[{"shot_preferences":{"s":selected}}]))
+        assert "evidence_count" not in prompt and "private" not in prompt
+        stats.append(info)
+    assert stats[0]["prefix_digest"] == stats[1]["prefix_digest"]
+    assert stats[0]["prompt_digest"] != stats[1]["prompt_digest"]

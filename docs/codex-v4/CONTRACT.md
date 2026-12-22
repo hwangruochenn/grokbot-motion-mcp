@@ -1,6 +1,6 @@
 # V4 接口契约 · 开发基线
 
-下列名称为新增逻辑接口，未声明已上线。A 维护共享类型和样例，B 注册 MCP，D 对接 Studio，E 消费事件。保留原版工具、job.json、M7 Store、M8 Command 和 motion.v1/v2。适配层转换，不直接重命名旧字段。
+下列名称为新增逻辑接口，未声明已上线。保留原版工具、job.json、M7 Store、M8 Command 和 motion.v1/v2。适配层转换，不直接重命名旧字段。
 
 ## 一、身份与命令
 

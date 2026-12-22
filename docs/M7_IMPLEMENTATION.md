@@ -1,6 +1,6 @@
-# Perihelion M7 Agent Runtime 运行时交接
+# Perihelion M7 Agent Runtime 运行时说明
 
-2026-12-14 · 适用 [M7 调度契约 v1](M7_RUNTIME_CONTRACT.md)。已实现单组工作流、跨组调度、受限决策、失败恢复和离线实验。先看文末交接，再按需阅读接口。
+2026-12-14 · 适用 [M7 调度契约 v1](M7_RUNTIME_CONTRACT.md)。已实现单组工作流、跨组调度、受限决策、失败恢复和离线实验。
 
 ## 先运行一次
 
@@ -168,14 +168,3 @@ async def advance_project(rt, project_id, run_id, router):
 - 遇到 UNKNOWN_OUTCOME 先用原幂等键核对提供方。可信的已完成结果走 reconcile_completed，明确未提交才可走 reconcile_unsubmitted 再由用户 resume。提供方无法核实、依赖漂移或回执不匹配都不能重提。取消使迟到结果失效。
 - 旧版 M6 样例真实运行得到 960×540、30 fps、240 帧、8 秒。第 186 帧来自计划时间换算，未进行视觉识别。缺少 render_result.v1、snapshot_sha256 和 actual_exit_state，兼容探针明确返回 blocked。LegacyRenderer 不支持 preflight 和 export，普通预览会在预检停下。独立探针仅用于验证 CLI。
 - 当前不具备真实模型质量、M5 素材重绑、组件生产发布、M6 严格导出或 M8–M10 线上联调结论。M7 未修改其他模块、共享入口或生产库。真实模型、付费调用及公网服务默认关闭。
-
-
-## 12 月 15 日 03:00 北京时间续写交接
-
-12 月 14 日全仓 pytest 187 项通过。合并一处等价嵌套条件后重跑 M7 专项 61 项全部通过，Ruff 检查和格式检查均通过。新代码和文档保留在原工作区，未提交、未推送。并行开发可能改变全仓用例数。先核对 git status 和最新文档，保留其他会话的变动。
-
-1. 先跑 runtime.lab 和专项测试，重点读 test_hybrid、test_pull_resume、test_asset_inbox、test_reconcile_preview、test_artifact_gate。两个实验的共同起点为 v2，分叉点是 decision_recorded。
-2. 复核 M5、M6 是否新增正式端口。优先接入真实 M5 编辑和素材重绑、M6 预检与严格回执，只有现有端口确实可用时才接入。沿用原始输入字节哈希。当前核验采用 manifest.sha256，若 manifest 提供 size、fps、frames 会与请求和计划复核。组件、样式、素材和审批真实性仍由宿主的来源验证器负责。
-3. 如生产端口仍未到位，优先做离线故障注入，包括多个并发调度器之间的资源竞争、失联后恢复、记忆撤销与候选失效、跨尝试回执串用。检验同一目标反复越界时预算能否终止循环。短期保留只读实验 DAG，避免自动开放写操作。
-4. 真实 Codex、GrokBot、MCP 和发布链路均需独立联调。保留模块边界及 mock/live 隔离，记录可复现命令和实测结论。不要把仅靠夹具通过的测试标成真实交付。
-

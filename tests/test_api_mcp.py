@@ -84,6 +84,24 @@ async def test_api_health_and_bearer_auth_guard(api_client: httpx.AsyncClient) -
     assert r_wrong.status_code == 401
 
 
+@pytest.mark.parametrize("token", ["", "   "])
+async def test_unconfigured_api_token(test_settings: Settings, token: str) -> None:
+    from perihelion.mcp_server import create_mcp_http_app
+
+    assert Settings.model_fields["api_token"].default == ""
+    settings = test_settings.model_copy(update={"api_token": token})
+    app = create_app(settings)
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            assert (await client.get("/health")).status_code == 200
+            assert (await client.get("/api/v1/cards")).status_code == 401
+            response = await client.get("/api/v1/cards", headers={"Authorization": "Bearer test"})
+            assert response.status_code == 503
+    with pytest.raises(ValueError, match="non-empty API token"):
+        create_mcp_http_app(create_mcp_server(settings), api_token=token)
+
+
 async def test_api_idempotent_ingest_search_and_verify(
     api_client: httpx.AsyncClient,
     test_settings: Settings,

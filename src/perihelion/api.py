@@ -169,6 +169,8 @@ async def require_bearer_token(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if not engine.settings.api_token.strip():
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="API Token 未配置")
     expected = engine.settings.api_token.encode("utf-8")
     provided = credentials.credentials.encode("utf-8")
     if not secrets.compare_digest(provided, expected):

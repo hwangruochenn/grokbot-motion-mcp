@@ -19,3 +19,9 @@ node_modules/
 *.log
 data/
 /tmp*/smoke/
+# Local experiments (anonymized fixtures live under docs/)
+/评测/
+/docs/studio-v4.1/live_codex_results.lock
+/docs/studio-v4.1/live_codex_results.tmp
+
+/.private_notes/

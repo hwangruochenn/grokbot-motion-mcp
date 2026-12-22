@@ -1,129 +1,127 @@
-# Perihelion (`perihelion`)
+# Perihelion · Studio V4.3
 
-> **面向口播视频创作的组合动效检索路由、子节拍确定性校验与自进化评测引擎**  
-> `Python 3.12` · `FastAPI` · `FastMCP` · `Pydantic v2` · `SQLite + sqlite-vec` · `Asyncio`
+Perihelion 是一个可控的多模态动效 Coding Agent。它把口播、素材和个人偏好转成分镜与 GSAP 动效代码，由 Agent Harness 管理审批、执行和恢复，再用三层评测检查工程可靠性与创作质量。
 
-`perihelion`（近日点）是与 [Aphelion (Overlay Studio)](https://github.com/RchenHuang/aphelion)（远日点）配对构建、独立解耦的 **Python 策略决策、外接记忆与离线自进化（RSI）后端**。
+Python 3.12 · FastAPI · SQLite + sqlite-vec · Codex JSON-RPC 只读沙箱 · MCP · GSAP · FFmpeg
 
-在前沿基座模型与通用客户端 Agent（如 Grokbot / Claude / Codex）规划能力极强的今天，早期复杂的硬编码多 Agent 状态机正在贬值；真正的工程瓶颈转移到了 **领域上下文供给（Context Routing）、细粒度时间轴确定性校验（Verifier）与人类偏好闭环自进化（Eval & RSI）**。本项目专注于用约 1,200 行全白盒、高可测的现代 Python 工程代码解决这一核心闭环。
+[基准报告](docs/studio-v4.1/BENCHMARK_REPORT.md) · [真实调用记录](docs/studio-v4.1/live_codex_results.json) · [运行时契约](docs/codex-v4/CONTRACT.md) · [评测设计](docs/studio-v4.1/AGENT_EVAL_ARCHITECTURE.md)
 
----
+## 从口播到成片
 
-## 文档导航
-
-| 文档 | 说明 |
-| :--- | :--- |
-| **[产品需求文档 (docs/PRD.md)](./docs/PRD.md)** | 业务背景、四大核心痛点、端到端用户旅程、功能范围（P0 / P1 / Non-Goals）与量化验收指标 |
-| **[系统架构设计 (docs/ARCHITECTURE.md)](./docs/ARCHITECTURE.md)** | 跨端部署拓扑（MCP `stdio` + HTTPS）、Pydantic 数据契约、SQLite 4 表与双路向量设计、Hybrid + Bandit 路由公式、子节拍校验器与离线 RSI 机制 |
-| **[14 天实施与学习路线图 (docs/ROADMAP.md)](./docs/ROADMAP.md)** | 按天拆解的开发里程碑、配套 Python 后端核心考点清单与面试白盒复盘指南 |
-| **[真实提取样本 (data/samples/fredtalk_dsphere.json)](./data/samples/fredtalk_dsphere.json)** | 从头部科技博主成片提取的 14 张多阶段组合动效结构化基准样本 |
-
----
-
-## 1. 核心问题：为什么不能把动效库直接塞进 Prompt？
-
-单卡贴纸阶段（如“台词出现百分比就放圆环图”）只需简单关键词触发；但真正决定科技口播质感的 **组合动效（Composite Choreography）** 内部包含多个随口播转折推进的子动作时间线（Sub-beats）。随着后台提取流水线（Codex）持续运转、组合动效突破百张规模，传统全量 Prompt 直出方案会出现四大失效：
-
-| 痛点维度 | 静态全量 `SKILL.md` 直塞方案 | `perihelion` 工程解法 |
-| :--- | :--- | :--- |
-| **上下文淹没与高频偏置** | 上百张卡片 Schema 全量塞入上下文，触发 *Lost-in-the-Middle*，模型反复只挑最眼熟的 3–5 张卡，新提取好卡零曝光 | **两阶段混合路由（Hybrid Retrieval）**：双路语义向量（修辞意图 + 口播语感）结合时长/素材槽位硬过滤，每段精准召回 Top-3 候选 |
-| **表面相似、修辞相反的误选** | 同样在“报四五个名词”，模型分不清该用 **`A` 卡（多候选横向并列后淘汰选一）** 还是 **`parts` 卡（五部件依次装入同一容器）** | **修辞拓扑匹配 + 对比式辨析记忆**：提取 `actions[].cue` 动作链签名，并针对易混卡片对（Confusable Pairs）动态注入一行辨析规则 |
-| **内部子动作与口播脱节** | 组合卡内部的 `+0.0s 承认现状 → +3.5s 缩小让位 → +4.3s 连弹三项痛点` 靠模型盲猜秒数，导致转折错位 | **确定性子节拍校验器（Sub-beat Verifier）**：硬性检查子节拍单调性、ASR 语句边界吸附误差与素材槽位完整性，驱动 Agent 局部自修正 |
-| **人类审美修改无法沉淀** | 创作者在 Overlay Studio 里把模型初选的 X 卡手动换成了 Y 卡并导出成片，下一期模型依然犯同样错误 | **隐式 Diff 驱动 Bandit + 离线 RSI**：对比 `初选草案 vs 导成片定稿` 自动提取偏好对，在线更新 Thompson Sampling 参数，离线门禁验证晋升 |
-
----
-
-## 2. 生态架构总览
+长任务中断时，宿主需要知道请求是否已经发出。跨题材检索时，口播里的名词容易盖过动作结构。跨任务复用偏好时，适合阅读证据的放大动作可能破坏背景镜头。生成代码即使顺利渲染，也可能画反数据比例或挡住关键证据。下图标出了这四类问题各自的处理位置。
 
 ```mermaid
 flowchart LR
-    subgraph Extractor["上游资产层 (Mac / Windows)"]
-        Codex["Codex 动效提取流水线\n视频抽帧 + Whisper ASR"] --> JSONLib[("组合动效 JSON 库\n(title / intent / actions / asr)")]
-    end
-
-    subgraph Engine["Aphelion Policy Engine (Python FastAPI + FastMCP)"]
-        Ingest["1. Ingest & Indexer\nPydantic 校验 + 双路 Embedding"]
-        Router["2. Hybrid + Bandit Router\n语义召回 + Thompson Sampling 重排"]
-        Verifier["3. Sub-beat Verifier\n子节拍时间戳对齐与槽位硬校验"]
-        Learner["4. Diff Learner & RSI Eval\n隐式偏好采集 + 离线消融门禁"]
-        DB[("SQLite WAL + sqlite-vec\ncards / bandit_arms / episodes / eval_runs")]
-
-        Ingest --> DB
-        DB <--> Router
-        DB <--> Learner
-    end
-
-    subgraph Client["Agent 编排层"]
-        Grokbot["Grokbot 客户端\n(本地 stdio 或远程 HTTPS MCP)"]
-    end
-
-    subgraph Studio["渲染与交互层"]
-        Overlay["Overlay Studio 工作台\n时间轴微调 + 导出透明 MOV"]
-    end
-
-    JSONLib --> Ingest
-    Grokbot <-->|"search_motion_cards\nverify_choreography_plan"| Router
-    Grokbot <--> Verifier
-    Grokbot -->|"输出初选编排 draft.json"| Overlay
-    Overlay -->|"导出定稿 final.json\n回传修改 Diff"| Learner
+    U[口播与素材] --> H[宿主状态机]
+    H --> R[原库与个人选段检索]
+    R --> D[导演规划]
+    M[已确认偏好] --> C[条件路由与上下文组装]
+    C --> D
+    D --> A{人工审批}
+    A --> P[只读模型生成代码]
+    P --> S[静态检查]
+    S -->|可修复| B[受限补丁]
+    B --> S
+    S -->|通过| V[浏览器渲染与 FFmpeg 合成]
+    V -->|回执| H
+    H --> O[只读快照与观测]
+    O --> E[隔离实验与盲评]
+    E -->|待人工复核| F[偏好建议]
 ```
 
----
+### 1. Agent Harness 与长程容错
 
-## 3. 代码目录结构（目标形态）
+[Workflow](src/perihelion/runtime/workflow_v4.py) 持有唯一业务写权限。宿主校验版本，按规划与制作阶段设置两级人工审批。工作线程使用 [45 秒租约与 Epoch 栅栏](src/perihelion/runtime/work_queue.py)，旧线程失去租约后不能覆盖新结果。
 
-项目遵循简洁清晰的现代 Python `src` 布局，拒绝过度抽象与黑盒封装：
+准备、发送、等待和渲染阶段分别留下检查点。发送结果不明时先对账，避免自动重发带来重复计费。已有可信源码且满足恢复条件时，可用 **0 次模型调用**重跑本地渲染。
 
-```text
-perihelion/
-├── pyproject.toml                 # uv 项目依赖与工具配置 (ruff, pytest, mypy)
-├── README.md                      # 项目总览与快速入口
-├── docs/
-│   ├── PRD.md                     # 产品需求、业务闭环与验收标准
-│   ├── ARCHITECTURE.md            # 核心算法公式、表结构与 API/MCP 接口设计
-│   └── ROADMAP.md                 # 14 天开发计划与 Python 后端核心知识点映射
-├── data/
-│   └── samples/
-│       └── fredtalk_dsphere.json  # 真实博主视频提取的 14 张组合动效基准样本
-├── src/
-│   └── perihelion/
-│       ├── config.py              # Pydantic Settings 环境变量与路径管理
-│       ├── schemas.py             # 核心数据契约 (Card, ActionBeat, Plan, DiffFeedback)
-│       ├── store.py               # SQLite 异步/事务存储与 sqlite-vec 双路向量检索
-│       ├── ingest.py              # 提取 JSON 清洗、动作链签名构建与幂等增量入库
-│       ├── router.py              # 两阶段混合检索 + Thompson Sampling Bandit 重排
-│       ├── verifier.py            # 子节拍时间单调性、ASR 转折点吸附与素材槽位校验器
-│       ├── feedback.py            # 初稿 vs 定稿 Diff 解析、Bandit 更新与错题记忆写入
-│       ├── eval_runner.py         # 基于 asyncio.Semaphore 的并发离线评测与 RSI 门禁
-│       ├── api.py                 # FastAPI REST 服务 (含 Bearer 鉴权、限流与健康检查)
-│       └── mcp_server.py          # FastMCP 工具封装 (同时支持本地 stdio 与 HTTP SSE)
-└── tests/
-    ├── test_schemas_ingest.py     # 数据校验与幂等入库单测
-    ├── test_router_bandit.py      # 混合检索与 Beta 分布更新单测
-    ├── test_verifier.py           # 子节拍越界与槽位缺失拦截单测
-    └── test_feedback_eval.py      # Diff 偏好提取与离线评测回归测试
-```
+### 2. 多模态增强检索
 
----
+原库按意图、视觉结构和运动顺序改写查询，降低题材词干扰。[候选池](src/perihelion/m4/pool.py) 默认保留 7 张整卡与 3 个局部节拍，局部命中独立计票。精排核对可复用的动作拓扑。个人选段库通过 [RRF](src/perihelion/runtime/clip_search.py) 融合本地双字词与三路向量排名，先过滤日期、版本号引起的图表误推。
 
-## 4. 快速开始（开发命令预览）
+精排不可用时保留融合排序，向量不可用时退回本地匹配。三个层级都保留来源和时间区间，排序质量可能变化。宿主用 FFmpeg 抽取四帧组成联系表，供导演核对动作，并用 `design_uses` 白名单约束可引用的候选。
 
-```powershell
-# 1. 初始化虚拟环境并安装依赖 (使用 uv)
-uv sync
+### 3. 账本、记忆与上下文
 
-# 2. 导入上游提取的组合动效 JSON 样本库
-uv run python -m perihelion.ingest --input data/samples/
+镜头偏好先处理当前要求、作用域覆盖、同级冲突与资料聚焦条件。项目、选段、卡片显式绑定优先，不占自动推荐名额。动作和场景优先于全局，同级按镜头线索、词项重合、证据数（最多计 5）和稳定哈希排序。软偏好默认最多 3 条、720 字节，全部入选项合计最多 2400 字节。按条件、要求与例外的 UTF-8 净字节计，超限跳过并继续尝试。证据数仅用于本地排序，制作目录保持跨组一致。
 
-# 3. 启动本地 FastAPI 服务 (:8000)
-uv run uvicorn perihelion.api:app --reload --port 8000
+业务事件与观测事件分流，避免遥测写入推动业务版本触发 409。个人库按所有者隔离，选段以 `clip_uid@version` 绑定版本。L1 留存行为，L2 整理可复核经验，L3 保存本人确认的原则。[规则路由](src/perihelion/runtime/memory.py) 在当前任务重新判断适用性，`material_focus` 跳过背景和明确禁止放大的场景。
 
-# 4. 启动本地 stdio MCP Server (供本机 Grokbot 客户端直接挂载)
+[上下文组装](src/perihelion/runtime/context_budget.py) 将角色契约、项目规则目录和本组动态输入分成三层。按阶段比较前缀摘要，可以检查跨组复用条件。实际缓存命中与计费仍由供应商决定。
+
+### 4. 静态诊断与受限修复
+
+[诊断器](src/perihelion/runtime/repair.py) 使用 Node 语法检查、Acorn AST 和标准 Node 词法兜底，检查时不执行生成脚本。六类动作路由区分可恢复故障、待人工处理和必须停止的情况。只有确认的 `js_syntax`、`missing_dom_target`、`invalid_timeline_value` 才进入自动源码修复。模型只能提交唯一匹配的局部替换，宿主检查位置、字符或字面量范围，再静态复验。超出预算即停止。
+
+### 5. 三层评测与可观测性
+
+- **L1 固定回归**覆盖回执回放、故障夹具和验证器校准。FFmpeg 与 2D FFT 用于多尺度素材定位。[场景校验器](src/perihelion/evaluation/scene_graders.py) 接收独立事实与几何采样，检查线性映射、连续可读时长、透明度和遮挡。缺少证据时弃判。
+- **L2 业务实验**从只读快照进入独立实验库。[Manifest Guard](src/perihelion/evaluation/harness.py) 阻止同时改变模型、素材、时长或无关规则。检索用池化判断，开放质量交给随机左右盲评。
+- **L3 生产观察**将反馈整理为待审案例。Langfuse 导出只允许白名单字段。评测结果不会直接改写生产偏好。
+
+## 关键工程迭代记录（问题 → 实验 → 改进）
+
+|问题|实验与观察|改进|
+|---|---|---|
+|遥测写入触发业务更新 409|同一业务版本下插入观测事件，再提交原命令，检查乐观锁|业务与观测分流记账，遥测不再推进业务版本，过期写入仍被拒绝|
+|通用精排降低首选命中率|15 条历史查询中 14 条首选可判，Top-1 从 78.6% 降至 64.3%。3 个完整标注池中，双路 RRF 将 Pool-NDCG@3 从 0.745 提至 0.922|整卡与节拍采用 7+3 双池，个人选段采用四路 RRF。三级降级保留已有候选，原卡精排失败回退融合序，选段向量失败回退本地匹配，选段精排失败回退融合序|
+|全局偏好干扰无关镜头|12 个合成案例中，无差别注入的路由正确率为 33.3%，`material_focus` 达到 100%|先检查适用条件，再保留显式绑定。软偏好按效用装箱，默认最多 3 条、720 字节|
+|局部故障需要整组重生成|真实模型处理 15 道合成修复题，14/15 一次通过静态复验，较整组提示节省 59.0% 输入文本字节|解析 AST 时不执行待检代码，仅允许受限补丁，提交前重新静态检查|
+
+## 基准摘要
+
+|证据来源|样本与边界|结果|
+|---|---|---|
+|historical_reviewed|15 条历史查询，部分候选缺标|cosine Hit@3 为 12/14，Qwen3 为 11/12。仅 3 个池可计算 NDCG|
+|recorded_replay|匿名制作回执|11/11 终态一致|
+|synthetic_fixture|24 个几何与时序夹具|TP 10、FP 0、FN 0、TN 10，3 例弃判，1 例不适用|
+|synthetic_fixture|10 条双池查询|10+0 到 7+3，Full-Hit@3 从 4/10 降至 3/10，Any-Hit@3 从 4/10 升至 5/10|
+|synthetic_fixture|10 条选段查询，固定单位向量|四路 RRF Hit@1 为 9/10，MRR@3 为 0.95，日期与版本门控拦截 4/4|
+|synthetic_fixture|路由与修复桩|条件路由 12/12，故障路由 30/30，越界拦截 45/45|
+|live_codex_verified|15 次真实修复请求，合成代码题|14/15 静态复验通过，P50 为 11.187 秒，P95 为 14.953 秒，提示文本节省 59.043%|
+|live_codex_verified|6 个合成分镜任务 × 2 臂|两臂聚焦覆盖均为 2/2，背景与禁缩放违例均为 0/4|
+
+R01 在 Windows 回收临时目录时丢失响应，按失败计，未重发。真实分镜实验只评动作 JSON，这批样本未显示两种路由的质量差异。固定向量用于验证融合行为，历史查询的有效分母也不同，不能据此推断线上收益。
+
+## 本地复现
+
+使用受保护的 REST 接口前，通过环境变量 `PERIHELION_API_TOKEN` 配置随机生成的私密令牌，请求使用 `Authorization: Bearer <token>`。未配置时受保护接口拒绝访问，`/health` 仍可探活。MCP HTTP 启用 `--require-token` 时须提供非空令牌。
+
+安装 Python 3.12、uv、Node.js 和 FFmpeg，确保 `node`、`ffmpeg` 和 `ffprobe` 在 PATH 中。各服务在独立终端运行。
+
+```sh
+uv sync --locked
+# Studio 工作台，浏览器访问 http://127.0.0.1:8797/
+uv run python -m perihelion.runtime.studio
+# MCP stdio 服务，由 MCP 客户端启动
 uv run python -m perihelion.mcp_server
-
-# 5. 运行离线基准消融评测 (Baseline vs Hybrid vs Hybrid+Bandit+Memory)
-uv run python -m perihelion.eval_runner --dataset data/samples/
-
-# 6. 运行全部单元测试与类型检查
-uv run pytest -q
 ```
+
+真实制作需登录 Codex 并配置本地素材和渲染环境。缺少本地 Hyperframes 或 Chrome 时，浏览器端到端测试会明确跳过。
+
+```sh
+uv run ruff check src tests
+uv run pytest -q
+uv run python -m perihelion.evaluation grader-calibration
+uv run python -m perihelion.evaluation run-all --output docs/studio-v4.1/BENCHMARK_REPORT.md
+```
+
+默认测试和报告不发起模型请求。单独运行 `partial-slots` 或 `clip-rrf` 可复核两组消融。报告使用仓库内冻结数据，原始本地 `评测/` 资产保留在本机。
+
+**可选付费实验**使用已登录的 Codex、只读临时目录和每次 90 秒超时。以下命令以累计 27 次模型回合为上限，包含中断或失败的请求。
+
+```sh
+uv run python -m perihelion.evaluation live-codex --confirm-budget --max-calls 27
+```
+
+`docs/studio-v4.1/live_codex_results.json` 同时是断点账本。已有完整记录时不会再发请求。重新独立测量前，在单独工作副本中将原记录另存归档，运行后再执行 `run-all` 汇总。不同模型或输入不能混入同一账本。
+
+## 源码导航
+
+|入口|适合审阅的内容|
+|---|---|
+|[runtime](src/perihelion/runtime/)|宿主权限、会话隔离、工作队列、个人学习库|
+|[m4](src/perihelion/m4/) · [card_retrieval](src/perihelion/card_retrieval/)|整卡与节拍检索、候选来源与约束|
+|[evaluation](src/perihelion/evaluation/) · [tests](tests/)|评测命令、实验隔离、故障与校准测试|
+|[skills](skills/) · [MCP](src/perihelion/mcp_server.py)|角色契约与工具接口|
+|[Studio 文档](docs/studio-v4.1/)|基准数据、评测设计与运行说明|

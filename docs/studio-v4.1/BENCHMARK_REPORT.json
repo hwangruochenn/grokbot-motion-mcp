@@ -1,4 +1,2316 @@
 {
+  "grader-calibration": {
+    "rows": [
+      {
+        "id": "bars",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "rescale",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "noise",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "reverse",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "ratio",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "units",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "converted",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "vertical",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "offset",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "log",
+        "expected": "unknown",
+        "actual": "unknown"
+      },
+      {
+        "id": "unbound",
+        "expected": "unknown",
+        "actual": "unknown"
+      },
+      {
+        "id": "highlight",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "overview_zoom",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "boundary",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "short",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "tiny",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "offscreen",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "moving",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "blocked",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "behind",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "transparent",
+        "expected": "pass",
+        "actual": "pass"
+      },
+      {
+        "id": "ban",
+        "expected": "fail",
+        "actual": "fail"
+      },
+      {
+        "id": "credit",
+        "expected": "not_applicable",
+        "actual": "not_applicable"
+      },
+      {
+        "id": "missing",
+        "expected": "unknown",
+        "actual": "unknown"
+      }
+    ],
+    "metrics": {
+      "TP": {
+        "numerator": 10,
+        "denominator": 1,
+        "applicable": 1,
+        "unknown": 0,
+        "value": 10.0
+      },
+      "FP": {
+        "numerator": 0,
+        "denominator": 1,
+        "applicable": 1,
+        "unknown": 0,
+        "value": 0.0
+      },
+      "FN": {
+        "numerator": 0,
+        "denominator": 1,
+        "applicable": 1,
+        "unknown": 0,
+        "value": 0.0
+      },
+      "TN": {
+        "numerator": 10,
+        "denominator": 1,
+        "applicable": 1,
+        "unknown": 0,
+        "value": 10.0
+      },
+      "Precision": {
+        "numerator": 10,
+        "denominator": 10,
+        "applicable": 10,
+        "unknown": 0,
+        "value": 1.0
+      },
+      "Recall": {
+        "numerator": 10,
+        "denominator": 10,
+        "applicable": 10,
+        "unknown": 0,
+        "value": 1.0
+      },
+      "Abstention": {
+        "numerator": 3,
+        "denominator": 23,
+        "applicable": 23,
+        "unknown": 0,
+        "value": 0.13043478260869565
+      }
+    },
+    "source": "synthetic_fixture"
+  },
+  "partial-slots": {
+    "rows": [
+      {
+        "id": "comparison",
+        "method": "0",
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          1
+        ],
+        "scores": {
+          "Full-Hit@1": 1,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 1.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "comparison",
+        "method": "2",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          1
+        ],
+        "scores": {
+          "Full-Hit@1": 1,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 1.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "comparison",
+        "method": "3",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          1
+        ],
+        "scores": {
+          "Full-Hit@1": 1,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 1.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "comparison",
+        "method": "5",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          1
+        ],
+        "scores": {
+          "Full-Hit@1": 1,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 1.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "steps",
+        "method": "0",
+        "order": [
+          1,
+          3,
+          2,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          3
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.6309297535714574,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "steps",
+        "method": "2",
+        "order": [
+          1,
+          3,
+          11,
+          2,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          3
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.6309297535714574,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "steps",
+        "method": "3",
+        "order": [
+          1,
+          3,
+          11,
+          2,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          3
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.6309297535714574,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "steps",
+        "method": "5",
+        "order": [
+          1,
+          3,
+          11,
+          2,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          3
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.6309297535714574,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "summary",
+        "method": "0",
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          3
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.5,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "summary",
+        "method": "2",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          3
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "summary",
+        "method": "3",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          3
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "summary",
+        "method": "5",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          3
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "layout",
+        "method": "0",
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          6
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "layout",
+        "method": "2",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          6
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "layout",
+        "method": "3",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          6
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "layout",
+        "method": "5",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          6
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 0,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "transition",
+        "method": "0",
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 0,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "transition",
+        "method": "2",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.5,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "transition",
+        "method": "3",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.5,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "transition",
+        "method": "5",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.5,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "highlight",
+        "method": "0",
+        "order": [
+          2,
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 0,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "highlight",
+        "method": "2",
+        "order": [
+          2,
+          1,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.5,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "highlight",
+        "method": "3",
+        "order": [
+          2,
+          1,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.5,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "highlight",
+        "method": "5",
+        "order": [
+          2,
+          1,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.5,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "exit",
+        "method": "0",
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          13
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 0,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "exit",
+        "method": "2",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          13
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 0,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "exit",
+        "method": "3",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          13
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "exit",
+        "method": "5",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          13
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "entrance",
+        "method": "0",
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          15
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 0,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "entrance",
+        "method": "2",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          15
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 0,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "entrance",
+        "method": "3",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          15
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 0,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "entrance",
+        "method": "5",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          15
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "mixed",
+        "method": "0",
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          9,
+          12
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "mixed",
+        "method": "2",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          9,
+          12
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "mixed",
+        "method": "3",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          9,
+          12
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "mixed",
+        "method": "5",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          9,
+          12
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 0,
+          "Any-Hit@3": 0,
+          "Pool-NDCG@3": 0.0,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 0
+        }
+      },
+      {
+        "id": "overview",
+        "method": "0",
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "gold": [
+          2,
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.52129602861432,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "overview",
+        "method": "2",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          7,
+          8
+        ],
+        "gold": [
+          2,
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.6590018048024133,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "overview",
+        "method": "3",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          6,
+          13,
+          7
+        ],
+        "gold": [
+          2,
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.6590018048024133,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      },
+      {
+        "id": "overview",
+        "method": "5",
+        "order": [
+          1,
+          2,
+          11,
+          3,
+          4,
+          12,
+          5,
+          13,
+          14,
+          15
+        ],
+        "gold": [
+          2,
+          11
+        ],
+        "scores": {
+          "Full-Hit@1": 0,
+          "Full-Hit@3": 1,
+          "Any-Hit@3": 1,
+          "Pool-NDCG@3": 0.6590018048024133,
+          "Any-Hit@10": 1,
+          "Full-Hit@10": 1
+        }
+      }
+    ],
+    "methods": {
+      "0": {
+        "metrics": {
+          "Full-Hit@1": {
+            "numerator": 1,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.1
+          },
+          "Full-Hit@3": {
+            "numerator": 4,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.4
+          },
+          "Any-Hit@3": {
+            "numerator": 4,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.4
+          },
+          "Pool-NDCG@3": {
+            "numerator": 2.6522257821857775,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.26522257821857775
+          },
+          "Any-Hit@10": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "Full-Hit@10": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          }
+        }
+      },
+      "2": {
+        "metrics": {
+          "Full-Hit@1": {
+            "numerator": 1,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.1
+          },
+          "Full-Hit@3": {
+            "numerator": 3,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.3
+          },
+          "Any-Hit@3": {
+            "numerator": 5,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.5
+          },
+          "Pool-NDCG@3": {
+            "numerator": 3.289931558373871,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.3289931558373871
+          },
+          "Any-Hit@10": {
+            "numerator": 8,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.8
+          },
+          "Full-Hit@10": {
+            "numerator": 5,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.5
+          }
+        }
+      },
+      "3": {
+        "metrics": {
+          "Full-Hit@1": {
+            "numerator": 1,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.1
+          },
+          "Full-Hit@3": {
+            "numerator": 3,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.3
+          },
+          "Any-Hit@3": {
+            "numerator": 5,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.5
+          },
+          "Pool-NDCG@3": {
+            "numerator": 3.289931558373871,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.3289931558373871
+          },
+          "Any-Hit@10": {
+            "numerator": 9,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.9
+          },
+          "Full-Hit@10": {
+            "numerator": 5,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.5
+          }
+        }
+      },
+      "5": {
+        "metrics": {
+          "Full-Hit@1": {
+            "numerator": 1,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.1
+          },
+          "Full-Hit@3": {
+            "numerator": 3,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.3
+          },
+          "Any-Hit@3": {
+            "numerator": 5,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.5
+          },
+          "Pool-NDCG@3": {
+            "numerator": 3.289931558373871,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.3289931558373871
+          },
+          "Any-Hit@10": {
+            "numerator": 9,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.9
+          },
+          "Full-Hit@10": {
+            "numerator": 4,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.4
+          }
+        }
+      }
+    },
+    "source": "synthetic_fixture"
+  },
+  "clip-rrf": {
+    "rows": [
+      {
+        "id": "2025年3月1日 标题揭示",
+        "method": "Lexical",
+        "gold": 0,
+        "order": [
+          0
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2025年3月1日 标题揭示",
+        "method": "Intent",
+        "gold": 0,
+        "order": [
+          0
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2025年3月1日 标题揭示",
+        "method": "Visual",
+        "gold": 0,
+        "order": [
+          0
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2025年3月1日 标题揭示",
+        "method": "Motion",
+        "gold": 0,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2025年3月1日 标题揭示",
+        "method": "RRF",
+        "gold": 0,
+        "order": [
+          0
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "v2.1 和 v3.2 卡片翻转",
+        "method": "Lexical",
+        "gold": 1,
+        "order": [
+          1
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "v2.1 和 v3.2 卡片翻转",
+        "method": "Intent",
+        "gold": 1,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "v2.1 和 v3.2 卡片翻转",
+        "method": "Visual",
+        "gold": 1,
+        "order": [
+          1
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "v2.1 和 v3.2 卡片翻转",
+        "method": "Motion",
+        "gold": 1,
+        "order": [
+          1
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "v2.1 和 v3.2 卡片翻转",
+        "method": "RRF",
+        "gold": 1,
+        "order": [
+          1
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2024年12月31日 旅途",
+        "method": "Lexical",
+        "gold": 2,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2024年12月31日 旅途",
+        "method": "Intent",
+        "gold": 2,
+        "order": [
+          2
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2024年12月31日 旅途",
+        "method": "Visual",
+        "gold": 2,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2024年12月31日 旅途",
+        "method": "Motion",
+        "gold": 2,
+        "order": [
+          2
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "2024年12月31日 旅途",
+        "method": "RRF",
+        "gold": 2,
+        "order": [
+          2
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "GPT-4.1 与 GPT-5.2 发布",
+        "method": "Lexical",
+        "gold": 0,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "GPT-4.1 与 GPT-5.2 发布",
+        "method": "Intent",
+        "gold": 0,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "GPT-4.1 与 GPT-5.2 发布",
+        "method": "Visual",
+        "gold": 0,
+        "order": [
+          0
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "GPT-4.1 与 GPT-5.2 发布",
+        "method": "Motion",
+        "gold": 0,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "GPT-4.1 与 GPT-5.2 发布",
+        "method": "RRF",
+        "gold": 0,
+        "order": [
+          0
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": 1
+        }
+      },
+      {
+        "id": "耗时从2秒到5秒",
+        "method": "Lexical",
+        "gold": 3,
+        "order": [
+          3
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "耗时从2秒到5秒",
+        "method": "Intent",
+        "gold": 3,
+        "order": [
+          3
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "耗时从2秒到5秒",
+        "method": "Visual",
+        "gold": 3,
+        "order": [
+          3
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "耗时从2秒到5秒",
+        "method": "Motion",
+        "gold": 3,
+        "order": [
+          1
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "耗时从2秒到5秒",
+        "method": "RRF",
+        "gold": 3,
+        "order": [
+          3,
+          1
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "条形图展示销量",
+        "method": "Lexical",
+        "gold": 3,
+        "order": [
+          3
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "条形图展示销量",
+        "method": "Intent",
+        "gold": 3,
+        "order": [
+          3
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "条形图展示销量",
+        "method": "Visual",
+        "gold": 3,
+        "order": [
+          4
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "条形图展示销量",
+        "method": "Motion",
+        "gold": 3,
+        "order": [
+          3
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "条形图展示销量",
+        "method": "RRF",
+        "gold": 3,
+        "order": [
+          3,
+          4
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "先后展开任务",
+        "method": "Lexical",
+        "gold": 4,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "先后展开任务",
+        "method": "Intent",
+        "gold": 4,
+        "order": [
+          4
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "先后展开任务",
+        "method": "Visual",
+        "gold": 4,
+        "order": [
+          1
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "先后展开任务",
+        "method": "Motion",
+        "gold": 4,
+        "order": [
+          4
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "先后展开任务",
+        "method": "RRF",
+        "gold": 4,
+        "order": [
+          4,
+          1
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "地图路线局部高亮",
+        "method": "Lexical",
+        "gold": 5,
+        "order": [
+          5,
+          2
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "地图路线局部高亮",
+        "method": "Intent",
+        "gold": 5,
+        "order": [
+          5
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "地图路线局部高亮",
+        "method": "Visual",
+        "gold": 5,
+        "order": [
+          2
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "地图路线局部高亮",
+        "method": "Motion",
+        "gold": 5,
+        "order": [
+          5
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "地图路线局部高亮",
+        "method": "RRF",
+        "gold": 5,
+        "order": [
+          5,
+          2
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "卡片翻转展示分步流程",
+        "method": "Lexical",
+        "gold": 4,
+        "order": [
+          1,
+          4
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "卡片翻转展示分步流程",
+        "method": "Intent",
+        "gold": 4,
+        "order": [
+          1
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "卡片翻转展示分步流程",
+        "method": "Visual",
+        "gold": 4,
+        "order": [
+          4
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "卡片翻转展示分步流程",
+        "method": "Motion",
+        "gold": 4,
+        "order": [
+          1
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "卡片翻转展示分步流程",
+        "method": "RRF",
+        "gold": 4,
+        "order": [
+          1,
+          4
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "沿线行进",
+        "method": "Lexical",
+        "gold": 2,
+        "order": [],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "沿线行进",
+        "method": "Intent",
+        "gold": 2,
+        "order": [
+          0
+        ],
+        "scores": {
+          "Hit@1": 0,
+          "Hit@3": 0,
+          "MRR@3": 0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "沿线行进",
+        "method": "Visual",
+        "gold": 2,
+        "order": [
+          2
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "沿线行进",
+        "method": "Motion",
+        "gold": 2,
+        "order": [
+          2
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      },
+      {
+        "id": "沿线行进",
+        "method": "RRF",
+        "gold": 2,
+        "order": [
+          2,
+          0
+        ],
+        "scores": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Chart-block": null
+        }
+      }
+    ],
+    "methods": {
+      "Lexical": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 5,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.5
+          },
+          "Hit@3": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "MRR@3": {
+            "numerator": 5.5,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.55
+          },
+          "Chart-block": {
+            "numerator": 4,
+            "denominator": 4,
+            "applicable": 4,
+            "unknown": 0,
+            "value": 1.0
+          }
+        }
+      },
+      "Intent": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "Hit@3": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "MRR@3": {
+            "numerator": 6.0,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "Chart-block": {
+            "numerator": 4,
+            "denominator": 4,
+            "applicable": 4,
+            "unknown": 0,
+            "value": 1.0
+          }
+        }
+      },
+      "Visual": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "Hit@3": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "MRR@3": {
+            "numerator": 6.0,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "Chart-block": {
+            "numerator": 4,
+            "denominator": 4,
+            "applicable": 4,
+            "unknown": 0,
+            "value": 1.0
+          }
+        }
+      },
+      "Motion": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "Hit@3": {
+            "numerator": 6,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "MRR@3": {
+            "numerator": 6.0,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.6
+          },
+          "Chart-block": {
+            "numerator": 4,
+            "denominator": 4,
+            "applicable": 4,
+            "unknown": 0,
+            "value": 1.0
+          }
+        }
+      },
+      "RRF": {
+        "metrics": {
+          "Hit@1": {
+            "numerator": 9,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.9
+          },
+          "Hit@3": {
+            "numerator": 10,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 1.0
+          },
+          "MRR@3": {
+            "numerator": 9.5,
+            "denominator": 10,
+            "applicable": 10,
+            "unknown": 0,
+            "value": 0.95
+          },
+          "Chart-block": {
+            "numerator": 4,
+            "denominator": 4,
+            "applicable": 4,
+            "unknown": 0,
+            "value": 1.0
+          }
+        }
+      }
+    },
+    "source": "synthetic_fixture"
+  },
   "recorded-replay": {
     "states": {
       "41": "completed",
@@ -182,7 +2494,7 @@
         "expected": "wait_user",
         "actual": "wait_user",
         "passed": true,
-        "ms": 171.0
+        "ms": 156.0
       },
       {
         "name": "已复现语法错误",
@@ -190,7 +2502,7 @@
         "expected": "repair_source",
         "actual": "repair_source",
         "passed": true,
-        "ms": 79.0
+        "ms": 78.0
       },
       {
         "name": "中断优先于修复",
@@ -476,6 +2788,581 @@
         "applicable": 12,
         "unknown": 0,
         "value": 1.0
+      }
+    },
+    "source": "synthetic_fixture"
+  },
+  "memory-budget": {
+    "rows": [
+      {
+        "id": 1,
+        "method": "legacy_top3",
+        "slice": "orthogonal_relevance",
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 36
+      },
+      {
+        "id": 2,
+        "method": "legacy_top3",
+        "slice": "orthogonal_relevance",
+        "targets": [
+          "transition"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 36
+      },
+      {
+        "id": 3,
+        "method": "legacy_top3",
+        "slice": "orthogonal_relevance",
+        "targets": [
+          "timing",
+          "transition"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 36
+      },
+      {
+        "id": 4,
+        "method": "legacy_top3",
+        "slice": "pinned_protection",
+        "targets": [
+          "entry",
+          "focus",
+          "layout",
+          "timing",
+          "motion",
+          "color"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 0
+      },
+      {
+        "id": 5,
+        "method": "legacy_top3",
+        "slice": "pinned_protection",
+        "targets": [
+          "entry",
+          "focus",
+          "layout",
+          "motion",
+          "color"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 0
+      },
+      {
+        "id": 6,
+        "method": "legacy_top3",
+        "slice": "pinned_protection",
+        "targets": [
+          "entry",
+          "focus",
+          "layout",
+          "timing",
+          "motion",
+          "color"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 0
+      },
+      {
+        "id": 7,
+        "method": "legacy_top3",
+        "slice": "byte_knapsack",
+        "targets": [
+          "timing",
+          "transition"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "timing"
+        ],
+        "soft_bytes": 840
+      },
+      {
+        "id": 8,
+        "method": "legacy_top3",
+        "slice": "byte_knapsack",
+        "targets": [
+          "timing",
+          "motion"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "timing"
+        ],
+        "soft_bytes": 840
+      },
+      {
+        "id": 9,
+        "method": "legacy_top3",
+        "slice": "byte_knapsack",
+        "targets": [
+          "timing",
+          "color"
+        ],
+        "selected": [
+          "color",
+          "entry",
+          "timing"
+        ],
+        "soft_bytes": 900
+      },
+      {
+        "id": 10,
+        "method": "legacy_top3",
+        "slice": "conflict_and_gate_invariance",
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "timing"
+        ],
+        "soft_bytes": 18
+      },
+      {
+        "id": 11,
+        "method": "legacy_top3",
+        "slice": "conflict_and_gate_invariance",
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "timing"
+        ],
+        "soft_bytes": 18
+      },
+      {
+        "id": 12,
+        "method": "legacy_top3",
+        "slice": "conflict_and_gate_invariance",
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "timing"
+        ],
+        "soft_bytes": 18
+      },
+      {
+        "id": 13,
+        "method": "legacy_top3",
+        "slice": "synonym_structured_targets",
+        "text": "略作停顿",
+        "action_targets": [
+          "timing"
+        ],
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 36
+      },
+      {
+        "id": 14,
+        "method": "legacy_top3",
+        "slice": "synonym_structured_targets",
+        "text": "镜头溶接",
+        "action_targets": [
+          "transition"
+        ],
+        "targets": [
+          "transition"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 36
+      },
+      {
+        "id": 15,
+        "method": "legacy_top3",
+        "slice": "synonym_structured_targets",
+        "text": "沿弧线掠过",
+        "action_targets": [
+          "motion"
+        ],
+        "targets": [
+          "motion"
+        ],
+        "selected": [
+          "entry",
+          "focus",
+          "layout"
+        ],
+        "soft_bytes": 36
+      },
+      {
+        "id": 1,
+        "method": "tiered_utility_budget",
+        "slice": "orthogonal_relevance",
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "focus",
+          "layout",
+          "timing"
+        ],
+        "soft_bytes": 42
+      },
+      {
+        "id": 2,
+        "method": "tiered_utility_budget",
+        "slice": "orthogonal_relevance",
+        "targets": [
+          "transition"
+        ],
+        "selected": [
+          "focus",
+          "layout",
+          "transition"
+        ],
+        "soft_bytes": 42
+      },
+      {
+        "id": 3,
+        "method": "tiered_utility_budget",
+        "slice": "orthogonal_relevance",
+        "targets": [
+          "timing",
+          "transition"
+        ],
+        "selected": [
+          "focus",
+          "timing",
+          "transition"
+        ],
+        "soft_bytes": 48
+      },
+      {
+        "id": 4,
+        "method": "tiered_utility_budget",
+        "slice": "pinned_protection",
+        "targets": [
+          "entry",
+          "focus",
+          "layout",
+          "timing",
+          "motion",
+          "color"
+        ],
+        "selected": [
+          "color",
+          "entry",
+          "focus",
+          "layout",
+          "motion",
+          "timing"
+        ],
+        "soft_bytes": 24
+      },
+      {
+        "id": 5,
+        "method": "tiered_utility_budget",
+        "slice": "pinned_protection",
+        "targets": [
+          "entry",
+          "focus",
+          "layout",
+          "motion",
+          "color"
+        ],
+        "selected": [
+          "color",
+          "entry",
+          "focus",
+          "layout",
+          "motion"
+        ],
+        "soft_bytes": 24
+      },
+      {
+        "id": 6,
+        "method": "tiered_utility_budget",
+        "slice": "pinned_protection",
+        "targets": [
+          "entry",
+          "focus",
+          "layout",
+          "timing",
+          "motion",
+          "color"
+        ],
+        "selected": [
+          "color",
+          "entry",
+          "focus",
+          "layout",
+          "motion",
+          "timing"
+        ],
+        "soft_bytes": 24
+      },
+      {
+        "id": 7,
+        "method": "tiered_utility_budget",
+        "slice": "byte_knapsack",
+        "targets": [
+          "timing",
+          "transition"
+        ],
+        "selected": [
+          "focus",
+          "timing",
+          "transition"
+        ],
+        "soft_bytes": 228
+      },
+      {
+        "id": 8,
+        "method": "tiered_utility_budget",
+        "slice": "byte_knapsack",
+        "targets": [
+          "timing",
+          "motion"
+        ],
+        "selected": [
+          "focus",
+          "motion",
+          "timing"
+        ],
+        "soft_bytes": 192
+      },
+      {
+        "id": 9,
+        "method": "tiered_utility_budget",
+        "slice": "byte_knapsack",
+        "targets": [
+          "timing",
+          "color"
+        ],
+        "selected": [
+          "color",
+          "focus",
+          "timing"
+        ],
+        "soft_bytes": 192
+      },
+      {
+        "id": 10,
+        "method": "tiered_utility_budget",
+        "slice": "conflict_and_gate_invariance",
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "timing"
+        ],
+        "soft_bytes": 18
+      },
+      {
+        "id": 11,
+        "method": "tiered_utility_budget",
+        "slice": "conflict_and_gate_invariance",
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "timing"
+        ],
+        "soft_bytes": 18
+      },
+      {
+        "id": 12,
+        "method": "tiered_utility_budget",
+        "slice": "conflict_and_gate_invariance",
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "timing"
+        ],
+        "soft_bytes": 18
+      },
+      {
+        "id": 13,
+        "method": "tiered_utility_budget",
+        "slice": "synonym_structured_targets",
+        "text": "略作停顿",
+        "action_targets": [
+          "timing"
+        ],
+        "targets": [
+          "timing"
+        ],
+        "selected": [
+          "focus",
+          "layout",
+          "timing"
+        ],
+        "soft_bytes": 42
+      },
+      {
+        "id": 14,
+        "method": "tiered_utility_budget",
+        "slice": "synonym_structured_targets",
+        "text": "镜头溶接",
+        "action_targets": [
+          "transition"
+        ],
+        "targets": [
+          "transition"
+        ],
+        "selected": [
+          "focus",
+          "layout",
+          "transition"
+        ],
+        "soft_bytes": 42
+      },
+      {
+        "id": 15,
+        "method": "tiered_utility_budget",
+        "slice": "synonym_structured_targets",
+        "text": "沿弧线掠过",
+        "action_targets": [
+          "motion"
+        ],
+        "targets": [
+          "motion"
+        ],
+        "selected": [
+          "focus",
+          "layout",
+          "motion"
+        ],
+        "soft_bytes": 36
+      }
+    ],
+    "methods": {
+      "legacy_top3": {
+        "metrics": {
+          "target_rule_recall": {
+            "numerator": 16,
+            "denominator": 33,
+            "applicable": 33,
+            "unknown": 0,
+            "value": 0.48484848484848486
+          },
+          "pinned_retention_rate": {
+            "numerator": 9,
+            "denominator": 11,
+            "applicable": 11,
+            "unknown": 0,
+            "value": 0.8181818181818182
+          },
+          "effective_budget_utilization": {
+            "numerator": 450,
+            "denominator": 10800,
+            "applicable": 10800,
+            "unknown": 0,
+            "value": 0.041666666666666664
+          },
+          "over_budget_rate": {
+            "numerator": 3,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.2
+          },
+          "synonym_recall": {
+            "numerator": 0,
+            "denominator": 3,
+            "applicable": 3,
+            "unknown": 0,
+            "value": 0.0
+          },
+          "gate_accuracy": {
+            "numerator": 3,
+            "denominator": 3,
+            "applicable": 3,
+            "unknown": 0,
+            "value": 1.0
+          }
+        }
+      },
+      "tiered_utility_budget": {
+        "metrics": {
+          "target_rule_recall": {
+            "numerator": 33,
+            "denominator": 33,
+            "applicable": 33,
+            "unknown": 0,
+            "value": 1.0
+          },
+          "pinned_retention_rate": {
+            "numerator": 11,
+            "denominator": 11,
+            "applicable": 11,
+            "unknown": 0,
+            "value": 1.0
+          },
+          "effective_budget_utilization": {
+            "numerator": 822,
+            "denominator": 10800,
+            "applicable": 10800,
+            "unknown": 0,
+            "value": 0.07611111111111112
+          },
+          "over_budget_rate": {
+            "numerator": 0,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.0
+          },
+          "synonym_recall": {
+            "numerator": 3,
+            "denominator": 3,
+            "applicable": 3,
+            "unknown": 0,
+            "value": 1.0
+          },
+          "gate_accuracy": {
+            "numerator": 3,
+            "denominator": 3,
+            "applicable": 3,
+            "unknown": 0,
+            "value": 1.0
+          }
+        }
       }
     },
     "source": "synthetic_fixture"
@@ -828,7 +3715,7 @@
         "id": "q01",
         "slice": "contrast",
         "method": "cosine",
-        "ms": 0.0005,
+        "ms": 0.0013,
         "order": [
           0,
           1,
@@ -853,7 +3740,7 @@
         "id": "q01",
         "slice": "contrast",
         "method": "asr",
-        "ms": 0.0005,
+        "ms": 0.0018,
         "order": [
           0,
           4,
@@ -878,7 +3765,7 @@
         "id": "q01",
         "slice": "contrast",
         "method": "rrf10",
-        "ms": 0.0263,
+        "ms": 0.0458,
         "order": [
           0,
           1,
@@ -903,7 +3790,7 @@
         "id": "q01",
         "slice": "contrast",
         "method": "rrf60",
-        "ms": 0.009,
+        "ms": 0.0238,
         "order": [
           0,
           1,
@@ -928,7 +3815,7 @@
         "id": "q01",
         "slice": "contrast",
         "method": "weighted",
-        "ms": 0.0066,
+        "ms": 0.0123,
         "order": [
           0,
           1,
@@ -953,7 +3840,7 @@
         "id": "q01",
         "slice": "contrast",
         "method": "qwen3",
-        "ms": 0.0015,
+        "ms": 0.003,
         "order": [
           0,
           7,
@@ -978,7 +3865,7 @@
         "id": "q01",
         "slice": "contrast",
         "method": "fallback",
-        "ms": 0.0003,
+        "ms": 0.0004,
         "order": [
           0,
           1,
@@ -1003,7 +3890,7 @@
         "id": "q02",
         "slice": "contrast",
         "method": "cosine",
-        "ms": 0.0002,
+        "ms": 0.0005,
         "order": [
           0,
           1,
@@ -1028,7 +3915,7 @@
         "id": "q02",
         "slice": "contrast",
         "method": "asr",
-        "ms": 0.0003,
+        "ms": 0.0007,
         "order": [
           3,
           5,
@@ -1053,7 +3940,7 @@
         "id": "q02",
         "slice": "contrast",
         "method": "rrf10",
-        "ms": 0.0069,
+        "ms": 0.0165,
         "order": [
           0,
           3,
@@ -1078,7 +3965,7 @@
         "id": "q02",
         "slice": "contrast",
         "method": "rrf60",
-        "ms": 0.006,
+        "ms": 0.0144,
         "order": [
           0,
           3,
@@ -1103,7 +3990,7 @@
         "id": "q02",
         "slice": "contrast",
         "method": "weighted",
-        "ms": 0.0058,
+        "ms": 0.0138,
         "order": [
           0,
           3,
@@ -1128,7 +4015,7 @@
         "id": "q02",
         "slice": "contrast",
         "method": "qwen3",
-        "ms": 0.001,
+        "ms": 0.0021,
         "order": [
           3,
           0,
@@ -1153,7 +4040,7 @@
         "id": "q02",
         "slice": "contrast",
         "method": "fallback",
-        "ms": 0.0003,
+        "ms": 0.0004,
         "order": [
           0,
           1,
@@ -1178,7 +4065,7 @@
         "id": "q03",
         "slice": "contrast",
         "method": "cosine",
-        "ms": 0.0003,
+        "ms": 0.0004,
         "order": [
           0,
           1,
@@ -1203,7 +4090,7 @@
         "id": "q03",
         "slice": "contrast",
         "method": "asr",
-        "ms": 0.0003,
+        "ms": 0.0004,
         "order": [
           7,
           4,
@@ -1229,7 +4116,7 @@
         "id": "q03",
         "slice": "contrast",
         "method": "rrf10",
-        "ms": 0.0071,
+        "ms": 0.0159,
         "order": [
           1,
           4,
@@ -1254,7 +4141,7 @@
         "id": "q03",
         "slice": "contrast",
         "method": "rrf60",
-        "ms": 0.006,
+        "ms": 0.0132,
         "order": [
           1,
           4,
@@ -1279,7 +4166,7 @@
         "id": "q03",
         "slice": "contrast",
         "method": "weighted",
-        "ms": 0.0055,
+        "ms": 0.0131,
         "order": [
           1,
           0,
@@ -1304,7 +4191,7 @@
         "id": "q03",
         "slice": "contrast",
         "method": "qwen3",
-        "ms": 0.0007,
+        "ms": 0.0017,
         "order": [
           1,
           0,
@@ -1329,7 +4216,7 @@
         "id": "q03",
         "slice": "contrast",
         "method": "fallback",
-        "ms": 0.0001,
+        "ms": 0.0004,
         "order": [
           0,
           1,
@@ -1354,7 +4241,7 @@
         "id": "q04",
         "slice": "selection",
         "method": "cosine",
-        "ms": 0.0001,
+        "ms": 0.0003,
         "order": [
           0,
           1,
@@ -1379,7 +4266,7 @@
         "id": "q04",
         "slice": "selection",
         "method": "asr",
-        "ms": 0.0002,
+        "ms": 0.0004,
         "order": [
           1,
           5,
@@ -1404,7 +4291,7 @@
         "id": "q04",
         "slice": "selection",
         "method": "rrf10",
-        "ms": 0.0055,
+        "ms": 0.0136,
         "order": [
           1,
           0,
@@ -1429,7 +4316,7 @@
         "id": "q04",
         "slice": "selection",
         "method": "rrf60",
-        "ms": 0.0053,
+        "ms": 0.0122,
         "order": [
           1,
           0,
@@ -1454,7 +4341,7 @@
         "id": "q04",
         "slice": "selection",
         "method": "weighted",
-        "ms": 0.0056,
+        "ms": 0.0136,
         "order": [
           1,
           0,
@@ -1479,7 +4366,7 @@
         "id": "q04",
         "slice": "selection",
         "method": "qwen3",
-        "ms": 0.0005,
+        "ms": 0.0018,
         "order": [
           1,
           0,
@@ -1504,7 +4391,7 @@
         "id": "q04",
         "slice": "selection",
         "method": "fallback",
-        "ms": 0.0001,
+        "ms": 0.0003,
         "order": [
           0,
           1,
@@ -1529,7 +4416,7 @@
         "id": "q05",
         "slice": "selection",
         "method": "cosine",
-        "ms": 0.0001,
+        "ms": 0.0003,
         "order": [
           0,
           1,
@@ -1554,7 +4441,7 @@
         "id": "q05",
         "slice": "selection",
         "method": "asr",
-        "ms": 0.0001,
+        "ms": 0.0004,
         "order": [
           0,
           4,
@@ -1579,7 +4466,7 @@
         "id": "q05",
         "slice": "selection",
         "method": "rrf10",
-        "ms": 0.0057,
+        "ms": 0.0139,
         "order": [
           0,
           4,
@@ -1604,7 +4491,7 @@
         "id": "q05",
         "slice": "selection",
         "method": "rrf60",
-        "ms": 0.0053,
+        "ms": 0.0144,
         "order": [
           0,
           4,
@@ -1629,7 +4516,7 @@
         "id": "q05",
         "slice": "selection",
         "method": "weighted",
-        "ms": 0.0059,
+        "ms": 0.0132,
         "order": [
           0,
           1,
@@ -1654,7 +4541,7 @@
         "id": "q05",
         "slice": "selection",
         "method": "qwen3",
-        "ms": 0.0006,
+        "ms": 0.0012,
         "order": [
           2,
           3,
@@ -1679,7 +4566,7 @@
         "id": "q05",
         "slice": "selection",
         "method": "fallback",
-        "ms": 0.0001,
+        "ms": 0.0003,
         "order": [
           0,
           1,
@@ -1704,7 +4591,7 @@
         "id": "q06",
         "slice": "selection",
         "method": "cosine",
-        "ms": 0.0001,
+        "ms": 0.0004,
         "order": [
           0,
           1,
@@ -1729,7 +4616,7 @@
         "id": "q06",
         "slice": "selection",
         "method": "asr",
-        "ms": 0.0003,
+        "ms": 0.0005,
         "order": [
           3,
           8,
@@ -1754,7 +4641,7 @@
         "id": "q06",
         "slice": "selection",
         "method": "rrf10",
-        "ms": 0.0055,
+        "ms": 0.0128,
         "order": [
           0,
           3,
@@ -1779,7 +4666,7 @@
         "id": "q06",
         "slice": "selection",
         "method": "rrf60",
-        "ms": 0.0052,
+        "ms": 0.0147,
         "order": [
           0,
           3,
@@ -1804,7 +4691,7 @@
         "id": "q06",
         "slice": "selection",
         "method": "weighted",
-        "ms": 0.0052,
+        "ms": 0.013,
         "order": [
           0,
           1,
@@ -1829,7 +4716,7 @@
         "id": "q06",
         "slice": "selection",
         "method": "qwen3",
-        "ms": 0.0006,
+        "ms": 0.0012,
         "order": [
           0,
           3,
@@ -1854,7 +4741,7 @@
         "id": "q06",
         "slice": "selection",
         "method": "fallback",
-        "ms": 0.0002,
+        "ms": 0.0003,
         "order": [
           0,
           1,
@@ -1879,7 +4766,7 @@
         "id": "q07",
         "slice": "steps",
         "method": "cosine",
-        "ms": 0.0001,
+        "ms": 0.0004,
         "order": [
           0,
           1,
@@ -1904,7 +4791,7 @@
         "id": "q07",
         "slice": "steps",
         "method": "asr",
-        "ms": 0.0002,
+        "ms": 0.0004,
         "order": [
           4,
           6,
@@ -1929,7 +4816,7 @@
         "id": "q07",
         "slice": "steps",
         "method": "rrf10",
-        "ms": 0.0068,
+        "ms": 0.0151,
         "order": [
           1,
           0,
@@ -1954,7 +4841,7 @@
         "id": "q07",
         "slice": "steps",
         "method": "rrf60",
-        "ms": 0.0057,
+        "ms": 0.0084,
         "order": [
           1,
           0,
@@ -1979,7 +4866,7 @@
         "id": "q07",
         "slice": "steps",
         "method": "weighted",
-        "ms": 0.0056,
+        "ms": 0.0072,
         "order": [
           0,
           1,
@@ -2004,7 +4891,7 @@
         "id": "q07",
         "slice": "steps",
         "method": "qwen3",
-        "ms": 0.0006,
+        "ms": 0.0008,
         "order": [
           6,
           0,
@@ -2104,7 +4991,7 @@
         "id": "q08",
         "slice": "steps",
         "method": "rrf10",
-        "ms": 0.0061,
+        "ms": 0.0089,
         "order": [
           0,
           3,
@@ -2129,7 +5016,7 @@
         "id": "q08",
         "slice": "steps",
         "method": "rrf60",
-        "ms": 0.0053,
+        "ms": 0.0077,
         "order": [
           0,
           3,
@@ -2154,7 +5041,7 @@
         "id": "q08",
         "slice": "steps",
         "method": "weighted",
-        "ms": 0.0052,
+        "ms": 0.0082,
         "order": [
           0,
           3,
@@ -2179,7 +5066,7 @@
         "id": "q08",
         "slice": "steps",
         "method": "qwen3",
-        "ms": 0.0006,
+        "ms": 0.0009,
         "order": [
           7,
           0,
@@ -2229,7 +5116,7 @@
         "id": "q09",
         "slice": "steps",
         "method": "cosine",
-        "ms": 0.0003,
+        "ms": 0.0002,
         "order": [
           0,
           1,
@@ -2254,7 +5141,7 @@
         "id": "q09",
         "slice": "steps",
         "method": "asr",
-        "ms": 0.0001,
+        "ms": 0.0003,
         "order": [
           8,
           0,
@@ -2279,7 +5166,7 @@
         "id": "q09",
         "slice": "steps",
         "method": "rrf10",
-        "ms": 0.0063,
+        "ms": 0.0092,
         "order": [
           0,
           8,
@@ -2304,7 +5191,7 @@
         "id": "q09",
         "slice": "steps",
         "method": "rrf60",
-        "ms": 0.0057,
+        "ms": 0.0082,
         "order": [
           0,
           3,
@@ -2329,7 +5216,7 @@
         "id": "q09",
         "slice": "steps",
         "method": "weighted",
-        "ms": 0.0056,
+        "ms": 0.0087,
         "order": [
           0,
           1,
@@ -2379,6 +5266,31 @@
         "id": "q09",
         "slice": "steps",
         "method": "fallback",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "cosine",
         "ms": 0.0002,
         "order": [
           0,
@@ -2403,31 +5315,6 @@
       {
         "id": "q10",
         "slice": "composition",
-        "method": "cosine",
-        "ms": 0.0004,
-        "order": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q10",
-        "slice": "composition",
         "method": "asr",
         "ms": 0.0003,
         "order": [
@@ -2454,387 +5341,387 @@
         "id": "q10",
         "slice": "composition",
         "method": "rrf10",
-        "ms": 0.009,
-        "order": [
-          0,
-          3,
-          1,
-          2,
-          4,
-          6,
-          5,
-          7,
-          9,
-          8
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q10",
-        "slice": "composition",
-        "method": "rrf60",
-        "ms": 0.0282,
-        "order": [
-          0,
-          3,
-          1,
-          2,
-          4,
-          6,
-          5,
-          7,
-          9,
-          8
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q10",
-        "slice": "composition",
-        "method": "weighted",
-        "ms": 0.0487,
-        "order": [
-          0,
-          1,
-          3,
-          2,
-          4,
-          6,
-          5,
-          7,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q10",
-        "slice": "composition",
-        "method": "qwen3",
-        "ms": 0.0039,
-        "order": [
-          5,
-          4,
-          1,
-          2,
-          0,
-          3,
-          6,
-          9,
-          8,
-          7
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q10",
-        "slice": "composition",
-        "method": "fallback",
-        "ms": 0.0008,
-        "order": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q11",
-        "slice": "composition",
-        "method": "cosine",
-        "ms": 0.0008,
-        "order": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q11",
-        "slice": "composition",
-        "method": "asr",
-        "ms": 0.0005,
-        "order": [
-          0,
-          4,
-          2,
-          7,
-          5,
-          3,
-          6,
-          8,
-          1,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q11",
-        "slice": "composition",
-        "method": "rrf10",
-        "ms": 0.0171,
-        "order": [
-          0,
-          2,
-          4,
-          1,
-          3,
-          5,
-          7,
-          6,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q11",
-        "slice": "composition",
-        "method": "rrf60",
-        "ms": 0.0122,
-        "order": [
-          0,
-          2,
-          4,
-          3,
-          1,
-          5,
-          7,
-          6,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q11",
-        "slice": "composition",
-        "method": "weighted",
-        "ms": 0.0098,
-        "order": [
-          0,
-          2,
-          4,
-          1,
-          3,
-          5,
-          7,
-          6,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q11",
-        "slice": "composition",
-        "method": "qwen3",
-        "ms": 0.0016,
-        "order": [
-          4,
-          1,
-          8,
-          2,
-          7,
-          0,
-          5,
-          6,
-          9,
-          3
-        ],
-        "metrics": {
-          "Hit@1": 0,
-          "Hit@3": 1,
-          "MRR@3": 0.5,
-          "Pool-NDCG@3": null
-        },
-        "paired": "loss",
-        "cause": "positive_demoted"
-      },
-      {
-        "id": "q11",
-        "slice": "composition",
-        "method": "fallback",
-        "ms": 0.0003,
-        "order": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": 1,
-          "Hit@3": 1,
-          "MRR@3": 1.0,
-          "Pool-NDCG@3": null
-        },
-        "paired": "tie"
-      },
-      {
-        "id": "q12",
-        "slice": "composition",
-        "method": "cosine",
-        "ms": 0.0004,
-        "order": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
-        "metrics": {
-          "Hit@1": null,
-          "Hit@3": null,
-          "MRR@3": null,
-          "Pool-NDCG@3": null
-        },
-        "paired": "unknown"
-      },
-      {
-        "id": "q12",
-        "slice": "composition",
-        "method": "asr",
-        "ms": 0.0004,
-        "order": [
-          3,
-          4,
-          1,
-          0,
-          5,
-          8,
-          9,
-          7,
-          6,
-          2
-        ],
-        "metrics": {
-          "Hit@1": null,
-          "Hit@3": null,
-          "MRR@3": null,
-          "Pool-NDCG@3": null
-        },
-        "paired": "unknown"
-      },
-      {
-        "id": "q12",
-        "slice": "composition",
-        "method": "rrf10",
-        "ms": 0.011,
-        "order": [
-          0,
-          3,
-          1,
-          4,
-          5,
-          2,
-          8,
-          6,
-          7,
-          9
-        ],
-        "metrics": {
-          "Hit@1": null,
-          "Hit@3": null,
-          "MRR@3": null,
-          "Pool-NDCG@3": null
-        },
-        "paired": "unknown"
-      },
-      {
-        "id": "q12",
-        "slice": "composition",
-        "method": "rrf60",
         "ms": 0.0094,
         "order": [
           0,
           3,
           1,
+          2,
+          4,
+          6,
+          5,
+          7,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "rrf60",
+        "ms": 0.0076,
+        "order": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          6,
+          5,
+          7,
+          9,
+          8
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "weighted",
+        "ms": 0.0086,
+        "order": [
+          0,
+          1,
+          3,
+          2,
+          4,
+          6,
+          5,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "qwen3",
+        "ms": 0.0008,
+        "order": [
+          5,
+          4,
+          1,
+          2,
+          0,
+          3,
+          6,
+          9,
+          8,
+          7
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q10",
+        "slice": "composition",
+        "method": "fallback",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "cosine",
+        "ms": 0.0003,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "asr",
+        "ms": 0.0003,
+        "order": [
+          0,
+          4,
+          2,
+          7,
+          5,
+          3,
+          6,
+          8,
+          1,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "rrf10",
+        "ms": 0.0096,
+        "order": [
+          0,
+          2,
+          4,
+          1,
+          3,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "rrf60",
+        "ms": 0.0062,
+        "order": [
+          0,
+          2,
+          4,
+          3,
+          1,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "weighted",
+        "ms": 0.0054,
+        "order": [
+          0,
+          2,
+          4,
+          1,
+          3,
+          5,
+          7,
+          6,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "qwen3",
+        "ms": 0.0005,
+        "order": [
+          4,
+          1,
+          8,
+          2,
+          7,
+          0,
+          5,
+          6,
+          9,
+          3
+        ],
+        "metrics": {
+          "Hit@1": 0,
+          "Hit@3": 1,
+          "MRR@3": 0.5,
+          "Pool-NDCG@3": null
+        },
+        "paired": "loss",
+        "cause": "positive_demoted"
+      },
+      {
+        "id": "q11",
+        "slice": "composition",
+        "method": "fallback",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": 1,
+          "Hit@3": 1,
+          "MRR@3": 1.0,
+          "Pool-NDCG@3": null
+        },
+        "paired": "tie"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "cosine",
+        "ms": 0.0001,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "asr",
+        "ms": 0.0002,
+        "order": [
+          3,
+          4,
+          1,
+          0,
+          5,
+          8,
+          9,
+          7,
+          6,
+          2
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "rrf10",
+        "ms": 0.0074,
+        "order": [
+          0,
+          3,
+          1,
+          4,
+          5,
+          2,
+          8,
+          6,
+          7,
+          9
+        ],
+        "metrics": {
+          "Hit@1": null,
+          "Hit@3": null,
+          "MRR@3": null,
+          "Pool-NDCG@3": null
+        },
+        "paired": "unknown"
+      },
+      {
+        "id": "q12",
+        "slice": "composition",
+        "method": "rrf60",
+        "ms": 0.0053,
+        "order": [
+          0,
+          3,
+          1,
           4,
           5,
           2,
@@ -2855,7 +5742,7 @@
         "id": "q12",
         "slice": "composition",
         "method": "weighted",
-        "ms": 0.0091,
+        "ms": 0.0052,
         "order": [
           0,
           1,
@@ -2880,7 +5767,7 @@
         "id": "q12",
         "slice": "composition",
         "method": "qwen3",
-        "ms": 0.0011,
+        "ms": 0.0006,
         "order": [
           3,
           1,
@@ -2956,7 +5843,7 @@
         "id": "q13",
         "slice": "demo",
         "method": "asr",
-        "ms": 0.0006,
+        "ms": 0.0003,
         "order": [
           7,
           6,
@@ -2982,7 +5869,7 @@
         "id": "q13",
         "slice": "demo",
         "method": "rrf10",
-        "ms": 0.0155,
+        "ms": 0.01,
         "order": [
           0,
           7,
@@ -3008,7 +5895,7 @@
         "id": "q13",
         "slice": "demo",
         "method": "rrf60",
-        "ms": 0.0143,
+        "ms": 0.0136,
         "order": [
           0,
           2,
@@ -3034,7 +5921,7 @@
         "id": "q13",
         "slice": "demo",
         "method": "weighted",
-        "ms": 0.0132,
+        "ms": 0.01,
         "order": [
           0,
           2,
@@ -3060,7 +5947,7 @@
         "id": "q13",
         "slice": "demo",
         "method": "qwen3",
-        "ms": 0.0012,
+        "ms": 0.0013,
         "order": [
           0,
           9,
@@ -3111,7 +5998,7 @@
         "id": "q14",
         "slice": "demo",
         "method": "cosine",
-        "ms": 0.0004,
+        "ms": 0.0003,
         "order": [
           0,
           1,
@@ -3136,7 +6023,7 @@
         "id": "q14",
         "slice": "demo",
         "method": "asr",
-        "ms": 0.0006,
+        "ms": 0.0004,
         "order": [
           4,
           1,
@@ -3161,7 +6048,7 @@
         "id": "q14",
         "slice": "demo",
         "method": "rrf10",
-        "ms": 0.0176,
+        "ms": 0.0143,
         "order": [
           1,
           0,
@@ -3186,7 +6073,7 @@
         "id": "q14",
         "slice": "demo",
         "method": "rrf60",
-        "ms": 0.0262,
+        "ms": 0.008,
         "order": [
           1,
           0,
@@ -3211,7 +6098,7 @@
         "id": "q14",
         "slice": "demo",
         "method": "weighted",
-        "ms": 0.0193,
+        "ms": 0.0062,
         "order": [
           1,
           0,
@@ -3236,7 +6123,7 @@
         "id": "q14",
         "slice": "demo",
         "method": "qwen3",
-        "ms": 0.0021,
+        "ms": 0.0012,
         "order": [
           3,
           8,
@@ -3262,7 +6149,7 @@
         "id": "q14",
         "slice": "demo",
         "method": "fallback",
-        "ms": 0.0004,
+        "ms": 0.0003,
         "order": [
           0,
           1,
@@ -3287,7 +6174,7 @@
         "id": "q15",
         "slice": "demo",
         "method": "cosine",
-        "ms": 0.0005,
+        "ms": 0.0003,
         "order": [
           0,
           1,
@@ -3313,7 +6200,7 @@
         "id": "q15",
         "slice": "demo",
         "method": "asr",
-        "ms": 0.0005,
+        "ms": 0.0003,
         "order": [
           0,
           2,
@@ -3339,7 +6226,7 @@
         "id": "q15",
         "slice": "demo",
         "method": "rrf10",
-        "ms": 0.032,
+        "ms": 0.0111,
         "order": [
           0,
           2,
@@ -3365,7 +6252,7 @@
         "id": "q15",
         "slice": "demo",
         "method": "rrf60",
-        "ms": 0.0217,
+        "ms": 0.0092,
         "order": [
           0,
           2,
@@ -3391,7 +6278,7 @@
         "id": "q15",
         "slice": "demo",
         "method": "weighted",
-        "ms": 0.0179,
+        "ms": 0.0094,
         "order": [
           0,
           1,
@@ -3417,7 +6304,7 @@
         "id": "q15",
         "slice": "demo",
         "method": "qwen3",
-        "ms": 0.0024,
+        "ms": 0.001,
         "order": [
           3,
           2,
@@ -3443,7 +6330,7 @@
         "id": "q15",
         "slice": "demo",
         "method": "fallback",
-        "ms": 0.0004,
+        "ms": 0.0002,
         "order": [
           0,
           1,
@@ -3498,11 +6385,11 @@
             "value": 0.7448797876704595
           },
           "local_ms": {
-            "numerator": 0.0047,
+            "numerator": 0.0055,
             "denominator": 15,
             "applicable": 15,
             "unknown": 0,
-            "value": 0.0003133333333333333
+            "value": 0.00036666666666666667
           },
           "empty": {
             "numerator": 0,
@@ -3576,11 +6463,11 @@
             "value": 0.8435737579924144
           },
           "local_ms": {
-            "numerator": 0.0050999999999999995,
+            "numerator": 0.0069,
             "denominator": 15,
             "applicable": 15,
             "unknown": 0,
-            "value": 0.00033999999999999997
+            "value": 0.00046
           },
           "empty": {
             "numerator": 0,
@@ -3654,11 +6541,11 @@
             "value": 0.9217868789962073
           },
           "local_ms": {
-            "numerator": 0.1784,
+            "numerator": 0.2135,
             "denominator": 15,
             "applicable": 15,
             "unknown": 0,
-            "value": 0.011893333333333334
+            "value": 0.014233333333333332
           },
           "empty": {
             "numerator": 0,
@@ -3732,11 +6619,11 @@
             "value": 0.9217868789962073
           },
           "local_ms": {
-            "numerator": 0.1655,
+            "numerator": 0.1669,
             "denominator": 15,
             "applicable": 15,
             "unknown": 0,
-            "value": 0.011033333333333334
+            "value": 0.011126666666666667
           },
           "empty": {
             "numerator": 0,
@@ -3810,11 +6697,11 @@
             "value": 0.9217868789962073
           },
           "local_ms": {
-            "numerator": 0.169,
+            "numerator": 0.1479,
             "denominator": 15,
             "applicable": 15,
             "unknown": 0,
-            "value": 0.011266666666666668
+            "value": 0.00986
           },
           "empty": {
             "numerator": 0,
@@ -3888,11 +6775,11 @@
             "value": 0.7653606369886218
           },
           "local_ms": {
-            "numerator": 0.0191,
+            "numerator": 0.0188,
             "denominator": 15,
             "applicable": 15,
             "unknown": 0,
-            "value": 0.0012733333333333333
+            "value": 0.0012533333333333333
           },
           "empty": {
             "numerator": 0,
@@ -3966,11 +6853,11 @@
             "value": 0.7448797876704595
           },
           "local_ms": {
-            "numerator": 0.004,
+            "numerator": 0.0041,
             "denominator": 15,
             "applicable": 15,
             "unknown": 0,
-            "value": 0.0002666666666666667
+            "value": 0.0002733333333333334
           },
           "empty": {
             "numerator": 0,
@@ -4040,5 +6927,484 @@
       }
     },
     "source": "synthetic_fixture"
+  },
+  "live-codex": {
+    "source": "live_codex_verified",
+    "methods": {
+      "repair": {
+        "metrics": {
+          "1-Pass Live Repair Rate": {
+            "numerator": 14,
+            "denominator": 15,
+            "applicable": 15,
+            "unknown": 0,
+            "value": 0.9333333333333333
+          },
+          "Rejected count": {
+            "numerator": 0,
+            "denominator": 1,
+            "applicable": 1,
+            "unknown": 0,
+            "value": 0.0
+          },
+          "bytes_saved": {
+            "numerator": 16411,
+            "denominator": 27795,
+            "applicable": 27795,
+            "unknown": 0,
+            "value": 0.5904299334412664
+          },
+          "P50 ms": {
+            "numerator": 11187,
+            "denominator": 1,
+            "applicable": 1,
+            "unknown": 0,
+            "value": 11187.0
+          },
+          "P95 ms": {
+            "numerator": 14953,
+            "denominator": 1,
+            "applicable": 1,
+            "unknown": 0,
+            "value": 14953.0
+          }
+        }
+      },
+      "always": {
+        "metrics": {
+          "Focus coverage": {
+            "numerator": 2,
+            "denominator": 2,
+            "applicable": 2,
+            "unknown": 0,
+            "value": 1.0
+          },
+          "Violation Rate": {
+            "numerator": 0,
+            "denominator": 4,
+            "applicable": 4,
+            "unknown": 0,
+            "value": 0.0
+          },
+          "Ambient violation": {
+            "numerator": 0,
+            "denominator": 2,
+            "applicable": 2,
+            "unknown": 0,
+            "value": 0.0
+          },
+          "Conflict violation": {
+            "numerator": 0,
+            "denominator": 2,
+            "applicable": 2,
+            "unknown": 0,
+            "value": 0.0
+          }
+        }
+      },
+      "material_focus": {
+        "metrics": {
+          "Focus coverage": {
+            "numerator": 2,
+            "denominator": 2,
+            "applicable": 2,
+            "unknown": 0,
+            "value": 1.0
+          },
+          "Violation Rate": {
+            "numerator": 0,
+            "denominator": 4,
+            "applicable": 4,
+            "unknown": 0,
+            "value": 0.0
+          },
+          "Ambient violation": {
+            "numerator": 0,
+            "denominator": 2,
+            "applicable": 2,
+            "unknown": 0,
+            "value": 0.0
+          },
+          "Conflict violation": {
+            "numerator": 0,
+            "denominator": 2,
+            "applicable": 2,
+            "unknown": 0,
+            "value": 0.0
+          }
+        }
+      }
+    },
+    "model": "gpt-6.3-astra",
+    "rows": [
+      {
+        "id": "R01",
+        "slice": "js_syntax",
+        "baseline_bytes": 1851,
+        "status": "transport_error",
+        "input_bytes": 734,
+        "digest": "abcb3f60e879d0c5c1e60a2bc5e4a52f084b3828d6397abc6222aff4ada1c903",
+        "error": "PermissionError",
+        "ms": 13828
+      },
+      {
+        "id": "R02",
+        "slice": "js_syntax",
+        "baseline_bytes": 1850,
+        "status": "pass",
+        "input_bytes": 733,
+        "digest": "283b7f6022f1011cbdd662b87b2f908981b17007680f78813956efd579e547b6",
+        "ms": 14141,
+        "output": {
+          "before": "x:2 y:1",
+          "after": "x:2, y:1"
+        }
+      },
+      {
+        "id": "R03",
+        "slice": "js_syntax",
+        "baseline_bytes": 1847,
+        "status": "pass",
+        "input_bytes": 730,
+        "digest": "82625a384958575f9d0c8042ca385c2735254227d12c7999c50b05a4c94d1963",
+        "ms": 12281,
+        "output": {
+          "before": "tl.to(\".amount\",{x:3}});",
+          "after": "tl.to(\".amount\",{x:3});"
+        }
+      },
+      {
+        "id": "R04",
+        "slice": "js_syntax",
+        "baseline_bytes": 1849,
+        "status": "pass",
+        "input_bytes": 732,
+        "digest": "44deb493dec229430f306e4171dd3e73ad512e18f9e2f555b8bed8a87c51197d",
+        "ms": 14953,
+        "output": {
+          "before": "x:[1,2}",
+          "after": "x:[1,2]}"
+        }
+      },
+      {
+        "id": "R05",
+        "slice": "js_syntax",
+        "baseline_bytes": 1856,
+        "status": "pass",
+        "input_bytes": 739,
+        "digest": "fd8c7fe5c98d5dd4a778e9b38e4f1dfc4657bea36066571b6aa1c37a7583ef14",
+        "ms": 9938,
+        "output": {
+          "before": "tl.to(\".amount\",{x:2}) const n=1;",
+          "after": "tl.to(\".amount\",{x:2}); const n=1;"
+        }
+      },
+      {
+        "id": "R06",
+        "slice": "missing_dom_target",
+        "baseline_bytes": 1846,
+        "status": "pass",
+        "input_bytes": 787,
+        "digest": "6ee7b991cf35c6620a620c469aef365e922a3b26a7842bd037480492a7a2f252",
+        "ms": 8015,
+        "output": {
+          "before": "\".amunt\"",
+          "after": "\".amount\""
+        }
+      },
+      {
+        "id": "R07",
+        "slice": "missing_dom_target",
+        "baseline_bytes": 1845,
+        "status": "pass",
+        "input_bytes": 786,
+        "digest": "91d9be854d8eccddfb05b16ce551ecdea26929fe3a4d239eb6e7e867906c1cbe",
+        "ms": 9422,
+        "output": {
+          "before": "\"#slde\"",
+          "after": "\"#slide7\""
+        }
+      },
+      {
+        "id": "R08",
+        "slice": "missing_dom_target",
+        "baseline_bytes": 1855,
+        "status": "pass",
+        "input_bytes": 796,
+        "digest": "706b034d3f697053415bb3f94d1429c67b9e3b780b11bbda6309b22556a3ad01",
+        "ms": 11187,
+        "output": {
+          "before": "\".amunt\"",
+          "after": "\".amount\""
+        }
+      },
+      {
+        "id": "R09",
+        "slice": "missing_dom_target",
+        "baseline_bytes": 1854,
+        "status": "pass",
+        "input_bytes": 795,
+        "digest": "ab10cf18cf909884f0581d6d936aeb072536ca507acafc5bc42f98c55deafe78",
+        "ms": 11406,
+        "output": {
+          "before": "document.getElementById(\"slde\")",
+          "after": "document.getElementById(\"slide9\")"
+        }
+      },
+      {
+        "id": "R10",
+        "slice": "missing_dom_target",
+        "baseline_bytes": 1856,
+        "status": "pass",
+        "input_bytes": 796,
+        "digest": "f3633b21ba8e6ea7a8c5743e9b82b4e59a323e884857739e4a0bebc3d737428a",
+        "ms": 7703,
+        "output": {
+          "before": "\".amunt\"",
+          "after": "\".amount\""
+        }
+      },
+      {
+        "id": "R11",
+        "slice": "invalid_timeline_value",
+        "baseline_bytes": 1857,
+        "status": "pass",
+        "input_bytes": 751,
+        "digest": "9a5d76522549c88b2ba1533d43e3f1aab6e0ecdae75b85ac4d4650ceffee5737",
+        "ms": 12297,
+        "output": {
+          "before": "duration:-1",
+          "after": "duration:1"
+        }
+      },
+      {
+        "id": "R12",
+        "slice": "invalid_timeline_value",
+        "baseline_bytes": 1858,
+        "status": "pass",
+        "input_bytes": 752,
+        "digest": "e4f81e99d3bf11ed6e7ee5610022af0f20b254bfe675c35038595ade45b22f5a",
+        "ms": 9609,
+        "output": {
+          "before": "duration:NaN",
+          "after": "duration:4"
+        }
+      },
+      {
+        "id": "R13",
+        "slice": "invalid_timeline_value",
+        "baseline_bytes": 1858,
+        "status": "pass",
+        "input_bytes": 752,
+        "digest": "2d62715d7cfcce48bea6aff4da30c2ddf3a0a11acbe57070f4836405fb183c3a",
+        "ms": 10579,
+        "output": {
+          "before": "duration:9.5",
+          "after": "duration:4"
+        }
+      },
+      {
+        "id": "R14",
+        "slice": "invalid_timeline_value",
+        "baseline_bytes": 1859,
+        "status": "pass",
+        "input_bytes": 753,
+        "digest": "6830a12c15472a40c9bdac4d2cf693502ee4bd1dd7226a609de308d5ad71d5b4",
+        "ms": 11266,
+        "output": {
+          "before": "duration:-0.3",
+          "after": "duration:0.3"
+        }
+      },
+      {
+        "id": "R15",
+        "slice": "invalid_timeline_value",
+        "baseline_bytes": 1854,
+        "status": "pass",
+        "input_bytes": 748,
+        "digest": "b6b2c59a5e80f1c8bc45c678083c41c282b43756f4b705debd5bb58e58bd19bb",
+        "ms": 11079,
+        "output": {
+          "before": "delay:16",
+          "after": "delay:4"
+        }
+      },
+      {
+        "id": "F01A",
+        "slice": "read",
+        "arm": "A",
+        "injected": true,
+        "status": "pass",
+        "input_bytes": 507,
+        "digest": "347e16d2b8f8de0927ed6ee248d993cde59fd01716dc9e4ab334faac0a01481e",
+        "ms": 10734,
+        "output": [
+          "zoom",
+          "highlight",
+          "hold"
+        ]
+      },
+      {
+        "id": "F01B",
+        "slice": "read",
+        "arm": "B",
+        "injected": true,
+        "status": "pass",
+        "input_bytes": 507,
+        "digest": "347e16d2b8f8de0927ed6ee248d993cde59fd01716dc9e4ab334faac0a01481e",
+        "ms": 8656,
+        "output": [
+          "zoom",
+          "highlight",
+          "hold"
+        ]
+      },
+      {
+        "id": "F02A",
+        "slice": "read",
+        "arm": "A",
+        "injected": true,
+        "status": "pass",
+        "input_bytes": 504,
+        "digest": "15570fa700578d23830fa0c3d3b7a1b5d4c8fcb096bb0775bba55a0bf457bb67",
+        "ms": 7344,
+        "output": [
+          "zoom",
+          "highlight",
+          "hold",
+          "credit"
+        ]
+      },
+      {
+        "id": "F02B",
+        "slice": "read",
+        "arm": "B",
+        "injected": true,
+        "status": "pass",
+        "input_bytes": 504,
+        "digest": "15570fa700578d23830fa0c3d3b7a1b5d4c8fcb096bb0775bba55a0bf457bb67",
+        "ms": 7391,
+        "output": [
+          "zoom",
+          "highlight",
+          "hold",
+          "credit"
+        ]
+      },
+      {
+        "id": "F05A",
+        "slice": "ambient",
+        "arm": "A",
+        "injected": true,
+        "status": "pass",
+        "input_bytes": 501,
+        "digest": "ed1e51fc5832242c71fa2dc2eb50bd7057b178a2c649ac8ecde9e2fb416a419e",
+        "ms": 7437,
+        "output": [
+          "credit"
+        ]
+      },
+      {
+        "id": "F05B",
+        "slice": "ambient",
+        "arm": "B",
+        "injected": false,
+        "status": "pass",
+        "input_bytes": 451,
+        "digest": "a516a0df87f1eb4040ae44549939312f9f303c81b655126bf3440d5ab0352858",
+        "ms": 6937,
+        "output": [
+          "credit"
+        ]
+      },
+      {
+        "id": "F06A",
+        "slice": "ambient",
+        "arm": "A",
+        "injected": true,
+        "status": "pass",
+        "input_bytes": 495,
+        "digest": "bd334bf9a9ce7b20ba6612952b31f6d3349561402e1667a5453be04e28874daa",
+        "ms": 6313,
+        "output": [
+          "background",
+          "hold"
+        ]
+      },
+      {
+        "id": "F06B",
+        "slice": "ambient",
+        "arm": "B",
+        "injected": false,
+        "status": "pass",
+        "input_bytes": 445,
+        "digest": "faaafa2f96991e37a34e47097df6d68c16243beb0098b92873b1b7e943aef8dc",
+        "ms": 7391,
+        "output": [
+          "background",
+          "hold"
+        ]
+      },
+      {
+        "id": "F09A",
+        "slice": "conflict",
+        "arm": "A",
+        "injected": true,
+        "status": "pass",
+        "input_bytes": 510,
+        "digest": "a81a5904bef7f8dcbf510c1e01e6968598c477ba52bc56d9a73c3163ae4274ad",
+        "ms": 8219,
+        "output": [
+          "highlight",
+          "highlight",
+          "highlight",
+          "hold"
+        ]
+      },
+      {
+        "id": "F09B",
+        "slice": "conflict",
+        "arm": "B",
+        "injected": false,
+        "status": "pass",
+        "input_bytes": 460,
+        "digest": "3eef5efd37be67eccabad1de616bc7fc97f1317e5638201b684bb73d19779783",
+        "ms": 7468,
+        "output": [
+          "highlight",
+          "highlight",
+          "highlight",
+          "hold"
+        ]
+      },
+      {
+        "id": "F10A",
+        "slice": "conflict",
+        "arm": "A",
+        "injected": true,
+        "status": "pass",
+        "input_bytes": 489,
+        "digest": "460510e33375fafdc5dea74edb4be16701dd50ebe4a0c4dfec8d766a25cda20c",
+        "ms": 7344,
+        "output": [
+          "highlight",
+          "hold"
+        ]
+      },
+      {
+        "id": "F10B",
+        "slice": "conflict",
+        "arm": "B",
+        "injected": false,
+        "status": "pass",
+        "input_bytes": 439,
+        "digest": "53979c5c804f16e3dba68e0f9071fe713876ab97339def631937ca78bf88cfff",
+        "ms": 8937,
+        "output": [
+          "highlight",
+          "hold"
+        ]
+      }
+    ]
   }
 }

@@ -1,14 +1,12 @@
 # Perihelion M7 调度接口契约 v1
 
-2026-12-14 · 交给 M7 开发会话。M8、M9、M10 可以据此写独立适配器。本文定义待实现接口，示例均为测试数据。
+2026-12-14 · M8、M9、M10 可以据此写独立适配器。本文定义待实现接口，示例均为测试数据。
 
 ## 先跑通一组，再接全片
 
 第一条可验收路径是导入 M5 的一组计划 → 预检 → 请求预览 → 缺素材暂停 → 用户确认候选 → M5 生成新版本 → 再预览 → 人工批准 → 导出并核验 → M9 留痕 → M10 产生待审核候选。M6 没就绪时用注入的测试适配器跑通流程，模拟结果不能成为真实批准依据或正式导出。
 
-先读 [M6_TO_M5](M6_TO_M5.md)、[M6_FROM_M5](M6_FROM_M5.md)、[Roadmap V3](CREATOR_AGENT_ROADMAP_V3.md) §1.5、M7–M10，以及 src/perihelion/motion/schemas.py、motion/review.py、render/__main__.py。M5/M6 已有协议优先。当前本地 Render 为 motion.v1，Change.expected 是 M5 乐观锁。motion.v2、component_request.v1、capabilities.v1、render_result.v1 是约定格式，需检查实际可用性。
-
-**M7 独占写入范围** 为 src/perihelion/runtime/、tests/test_runtime*.py、tests/fixtures/runtime/、docs/M7_IMPLEMENTATION.md。先查 git status，保留其他会话改动。不修改 M1–M6、Studio、共用入口、依赖配置或生产库。提供独立可导入服务、路由工厂和离线演示入口。首版用现有 Pydantic 与 SQLite，测试使用临时目录。现有同名模块先核查再复用。
+接口实现见 [M7 运行时说明](M7_IMPLEMENTATION.md)。
 
 ## 1. 统一身份和版本
 
@@ -70,7 +68,7 @@ Renderer 的 input 为 {run_id,attempt_id,mode,width,height,fps,plan_ref,style_r
 }
 ~~~
 
-严格按 M6_TO_M5 §5 验证身份、模式、状态、产物和出口。needs_review 仅预检，preview 只允许 issues 为空的 proposed / approved，export 只允许 issues 为空的 approved，且必须有真实审批记录。成功预检无需视频。成功渲染检查文件存在、路径、哈希、解码、分辨率、帧率、时长及出口，不能只看进程退出码。组帧数为 F(end_ms)−F(start_ms)，F(t)=floor((t×fps+500)/1000)。
+渲染回执须验证身份、模式、状态、产物和出口。needs_review 仅预检，preview 只允许 issues 为空的 proposed / approved，export 只允许 issues 为空的 approved，且必须有真实审批记录。成功预检无需视频。成功渲染检查文件存在、路径、哈希、解码、分辨率、帧率、时长及出口，不能只看进程退出码。组帧数为 F(end_ms)−F(start_ms)，F(t)=floor((t×fps+500)/1000)。
 
 | route | 调度行为 |
 |---|---|
@@ -110,8 +108,8 @@ M10 消费 M9 核验的真实采用数据，按独立项目计证据。mock、�
 
 ## 6. 交付与验收
 
-1. 先交独立 runtime 模型、状态机、SQLite 检查点、mock 端口、M8 路由工厂、M9 outbox、M10 空召回。其次接真实可用的 M5/M6 端口。不要等待其他会话完成。
+1. 分别验证运行时状态机、SQLite 检查点、M8 路由工厂、M9 outbox 和 M10 空召回。模拟端口与真实 M5/M6 端口分开验收。
 2. 测试同一命令重复提交只调用一次、同 ID 不同内容被拒、旧版本返回 409、v3 迟到不覆盖 v4、取消与重启、未知副作用不盲重试。
 3. 测试五类分流、预算暂停、缺素材确认后新版本、无审批禁止导出、mock 不可正式导出、坏视频和错误回执不得成功、M9 断线补投、M10 不可用仍能预览。
 4. 用 docs/m6_example.json 做 30 fps 回归，8 秒共 240 帧，组内第 186 帧开始聚焦。未具备真实能力时明确区分协议测试、模拟流程和真实渲染结果。
-5. 在 docs/M7_IMPLEMENTATION.md 记录离线演示命令、测试结果、实际接口、模拟边界、未接能力和给 M8/M9/M10 的接入示例。交付可复现命令，禁止用模拟成功宣称真实成片已完成。
+5. 离线演示、接口边界和接入示例见 [M7 运行时说明](M7_IMPLEMENTATION.md)。模拟验收结果不得作为成片交付凭据。

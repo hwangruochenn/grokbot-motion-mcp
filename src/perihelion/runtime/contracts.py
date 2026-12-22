@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+ActionTarget = Literal["entry", "focus", "layout", "motion", "timing", "transition", "color"]
 Id = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,127}$")]
 
 
@@ -78,6 +79,7 @@ class Shot(Wire):
     start_ms: int = Field(ge=0)
     end_ms: int
     actions: list[dict]
+    action_targets: list[ActionTarget] = Field(default_factory=list, max_length=7)
     anchors: list[dict]
     card_refs: list[dict]
     curated_card_ids: list[Id] = Field(default_factory=list)
