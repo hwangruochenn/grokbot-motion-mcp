@@ -32,9 +32,10 @@ class AppSession:
         params = {"cwd": self.cwd, "approvalPolicy": "never", "sandbox": "read-only"}
         if thread_id:
             params["threadId"] = thread_id
-        thread = self.rpc.call("thread/resume" if thread_id else "thread/start", params)["thread"][
-            "id"
-        ]
+        opened = self.rpc.call("thread/resume" if thread_id else "thread/start", params)
+        thread = opened["thread"]["id"]
+        self.model = opened.get("model")
+        self.model_provider = opened.get("modelProvider")
         turn = self.rpc.call(
             "turn/start",
             {
@@ -108,6 +109,7 @@ class StdioRPC:
                     "turn/completed",
                     "turn/started",
                     "thread/started",
+                    "thread/tokenUsage/updated",
                     "error",
                 ):
                     self.events.put(msg)

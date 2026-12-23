@@ -133,6 +133,8 @@ def replay(c, scope):
             'repaired': sum(bool(row.get("repair")) and row["status"] == "completed" for row in rows.values()),
             'producer_receipts': sum(bool(op.get("receipt")) for op in ops.values()
                                   if op["stage"] in ("producer", "repair")),
+            'memory_router_receipts': sum(bool(op.get("receipt")) for op in ops.values()
+                                        if op["stage"] == "memory_router"),
             'reused': sum(r["mode"] in ("restore_render","cache") for r in rows.values()),
             'unknown': sum(r["mode"] == "unknown" for r in rows.values()),
         },

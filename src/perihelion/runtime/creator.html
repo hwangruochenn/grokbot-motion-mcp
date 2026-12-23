@@ -832,6 +832,7 @@ function showProgress(box,s){
          ['成功派发次数',ratio(m.completed,m.dispatched),'受阻或失败 '+((m.blocked||0)+(m.failed||0))+' 次'],
          ['完成耗时中位数',duration(d.elapsed.p50),'P95 '+duration(d.elapsed.p95)+' · '+d.elapsed.n+' 次'],
          ['制作模型回执',m.producer_receipts||0,'复用源码 '+(m.reused||0)+' · 来源未知 '+(m.unknown||0)],
+         ['记忆路由模型回执',m.memory_router_receipts||0,'包含规划与制作阶段'],
          ['脚本修复后完成',ratio(m.repaired,m.repairs),'人工重试 '+(m.retries||0)+' 次'],
          ['检索返回候选',ratio(r.with_candidates,r.queries),'选段命中 '+ratio(r.clip_hits,r.clip_observed)],
          ['匹配偏好',c.contexts?c.effective+' 条':'—','冲突 '+(c.conflicts||0)+' 条 · 按镜头或语义段计'],
@@ -861,7 +862,7 @@ function showProgress(box,s){
      async function bench(track='creative',cursor,filter='all'){
        clear();const n=epoch
        msg.textContent='正在读取制作记录…'
-       const data=await api41('/bench').catch(e=>{if(e.message==='Not Found')throw Error('工作台后端尚未更新。请在制作空闲时重启 Start-Studio-V4.cmd，再刷新本页。');throw e})
+       const data=await api41('/bench'+(track==='memory_route'?'?all_routes=true':'')).catch(e=>{if(e.message==='Not Found')throw Error('工作台后端尚未更新。请在制作空闲时重启 Start-Studio-V4.cmd，再刷新本页。');throw e})
        if(n!==epoch)return
        msg.textContent=''
        if(reviewItem){
@@ -873,7 +874,7 @@ function showProgress(box,s){
          cursor=data.rows.filter(r=>r.track===track).indexOf(found)
        }
        const bar=make('div','','row')
-       const names={creative:'创作 · 首版采纳',retrieval:'检索 · 候选适用性',memory:'记忆 · 实际表现',memory_skip:'记忆 · 跳过复核'}
+       const names={creative:'创作 · 首版采纳',retrieval:'检索 · 候选适用性',memory:'记忆 · 实际表现',memory_skip:'记忆 · 跳过复核',memory_route:'记忆 · 路由对照'}
        for(const [k,name] of Object.entries(names))bar.append(button41(name,()=>bench(k),track===k?'blue':''))
        bar.append(button41(data.langfuse?'同步到 Langfuse':'Langfuse · 待配置',async()=>{
          if(!data.langfuse){msg.textContent='请在项目 .env 设置 PERIHELION_LANGFUSE_ENABLED=1、LANGFUSE_BASE_URL、LANGFUSE_PUBLIC_KEY 和 LANGFUSE_SECRET_KEY，重新打开三项评测。';return}
@@ -885,9 +886,23 @@ function showProgress(box,s){
        const value=r=>r.vote.value||'undo'
        const all=data.rows.filter(r=>r.track===track)
        const problems=['revise','interfere','miss','no','false_skip']
-       const rows=all.filter(r=>filter==='all'||(filter==='todo'?value(r)==='undo':problems.includes(value(r))))
+       const isProblem=r=>track==='memory_route'?r.prediction&&r.prediction.semantic!==(value(r)==='applicable'):problems.includes(value(r))
+       const rows=all.filter(r=>filter==='all'||(filter==='todo'?value(r)==='undo':isProblem(r)))
        const metrics=m=>{
          const a=m.creative,b=m.ranking,c=m.memory
+         if(track==='memory_route'){
+           const s=m.routing
+           if(!s)return [['旧快照','未记录路由对照']]
+           const pct=v=>v==null?'—':(v*100).toFixed(1)+'%'
+           return [['人工标注',ratio(s.judged,s.total),'可对照 '+s.paired+' 条'],
+             ['准确率',pct(s.semantic.accuracy),'旧 '+pct(s.legacy.accuracy)],
+             ['精确率 / 召回率',pct(s.semantic.precision)+' / '+pct(s.semantic.recall),'旧 '+pct(s.legacy.precision)+' / '+pct(s.legacy.recall)],
+             ['F1',pct(s.semantic.f1),'旧 '+pct(s.legacy.f1)],
+             ['错误注入率',pct(s.semantic.false_positive_rate),'旧 '+pct(s.legacy.false_positive_rate)],
+             ['本地规则判定',s.local_cases??'—','模型判定 '+(s.semantic_cases??'—')+' 条'],
+             ['平均批次耗时',s.mean_latency_ms==null?'—':s.mean_latency_ms+' ms',s.calls+' 批 · 回退 '+s.fallback_cases+' 条'],
+             ['路由 Token',s.total_tokens==null?'—':s.total_tokens,(s.usage_reported_calls||0)+' / '+s.calls+' 批返回用量 · 缓存输入 '+(s.token_breakdown?.cachedInputTokens??'—')]]
+         }
          if(track==='memory_skip'){
            const s=m.memory_skip
            if(!s)return [['旧快照','未记录跳过复核']]
@@ -913,10 +928,17 @@ function showProgress(box,s){
        const hints={
          creative:'回看每组首个成功版本。未生成预览的组不计入分母，导出和喜欢不会代替首版评价。',
          memory:'按制作当时的规则与片段判断。多版分别记，观察到的行为不能单独证明记忆产生了收益。',
-         memory_skip:'只复核资料聚焦筛选跳过的规则。判断当时是否应提供这条偏好，缺少依据可选无法判断。结果会出现在创作记忆中。',
+         memory_skip:'复核条件路由跳过的规则。判断当时是否应提供这条偏好，缺少依据可选无法判断。结果会出现在创作记忆中。',
+         memory_route:'根据制作当时的口播、分镜、素材信息和候选偏好独立判断是否适用。提交后显示两种路由的决定。只用两组均有结果的明确标注计算对照指标。相同输入去重，回退单独统计。',
          retrieval:'按历史 Top 3 隐藏排名评审。完整或局部适用算命中。仅统计候选全部判明的查询，排序按 2 / 1 / 0 计分。'
        }
        page.append(grid(metrics(data.metrics)),make('small',hints[track]))
+       if(track==='memory_route'&&data.owner_routing){
+         const total=data.owner_routing,summary=fold('个人库累计评测 · '+total.projects+' 个项目')
+         summary.append(grid(metrics({routing:total})))
+         if(total.unavailable_projects)summary.append(make('small',total.unavailable_projects+' 个项目暂无法读取'))
+         page.append(summary)
+       }
        const nav=make('div','','row')
        const pick=make('select','')
        for(const [k,name] of [['all','全部案例'],['todo','待评'],['bad','问题案例']])pick.add(new Option(name,k,false,k===filter))
@@ -939,7 +961,7 @@ function showProgress(box,s){
          pair.append(left,right);page.append(pair)
          const v=make('video',''),status=make('small','')
          v.controls=true;v.playsInline=true;v.preload='metadata';v.style.cssText='width:100%;border-radius:14px;background:#171719;aspect-ratio:16/9'
-         left.append(v,status)
+         if(track!=='memory_route')left.append(v,status)
          v.onerror=()=>{if(v.isConnected&&v.hasAttribute('src'))status.textContent='无法加载预览，暂不判断。'}
          if(row.preview)v.src=row.preview
          else if(row.media){
@@ -947,6 +969,18 @@ function showProgress(box,s){
            if(n!==epoch)return
            if(blob){const url=URL.createObjectURL(blob);urls.push(url);v.src=url}
          }else status.textContent='无预览，可查看动作记录。'
+         if(track==='memory_route'){
+           const ctx=row.route_context||{},shot=ctx.shot||{}
+           left.append(make('strong','真实镜头上下文'),make('p',ctx.narration||'无口播记录'))
+           for(const [name,val] of [['本期创作要求',ctx.project_instruction],['本组修改要求',ctx.group_instruction],['素材使用说明',ctx.material_instruction]]){
+             left.append(make('small',name),make('p',val||'未填写'))
+           }
+           left.append(make('small','原分镜动作'))
+           for(const action of shot.actions||[])left.append(make('p',action.action||''))
+           left.append(make('small','当时可用素材（候选）'))
+           for(const asset of ctx.materials||[])left.append(make('p',asset.name||asset.id||''))
+           if(!ctx.materials?.length)left.append(make('p','无素材'))
+         }
          if(row.span){
            const [start,end]=row.span.map(x=>x/1000)
            const seek=()=>{v.currentTime=start}
@@ -959,7 +993,12 @@ function showProgress(box,s){
          if(row.rule){
            right.append(make('small',[row.rule.version&&'规则 v'+row.rule.version,...(row.scenes||[]),
              {explicit:'检测到限制缩放或裁切',irrelevant:'无素材或仅作背景等用途'}[row.rule.reason]].filter(Boolean).join(' · ')))
-           for(const s of [row.rule.condition,row.rule.desired,row.rule.exception])if(s)right.append(make('p',s))
+           for(const [name,s] of [['适用条件',row.rule.condition],['期望行为',row.rule.desired],['例外情况',row.rule.exception]])if(s){right.append(make('small',name),make('p',typeof s==='string'?s:JSON.stringify(s)))}
+         }
+         if(track==='memory_route'&&row.prediction){
+           const p=row.prediction
+           right.append(make('small','旧规则：'+(p.legacy?'使用':'跳过')+' · '+(row.route_status==='local'?'本地规则':row.route_status==='semantic'?'语义模型':'未取得语义判断（'+row.route_status+'）')+'：'+(p.semantic?'使用':'跳过')+' · 预算后实际采用：'+(p.selected?'是':'否')))
+           if(p.model_reason)right.append(make('p',p.model_reason))
          }
          const reason=make('select',''),note=make('textarea','')
          for(const [k,name] of Object.entries({'':'问题类型（可选）',facts:'事实或比例',reading:'可读性',timing:'节奏或同步',design:'视觉表达',reuse:'参考复用',other:'其他'}))reason.add(new Option(name,k,false,k===row.vote.issue))
@@ -970,7 +1009,7 @@ function showProgress(box,s){
          const controls=make('div','','row')
          for(const [k,name] of Object.entries(opts))controls.append(button41(name,async()=>{
            await api41('/bench/label',{item:row.item,version:row.vote.version||0,value:k,issue:k==='undo'?'':reason.value,note:k==='undo'?'':note.value})
-           if(n===epoch)await open(k==='undo'||filter==='todo'||(filter==='bad'&&!problems.includes(k))?i:Math.min(i+1,rows.length-1))
+           if(n===epoch)await open(k==='undo'||filter==='todo'||(track==='memory_route'&&filter==='all')||(filter==='bad'&&!problems.includes(k))?i:Math.min(i+1,rows.length-1))
          },value(row)===k?'blue':''))
          right.append(controls)
        }
@@ -1032,7 +1071,7 @@ function showProgress(box,s){
        if(media)box.append(grid([['通过',m.pass||0],['失败',m.fail||0],['待核实',m.unknown||0]]))
        else{
          const rule=r.rules[0]
-         box.append(make('p',rule.desired),make('small','规则 v'+rule.version+' · 运行时使用 '+(rule.routing==='material_focus'?'C 组筛选':'B 组全局选入')+'。每栏为选择符合预期数 / 样本量，只测上下文选择。'))
+         box.append(make('p',rule.desired),make('small','规则 v'+rule.version+' · 离线基线为 '+(rule.routing==='material_focus'?'C 组筛选':'B 组全局选入')+'。每栏为选择符合预期数 / 样本量，实际混合路由见「记忆 · 路由对照」。'))
          for(const [key,title] of [['off','A · 关闭焦点规则'],['current','B · 全局规则'],['conditional','C · 按素材与指令筛选']]){
            const counts=m[key]
            box.append(make('strong',title),grid([['需阅读','read'],['无须聚焦','ambient'],['明确冲突','conflict']].map(([label,k])=>[label,ratio(counts[k].correct,counts[k].n)])))

@@ -27,7 +27,7 @@ def candidates(context):
     for rule in context.get("effective", []):
         yield "memory", rule
     for rule in context.get("skipped", []):
-        if rule.get("reason") in ("explicit", "irrelevant"):
+        if rule.get("reason") in ("explicit", "irrelevant", "semantic_skip"):
             yield "memory_skip", rule
 
 

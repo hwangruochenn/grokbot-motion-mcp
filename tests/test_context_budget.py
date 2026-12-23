@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from test_v4_a import make, ready
 
 from perihelion.runtime import analytics, context_budget, timeline
@@ -33,7 +34,8 @@ def test_prefix(tmp_path):
         assert "secret" not in raw and json.loads(raw)["prefix_digest"] == rows[0]["prefix_digest"]
 
 
-def test_render_cross_group_prefix(tmp_path, monkeypatch):
+@pytest.mark.parametrize("same_catalog", [True, False])
+def test_render_cross_group_prefix(tmp_path, monkeypatch, same_catalog):
     from test_v4_a import done
 
     from perihelion.runtime import group_media, memory, studio_engine
@@ -59,7 +61,7 @@ def test_render_cross_group_prefix(tmp_path, monkeypatch):
     monkeypatch.setattr(
         group_media,
         "list_assets",
-        lambda root, group, plan: [{"src": "photo"}] if group == "0" else [],
+        lambda root, group, plan: [{"src": "photo"}] if same_catalog or group == "0" else [],
     )
     monkeypatch.setattr(group_media, "asset_path", lambda *_: asset)
     monkeypatch.setattr(group_media, "record_picks", lambda *_: None)
@@ -77,17 +79,23 @@ def test_render_cross_group_prefix(tmp_path, monkeypatch):
         studio_engine.render(w, tmp_path, task, None, model)
     (a, x), (b, y) = requests
     assert a["task"]["design_uses"] and not b["task"].get("design_uses")
-    assert a["shot_preference_ids"] and not b["shot_preference_ids"]
-    assert a["preference_catalog"] == b["preference_catalog"]
+    assert a["shot_preference_ids"] and a["preference_catalog"]
+    if same_catalog:
+        assert b["shot_preference_ids"] and a["preference_catalog"] == b["preference_catalog"]
+    else:
+        assert not b["shot_preference_ids"] and not b["preference_catalog"]
+        assert "zoom" not in str(b)
     assert "private" not in str(a)
-    assert x["prefix_digest"] == y["prefix_digest"] and x["prompt_digest"] != y["prompt_digest"]
+    assert (x["prefix_digest"] == y["prefix_digest"]) == same_catalog
+    assert x["prompt_digest"] != y["prompt_digest"]
     rows = [
         dict(x, stage="producer", group_id="0"),
         dict(x, stage="repair", group_id="r", prefix_digest="other"),
         dict(y, stage="producer", group_id="1"),
     ]
     stats = analytics.context_stats(rows)
-    assert stats["prefix_reuse"]["denominator"] == stats["prefix_reuse"]["numerator"] == 1
+    assert stats["prefix_reuse"]["denominator"] == 1
+    assert stats["prefix_reuse"]["numerator"] == int(same_catalog)
     record = {
         "context": stats,
         "context_samples": [r["context_bytes"] for r in rows],

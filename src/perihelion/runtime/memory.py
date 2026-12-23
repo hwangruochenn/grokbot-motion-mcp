@@ -232,7 +232,7 @@ def _terms(text):
 
 def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="", current=None,
                     signal="uncertain", action_targets=(), max_soft_rules: int = 3, soft_budget_bytes: int = 720,
-                    max_total_bytes: int = 2400):
+                    max_total_bytes: int = 2400, route_decisions=None, capture=False):
     support = {}
     valid_targets = {t for t in action_targets if isinstance(t, str) and t in PATTERNS}
     patterns = {k for k,v in PATTERNS.items() if re.search(v,text)}
@@ -241,6 +241,7 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
     values = dict(project={project},scene=set(scenes),clip=set(clips),card=set(cards),
                   pattern=patterns | valid_targets, **{"global":{"*"}})
     candidates, skipped, conflicts, effective = {}, [], [], []
+    route_candidates, route_outcomes = [], []
     for rule in entries:
         scope = rule["scope"]
         filters = rule.get("filters")
@@ -265,10 +266,22 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
         if len({(x["desired"],x["condition"],x["exception"],x.get("routing")) for x in top})>1:
             conflicts.extend(top)
         else:
-            if top[0].get("routing") == "material_focus" and signal in ("explicit", "irrelevant"):
-                skipped.append(dict(top[0], reason=signal))
+            row = top[0]
+            route_candidates.append(row)
+            legacy_skip = row.get("routing") == "material_focus" and signal in ("explicit", "irrelevant")
+            decision = (route_decisions or {}).get(rule_key(row), {})
+            if decision.get("decision") == "skip":
+                reason = decision.get("guard") or "semantic_skip"
+            elif decision.get("decision") == "apply":
+                reason = None
             else:
-                effective.append(top[0])
+                reason = signal if legacy_skip else None
+            if reason:
+                skipped.append(dict(row, reason=reason))
+            else:
+                effective.append(row)
+            route_outcomes.append({"key": list(rule_key(row)), "apply": reason is None,
+                                   "reason": reason, "decision": decision.get("decision", "legacy")})
             skipped.extend(dict(x,reason="duplicate") for x in top[1:])
     terms = _terms(text)
 
@@ -301,14 +314,21 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
     selected.sort(key=lambda row: (RANK[row["scope"]], row["target"], row["id"]))
     result = {"effective": selected,"conflicts": conflicts,"skipped": skipped,
                   "scenes": sorted(values["scene"]), "focus_signal": signal}
+    if capture:
+        result.update(scope_matches=[r for rows in candidates.values() for r in rows],
+                      route_candidates=route_candidates, route_outcomes=route_outcomes)
     return dict(result,digest=token(result))
+
+
+def rule_key(row):
+    return row["id"], row["version"], row["target"]
 
 
 def scene_tags(segment):
     return sorted({x for x in [learning.context(segment),(segment.get("frame") or {}).get("discourse_tag")] if x})
 
 
-def shot_context(entries, state, task, *, direction="", material=None, notes=()):
+def shot_inputs(state, task, *, direction="", material=None, notes=()):
     result = {}
     instruction = "\n".join(filter(None, [direction, *notes, task.inputs.get("instruction")]))
     signal = focus_signal(instruction, material)
@@ -320,16 +340,26 @@ def shot_context(entries, state, task, *, direction="", material=None, notes=())
         cards.extend(x["clip"].get("source") for x in uses)
         tags = {tag for seg in shot.get("segment_ids",[]) for tag in state.get("segment_scenes",{}).get(seg,[])}
         text = " ".join(x.get("action","") for x in shot.get("actions",[]))
-        result[sid] = resolve_context(entries,state["project_id"],scenes=tags,cards=cards,
-                                      clips=[x["clip_ref"] for x in uses], text=text, signal=signal,
-                                      action_targets=shot.get("action_targets") or ())
+        result[sid] = dict(scenes=sorted(tags), cards=cards,
+                           clips=[x["clip_ref"] for x in uses], text=text, signal=signal,
+                           action_targets=shot.get("action_targets") or ())
     return result
 
 
-def record(w, key, snapshot):
+def shot_context(entries, state, task, *, direction="", material=None, notes=()):
+    return {sid: resolve_context(entries, state["project_id"], **kwargs)
+            for sid, kwargs in shot_inputs(state, task, direction=direction,
+                                           material=material, notes=notes).items()}
+
+
+def record(w, key, snapshot, *, task=None):
     if not hasattr(w,"store"):
         return
     with w.store.tx() as c:
+        if task is not None and getattr(w, "lease", None):
+            from . import work_queue
+            if not work_queue.owns(c, w, task.attempt_id) or not work_queue.current(w._load(c), task):
+                raise work_queue.Superseded()
         c.execute("INSERT OR IGNORE INTO v41_memory_context VALUES(?,?,?,?)",
                   (w.scope,key,datetime.now(UTC).isoformat(),dump(snapshot)))
 

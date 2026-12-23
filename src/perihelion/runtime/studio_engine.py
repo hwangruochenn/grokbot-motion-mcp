@@ -18,7 +18,7 @@ from ..config import get_settings
 from ..motion.director import Board, Director, Segment, Visual
 from ..render.production import Workspace, digest
 from ..schemas import ChoreographyCard
-from . import assembly, memory, repair, work_queue
+from . import assembly, memory, memory_routing, repair, work_queue
 from .codex_motion import binary
 from .context_budget import RequestData
 from .session import AppSession, StdioRPC
@@ -99,7 +99,7 @@ def send(w, op, payload, actor, snapshot=None):
     )
 
 
-def answer(rpc, receipt, timeout=420):
+def answer(rpc, receipt, timeout=420, *, usage=None):
     end = monotonic() + timeout
     result = ""
     while monotonic() < end:
@@ -112,6 +112,12 @@ def answer(rpc, receipt, timeout=420):
         p = msg.get("params", {})
         if p.get("threadId") != receipt["thread_id"]:
             continue
+        if (usage is not None and msg["method"] == "thread/tokenUsage/updated"
+                and p.get("turnId") == receipt["turn_id"]):
+            total = (p.get("tokenUsage") or {}).get("total") or {}
+            usage.update({k: total[k] for k in ("inputTokens", "cachedInputTokens", "outputTokens",
+                                                "reasoningOutputTokens", "totalTokens")
+                          if type(total.get(k)) is int and total[k] >= 0})
         item = p.get("item", {})
         if (
             msg["method"] == "item/completed"
@@ -146,7 +152,7 @@ def _ask(w, directory, role, data, task, images, emit):
         from .context_budget import pack
         prompt, metrics = pack(skill,data,**getattr(data,"trimming",{}))
         emit("context", metrics=metrics)
-        if role == "composer":
+        if role in ("composer", "memory_router"):
             receipt = session.start(role, prompt)
         else:
             if task:
@@ -158,12 +164,20 @@ def _ask(w, directory, role, data, task, images, emit):
             if task:
                 work_queue.checkpoint(w, task, "waiting", receipt)
         emit('receipt')
+        if role == "memory_router":
+            usage = {}
+            result = answer(rpc, receipt, timeout=90, usage=usage)
+            if isinstance(result, dict):
+                result["runtime"] = {"model": session.model, "provider": session.model_provider,
+                                     "usage": usage, "thread_id": receipt["thread_id"],
+                                     "turn_id": receipt["turn_id"], "prompt_bytes": metrics["context_bytes"]}
+            return result
         return answer(rpc, receipt)
     finally:
         rpc.close()
 
 
-def plan(w, root, lines, brief, prefs, model, retriever=None):
+def plan(w, root, lines, brief, prefs, model, retriever=None, *, route_model=None):
     s = w.snapshot()
     cfg = get_settings()
     if retriever is None and brief["index"] == "original":
@@ -285,13 +299,12 @@ def plan(w, root, lines, brief, prefs, model, retriever=None):
     curated = planning_cards(root.parent, " ".join(x.text for x in lines))
     entries = memory.catalog(root.parent, prefs)
     tags = {seg["segment_id"]:memory.scene_tags(seg) for seg in bundle["segments"]}
-    planning = {}
-    signal = memory.focus_signal(brief.get("direction") or "")
-    for seg in bundle["segments"]:
-        sid = seg["segment_id"]
-        planning[sid] = memory.resolve_context(entries, s["project_id"], scenes=tags[sid],
-                                                text=seg.get("structure_hint") or "", signal=signal)
-    memory.record(w, "plan."+uid(), planning)
+    router = route_model or (model if model is ask else None)
+    cases = memory_routing.segment_cases(bundle["segments"], subtitles, tags, brief.get("direction") or "")
+    ref = "plan." + digest([s["revision_id"], bundle["bundle_id"], cases, entries])[:32]
+    planning = memory_routing.resolve(w, ref, entries, s["project_id"], cases,
+        propose=(lambda data: router(w, root / "memory-router" / ref, "memory_router", data)) if router else None)
+    memory.record(w, ref, planning)
     response = call(
         RequestData(
             trimming={"trimmed_candidates":sum(max(0,len(q["candidates"])-5) for q in queries),"trimmed_rules":sum(len(entries)-len(x["effective"]) for x in planning.values())},
@@ -344,7 +357,7 @@ def plan(w, root, lines, brief, prefs, model, retriever=None):
     send(w, "submit_plan", payload, "director", cur)
 
 
-def render(w, root, task, prefs, model, *, direction="", timed_subtitles=()):
+def render(w, root, task, prefs, model, *, direction="", timed_subtitles=(), routing_subtitles=(), route_model=None):
     s = w.snapshot()
     shots = task.inputs["shots"]
     cards = {c["card_uid"] for shot in shots for c in shot["card_refs"]}
@@ -401,18 +414,20 @@ def render(w, root, task, prefs, model, *, direction="", timed_subtitles=()):
         if usage:
             rules.append({"本组素材使用说明": usage})
         folder_usage = folder_notes(media_plan, task.group_id)
+        asset_hashes = [(a["src"], assembly.sha(asset_path(root, task.group_id, a))) for a in assets]
         if not task.inputs.get("retry_render_attempt"):
             entries = memory.catalog(root.parent, prefs)
-            catalog = [
-                {key: entry[key] for key in ("id", "version", "target", "scope", "selector", "condition", "desired", "exception", "routing") if key in entry}
-                for entry in entries
-                if entry["scope"] != "project" or entry.get("filters", {}).get("project_id", entry["selector"]) == s["project_id"]
-            ]
-            resolved = memory.shot_context(
-                entries, s, task, direction=direction,
-                material=bool(assets), notes=(usage, folder_usage),
+            router = route_model or (model if model is ask else None)
+            cases = memory_routing.shot_cases(
+                s, task, direction=direction, notes=(usage, folder_usage),
+                assets=[dict(a, sha256=sha) for a, (_, sha) in zip(assets, asset_hashes, strict=True)],
+                subtitles=routing_subtitles or timed_subtitles,
             )
+            resolved = memory_routing.resolve(w, task.attempt_id, entries, s["project_id"], cases, task=task,
+                parent=(task.inputs.get("repair") or {}).get("attempt_id"),
+                propose=(lambda data: router(w, root / "memory-router" / task.attempt_id, "memory_router", data, task)) if router else None)
             selected_rules = {k:v["effective"] for k,v in resolved.items() if v["effective"]}
+            catalog = list({memory.rule_key(r): r for rows in selected_rules.values() for r in rows}.values())
             if selected_rules:
                 rules.insert(preference_index, {
                     "shot_preferences": selected_rules,
@@ -449,11 +464,14 @@ def render(w, root, task, prefs, model, *, direction="", timed_subtitles=()):
         # Compare only production inputs. Parent attempt IDs and transport metadata differ.
         context = digest([task.plan_revision_id, shots, task.adjacent_state, task.inputs.get("instruction"),
                           task.inputs.get("design_uses"), rules, getattr(task, "render_params", {}),
-                          [(a["src"], assembly.sha(asset_path(root, task.group_id, a))) for a in assets]])
+                          asset_hashes])
         cache_key = digest([task.input_digest, context, previous, catalog if not task.inputs.get("retry_render_attempt") else []])
         cache = root / ("producer-" + cache_key + ".json")
         retry_attempt = task.inputs.get("retry_render_attempt")
         retry_source = root / retry_attempt / "scene.json" if retry_attempt else None
+        if not retry_source and not task.inputs.get("repair"):
+            work_queue.checkpoint(w, task)
+            memory.record(w, task.attempt_id, resolved, task=task)
         if task.inputs.get("repair"):
             stage = "repair"
             motion = repair.candidate(w, root, task, model, context)
@@ -467,7 +485,6 @@ def render(w, root, task, prefs, model, *, direction="", timed_subtitles=()):
             with observe(w, "source", task, "cache"):
                 motion = json.loads(cache.read_bytes())
         else:
-            memory.record(w, task.attempt_id, resolved)
             work_queue.checkpoint(w, task, "sending")
             motion = model(
                 w,
@@ -634,15 +651,19 @@ def compose(w, root, brief):
     send(w, "submit_cut", cut, "composer", s)
 
 
-def advance(w, root, brief, lines, prefs, model=ask, retriever=None):
+def advance(w, root, brief, lines, prefs, model=ask, retriever=None, *, route_model=None):
     if w.snapshot()["state"] == "planning":
-        plan(w, root, lines, brief, prefs, model, retriever)
+        plan(w, root, lines, brief, prefs, model, retriever, route_model=route_model)
     work_queue.reconcile(w)
     options = {}
+    if route_model is not None:
+        options["route_model"] = route_model
     if brief.get("direction"):
         options["direction"] = brief["direction"]
     if brief.get("timing_source") == "srt":
         options["timed_subtitles"] = lines
+    elif lines:
+        options["routing_subtitles"] = lines
     produce = partial(render, **options) if options else render
     with ThreadPoolExecutor(max_workers=w.capacity) as pool:
         active = set()

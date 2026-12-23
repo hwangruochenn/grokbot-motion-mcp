@@ -2,6 +2,7 @@
 
 import json
 import math
+import sqlite3
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
@@ -19,6 +20,7 @@ LABELS = {
     "creative": {"accept": "直接可用", "revise": "质量需改", "changed": "需求变化"},
     "retrieval": {"full": "完整适用", "partial": "局部适用", "no": "不适用"},
     **memory_feedback.LABELS,
+    "memory_route": {"applicable": "应使用", "not_applicable": "应跳过"},
 }
 GRADES = {"full": 2, "partial": 1, "no": 0}
 
@@ -83,6 +85,10 @@ def capture(root):
                     "SELECT ref,body FROM v41_memory_context WHERE scope=?", (scope,)
                 )
             }
+        routes = []
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='v43_memory_routes'").fetchone():
+            routes = [(ref, at, json.loads(raw)) for ref, at, raw in db.execute(
+                "SELECT ref,at,body FROM v43_memory_routes WHERE scope=? ORDER BY at,ref", (scope,))]
         signals = []
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='v41_reviews'").fetchone():
             for v in reviews.latest(db, scope).values():
@@ -213,12 +219,59 @@ def capture(root):
                     focus_signal=info.get("focus_signal"),
                     inputs=inputs,
                 )
+    # Judge the applicability of the exact historical candidates independently of
+    # the generated video. Deduplicate unchanged inputs across repeated attempts.
+    route_batches = {}
+    for ref, at, batch in routes:
+        if batch.get("stage") != "shot" or batch.get("status") in ("pending", "inherited", "legacy_repair"):
+            continue
+        old = route_batches.get(batch["fingerprint"])
+        if not old or (old[2]["status"] != "semantic" and batch["status"] == "semantic"):
+            route_batches[batch["fingerprint"]] = (ref, at, batch)
+    route_items = {}
+    for ref, at, batch in route_batches.values():
+        model_decisions = {
+            (case["shot_id"], candidate["id"], candidate["version"], candidate["target"]):
+                batch.get("decisions", {}).get(candidate["candidate_id"], {})
+            for case in batch["request"]["cases"] for candidate in case["candidate_memories"]
+        }
+        for sid, info in batch["baseline"].items():
+            actual = batch["actual"][sid]
+            case_id = exp.hash_of([batch["schema"], batch["project"], batch["cases"][sid],
+                                   info["scope_matches"], info["route_outcomes"]])
+            before = {tuple(r["key"]): r for r in info["route_outcomes"]}
+            after = {tuple(r["key"]): r for r in actual["route_outcomes"]}
+            for rule in info["route_candidates"]:
+                key = (rule["id"], rule["version"], rule["target"])
+                item = memory_feedback.item_id(root.name, "memory_route", [case_id, key])
+                vote = model_decisions.get((sid, *key), {})
+                route_status = vote.get("source", batch["status"])
+                old = route_items.get(item)
+                if old and (old["route_status"] in ("semantic", "local") or route_status not in ("semantic", "local")):
+                    continue
+                route_items[item] = {
+                    "item": item, "track": "memory_route", "title": f"{batch['group']} · {sid}",
+                    "seq": 0, "rule": rule, "route_context": batch["cases"][sid]["context"],
+                    "scenes": info["scenes"], "attempt": ref, "at": at,
+                    "route_status": route_status, "route_batch": batch["fingerprint"],
+                    "route_latency_ms": batch.get("latency_ms"),
+                    "route_input_bytes": batch.get("input_bytes"),
+                    "route_response_bytes": batch.get("response_bytes"),
+                    "prediction": {
+                        "legacy": before[key]["apply"], "semantic": after[key]["apply"],
+                        "decision": after[key]["decision"], "reason": after[key]["reason"],
+                        "model_reason": vote.get("reason"), "model_decision": vote.get("model_decision"),
+                        "selected": any((r["id"], r["version"], r["target"]) == key for r in actual["effective"]),
+                    },
+                }
+    rows.extend(route_items.values())
     return {
         "signals": signals,
         "job": root.name,
         "version": state["version"],
         "queries": queries,
         "rows": rows,
+        "memory_route_snapshots": [{"ref": ref, "at": at, **batch} for ref, at, batch in routes],
         "groups": len(state["groups"]),
         "unbound": len(pending),
     }
@@ -255,6 +308,7 @@ def summarize(data):
         "interference": share("memory", "interfere", "ignore"),
         "false_skip": share("memory_skip", "false_skip", "correct_skip"),
     }
+    result["routing"] = routing_metrics(data["rows"], data.get("memory_route_snapshots", []))
     result["issues"] = dict(
         Counter(
             r["vote"]["issue"]
@@ -263,6 +317,50 @@ def summarize(data):
         )
     )
     return result
+
+
+def routing_metrics(rows, snapshots):
+    routes = [row for row in rows if row["track"] == "memory_route"]
+    judged = [row for row in routes if row.get("vote", {}).get("value") in LABELS["memory_route"]]
+    paired = [row for row in judged if row["route_status"] in ("semantic", "local")]
+
+    def ratio(n, d):
+        return round(n / d, 4) if d else None
+
+    def score(arm):
+        tp = fp = tn = fn = 0
+        for row in paired:
+            expected = row["vote"]["value"] == "applicable"
+            predicted = row["prediction"][arm]
+            tp += expected and predicted
+            fp += not expected and predicted
+            tn += not expected and not predicted
+            fn += expected and not predicted
+        return {"tp": tp, "fp": fp, "tn": tn, "fn": fn,
+                "accuracy": ratio(tp + tn, len(paired)), "precision": ratio(tp, tp + fp),
+                "recall": ratio(tp, tp + fn), "f1": ratio(2 * tp, 2 * tp + fp + fn),
+                "false_positive_rate": ratio(fp, fp + tn)}
+
+    batches = [x for x in snapshots if x["stage"] == "shot"]
+    calls = [x for x in batches if x.get("latency_ms") is not None]
+    usage = [x.get("runtime", {}).get("usage", {}) for x in calls]
+    tokens = [x["totalTokens"] for x in usage if type(x.get("totalTokens")) is int]
+    token_breakdown = {key: sum(x[key] for x in usage if type(x.get(key)) is int)
+                       for key in ("inputTokens", "cachedInputTokens", "outputTokens", "reasoningOutputTokens")
+                       if any(type(x.get(key)) is int for x in usage)}
+    return {"total": len(routes), "judged": len(judged), "paired": len(paired),
+            "local_cases": sum(x["route_status"] == "local" for x in routes),
+            "semantic_cases": sum(x["route_status"] == "semantic" for x in routes),
+            "fallback_cases": sum(x["route_status"] == "fallback" for x in routes),
+            "uncertain": sum("uncertain" in (x["prediction"]["decision"], x["prediction"].get("model_decision")) for x in routes),
+            "legacy": score("legacy"), "semantic": score("semantic"),
+            "calls": len(calls), "mean_latency_ms": round(sum(x["latency_ms"] for x in calls) / len(calls)) if calls else None,
+            "fallback_batches": sum(x["status"] == "fallback" for x in batches),
+            "pending_batches": sum(x["status"] == "pending" for x in batches),
+            "usage_reported_calls": len(tokens), "total_tokens": sum(tokens) if tokens else None,
+            "token_breakdown": token_breakdown,
+            "input_bytes": sum(x.get("input_bytes") or 0 for x in calls),
+            "response_bytes": sum(x.get("response_bytes") or 0 for x in calls)}
 
 
 def build(root, db):
@@ -278,6 +376,27 @@ def build(root, db):
         row["vote"] = votes.get(row["item"], {})
     data["metrics"] = summarize(data)
     return data
+
+
+def owner_routing(root, db, current):
+    """Combine independently labeled projects within the authenticated owner's store."""
+    rows = list(current["rows"])
+    snapshots = list(current["memory_route_snapshots"])
+    projects = int(any(row["track"] == "memory_route" for row in rows))
+    unavailable = 0
+    for path in sorted(root.parent.glob("*/runtime.sqlite3")):
+        if path.parent == root:
+            continue
+        try:
+            other = analytics.project(root.parent, path.parent.name)
+            data = build(other, db)
+        except (HTTPException, OSError, sqlite3.Error, ValueError):
+            unavailable += 1
+            continue
+        projects += int(any(row["track"] == "memory_route" for row in data["rows"]))
+        rows.extend(data["rows"])
+        snapshots.extend(data["memory_route_snapshots"])
+    return dict(routing_metrics(rows, snapshots), projects=projects, unavailable_projects=unavailable)
 
 
 class Label(BaseModel):
@@ -297,10 +416,12 @@ def install(app, host, guard):
         return analytics.project(host.owner(request), key)
 
     @app.get(base)
-    def view(key: str, request: Request):
+    def view(key: str, request: Request, all_routes: bool = False):
         root = auth(request, key)
         with closing(connect(root)) as db:
             data = build(root, db)
+            if all_routes:
+                data["owner_routing"] = owner_routing(root, db, data)
             history = [
                 {"id": i, "at": t, "metrics": json.loads(m), "dataset": d}
                 for i, t, m, d in db.execute(
@@ -310,6 +431,10 @@ def install(app, host, guard):
             ]
         # Do not reveal rank before judging. The evidence export includes the order.
         data.pop("queries")
+        data.pop("memory_route_snapshots")
+        for row in data["rows"]:
+            if row["track"] == "memory_route" and row.get("vote", {}).get("value") not in LABELS["memory_route"]:
+                row.pop("prediction", None)
         data["rows"].sort(key=lambda x: (x["seq"], x["item"]))
         from . import langfuse_export as lf
         return dict(data, labels=LABELS, history=history, langfuse=bool(lf.config()))

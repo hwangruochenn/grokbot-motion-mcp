@@ -133,6 +133,14 @@ def batch_for(job, log, data):
     for name, rate in metrics["rates"].items():
         score(name + ".eligible", rate["eligible"])
         score(name, rate["rate"])
+    routing = metrics.get("routing")
+    if routing and (routing["total"] or routing["calls"]):
+        for name in ("total", "judged", "paired", "semantic_cases", "fallback_cases", "calls",
+                     "mean_latency_ms", "usage_reported_calls", "total_tokens"):
+            score("memory_routing." + name, routing.get(name))
+        for arm in ("legacy", "semantic"):
+            for name in ("accuracy", "precision", "recall", "f1", "false_positive_rate"):
+                score("memory_routing." + arm + "." + name, routing[arm].get(name))
     return trace, batch
 
 

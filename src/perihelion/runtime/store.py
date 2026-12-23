@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS v41_observation_outbox(
 CREATE INDEX IF NOT EXISTS v41_obs_scope ON v41_observation_outbox(scope,obs_seq);
 CREATE TABLE IF NOT EXISTS v41_memory_context(
  scope TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(scope,ref));
+CREATE TABLE IF NOT EXISTS v43_memory_routes(
+ scope TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(scope,ref));
 CREATE TABLE IF NOT EXISTS v41_sources(
  scope TEXT NOT NULL, attempt TEXT NOT NULL, sha256 TEXT NOT NULL,
  PRIMARY KEY(scope,attempt));
