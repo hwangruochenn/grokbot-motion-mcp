@@ -5,7 +5,24 @@ from hashlib import sha256
 
 
 class RequestData(dict):
-    def __init__(self, *, trimming, catalog=None, **kwargs):
+    def __init__(self, *, trimming, catalog=None, indexed=False, **kwargs):
+        self.memory_index = None
+        if indexed:
+            from .memory_index import MemoryIndex
+            mapping = kwargs.pop("confirmed_principles", {})
+            if "rules" in kwargs:
+                keep = []
+                for rule in kwargs["rules"]:
+                    if isinstance(rule,dict) and "shot_preferences" in rule:
+                        mapping.update(rule["shot_preferences"])
+                    else:
+                        keep.append(rule)
+                kwargs["rules"] = keep
+            catalog = None
+            if mapping:
+                self.memory_index = MemoryIndex(mapping)
+                kwargs["memory_index"] = self.memory_index.directory
+                kwargs["index_policy"] = self.memory_index.policy
         super().__init__(**kwargs)
         self.trimming = trimming
         self.catalog = catalog
@@ -29,7 +46,7 @@ def pack(skill, data, *, trimmed_rules=0, trimmed_candidates=0):
             static[key] = value
         elif key == "confirmed_principles" and isinstance(value, dict):
             project[key] = {sid: sorted(rows, key=encode_rule) for sid, rows in value.items()}
-        elif key in ("project_id", "project_direction", "style", "plan"):
+        elif key in ("memory_index", "project_id", "project_direction", "style", "plan"):
             project[key] = value
         elif key == "task":
             dynamic[key] = {k: v for k, v in value.items() if k != "plan"}

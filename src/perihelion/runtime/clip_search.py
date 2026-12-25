@@ -65,7 +65,7 @@ def documents(selections):
             yield item, views, _terms(base), _terms(reuse+" "+observed+" "+steps), entry.get("state")
 
 
-def embeddings(owner, cfg, texts, embedder=None):
+def embeddings(owner, cfg, texts, embedder=None, *, cache_name="clip_vectors.db"):
     # Cache by model and content, separately from the shared original-card index.
     if embedder is None:
         if not cfg.embed_api_key:
@@ -76,7 +76,7 @@ def embeddings(owner, cfg, texts, embedder=None):
     prefix = str((cfg.embed_base_url, cfg.embed_model, cfg.embed_dim))
     keys = {t: hashlib.sha256((prefix+t).encode()).hexdigest() for t in texts}
     vectors = {}
-    with closing(sqlite3.connect(owner / "clip_vectors.db")) as db, db:
+    with closing(sqlite3.connect(owner / cache_name)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS vectors(id TEXT PRIMARY KEY, v BLOB NOT NULL)")
         for t, k in keys.items():
             row = db.execute("SELECT v FROM vectors WHERE id=?", (k,)).fetchone()

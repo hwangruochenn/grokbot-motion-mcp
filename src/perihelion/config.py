@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,6 +27,8 @@ class Settings(BaseSettings):
     samples_dir: Path = Field(default=PROJECT_ROOT / "data" / "samples")
     studio_media_root: Path = Field(default=PROJECT_ROOT / "自媒体动效库")
     m1_project_dir: Path | None = None
+    memory_mode: Literal["direct", "hybrid", "semantic", "index"] = "direct"
+    memory_top_k: int = Field(default=8, ge=1, le=100)
     api_token: str = ""
     embed_dim: int = Field(default=64, ge=8, le=4096)
     embed_api_key: str = Field(default="")

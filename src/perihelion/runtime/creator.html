@@ -895,7 +895,8 @@ function showProgress(box,s){
            if(!s)return [['旧快照','未记录路由对照']]
            const pct=v=>v==null?'—':(v*100).toFixed(1)+'%'
            return [['人工标注',ratio(s.judged,s.total),'可对照 '+s.paired+' 条'],
-             ['准确率',pct(s.semantic.accuracy),'旧 '+pct(s.legacy.accuracy)],
+             ...['direct','hybrid'].map(mode=>{const v=s.selection?.[mode];return [mode==='direct'?'直接注入':'混合检索',v?pct(v.precision)+' / '+pct(v.recall):'—','精确率 / 召回率 · 独立样本']}),
+             ['语义路由准确率',pct(s.semantic.accuracy),'旧 '+pct(s.legacy.accuracy)],
              ['精确率 / 召回率',pct(s.semantic.precision)+' / '+pct(s.semantic.recall),'旧 '+pct(s.legacy.precision)+' / '+pct(s.legacy.recall)],
              ['F1',pct(s.semantic.f1),'旧 '+pct(s.legacy.f1)],
              ['错误注入率',pct(s.semantic.false_positive_rate),'旧 '+pct(s.legacy.false_positive_rate)],
@@ -997,7 +998,7 @@ function showProgress(box,s){
          }
          if(track==='memory_route'&&row.prediction){
            const p=row.prediction
-           right.append(make('small','旧规则：'+(p.legacy?'使用':'跳过')+' · '+(row.route_status==='local'?'本地规则':row.route_status==='semantic'?'语义模型':'未取得语义判断（'+row.route_status+'）')+'：'+(p.semantic?'使用':'跳过')+' · 预算后实际采用：'+(p.selected?'是':'否')))
+           right.append(make('small','旧规则：'+(p.legacy?'使用':'跳过')+' · '+(row.route_status==='direct'?'直接注入':row.route_status==='hybrid'?'混合检索':row.route_status==='local'?'本地规则':row.route_status==='semantic'?'语义模型':'未取得语义判断（'+row.route_status+'）')+'：'+(p.semantic?'使用':'跳过')+' · 预算后实际采用：'+(p.selected?'是':'否')))
            if(p.model_reason)right.append(make('p',p.model_reason))
          }
          const reason=make('select',''),note=make('textarea','')
@@ -1266,7 +1267,8 @@ function showProgress(box,s){
    }
    async function memoryCenter(tab='rules',trial){
      const url='/v4/jobs/'+encodeURIComponent(workflow)+'/memory'
-     const targets={entry:'入场',focus:'视觉焦点',layout:'布局',motion:'动作',timing:'节奏',transition:'转场',color:'配色'}
+     const memoryTopics={image:'图片与截图',video:'视频素材',copy:'文案与字幕',font:'字体与排版',chart:'数据图表',diagram:'流程与示意图',annotation:'标注与引导线',background:'背景与装饰',layout:'画面布局',motion:'运动与转场',timing:'口播与时序',style:'整体视觉风格'}
+     const targets={entry:'入场',focus:'视觉焦点',layout:'布局',motion:'动作',timing:'节奏',transition:'转场',color:'配色',selection:'素材选用',wording:'文案取舍',accuracy:'数据准确性',typography:'字形字号',visibility:'显示与隐藏'}
      const scopes={project:'仅本期',clip:'这个选段版本',card:'这张卡',scene:'同类场景',global:'所有项目',pattern:'同类动作'}
      const scenes={hook:'开场',contrast:'对比',demo:'操作演示',summary:'总结',steps:'步骤',composition:'组成',selection:'选择',pain:'痛点',general:'通用讲解'}
      const states={candidate:'待确认',active:'已启用',paused:'已暂停'}
@@ -1311,31 +1313,91 @@ function showProgress(box,s){
        const scope=select('应用范围',opts,rule?.scope||(src.clip?'clip':src.card?'card':'project'))
        const scene=select('选择场景',scenes,rule?.selector||src.scene)
        scope.onchange=()=>scene.parentElement.hidden=scope.value!=='scene';scope.onchange()
-       const target=select('偏好类型',targets,draft.target)
+
+       const topics=make('div','','row'),checks=[]
+       for(const [value,label] of Object.entries(memoryTopics)){
+         const box=make('input',''),item=make('label',label,'row')
+         box.type='checkbox';box.value=value;box.checked=(draft.topics||[]).includes(value)
+         item.prepend(box);topics.append(item);checks.push(box)
+       }
+       body.append(make('small','这条反馈想改哪里？可多选，留空为通用。不同修改可以用同一条原话分别保存。'),topics)
+       const target=select('具体改什么',targets,draft.target)
        const routing=select('视觉焦点筛选',{scope:'按应用范围选入',material_focus:'资料聚焦 · 禁止缩放、仅作背景或制作组无素材时跳过'},draft.routing||'scope')
        target.onchange=()=>routing.parentElement.hidden=target.value!=='focus';target.onchange()
+       const problem=field('原来有什么问题（选填）','problem','例如，标题挡住了截图里的关键数字。正向收藏可留空。')
        const condition=field('什么时候用','condition','例如，展示有明确来源的截图时')
        const desired=field('希望怎么做','desired','写下希望下次复用的具体手法')
        const exception=field('什么情况下不用','exception','可留空')
        const save=op=>post({op,id:rule?.id||'',version:rule?.version||0,evidence_ids:refs.map(x=>x.id),
-         scope:scope.value,scene:scope.value==='scene'?scene.value:'',target:target.value,
+         topics:checks.filter(x=>x.checked).map(x=>x.value),scope:scope.value,scene:scope.value==='scene'?scene.value:'',target:target.value,
          routing:target.value==='focus'?routing.value:'scope',
-         condition:condition.value,desired:desired.value,exception:exception.value})
+         problem:problem.value,condition:condition.value,desired:desired.value,exception:exception.value})
        const foot=make('div','','row')
        foot.append(control('确认并启用',()=>save('confirm'),'blue'))
        if(!rule||rule.status==='candidate')foot.append(control('保存为草稿',()=>save('save')))
        body.append(make('p','启用后对后续规划和制作生效，不会重制现有片段。'),foot)
        $('modal').scrollTop=0
      }
+     async function autoAction(source,op,key=''){
+       const res=await fetch(url.replace(/memory$/,'auto-memory'),{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'creator'},body:JSON.stringify({source,op,key})})
+       const out=await res.json()
+       if(!res.ok)throw Error(out.detail||'操作失败')
+       await memoryCenter('auto')
+     }
      function draw(which){
        body.replaceChildren();msg.textContent=''
        for(const b of bar.children)b.className=b.dataset.page===which?'blue':''
-       if(which==='rules'){
+       if(which==='auto'){
+         const enabled=make('input',''),label=make('label','评价后自动提炼 · 此浏览器','row')
+         enabled.type='checkbox';enabled.checked=localStorage.getItem('studioAutoMemory')!=='off'
+         enabled.onchange=()=>localStorage.setItem('studioAutoMemory',enabled.checked?'on':'off')
+         label.prepend(enabled)
+         body.append(label,make('p','带文字的喜欢、想改和手写的单次改稿意见会在后台交给 Codex 提炼。仅确认后的建议影响后续任务。'),control('刷新进度',()=>memoryCenter('auto')))
+         const note=make('textarea',''),scope=make('select','')
+         note.placeholder='例如：以后展示财报时，请先显示全图，再放大关键数字。'
+         note.maxLength=1500
+         scope.add(new Option('仅本项目','project'));scope.add(new Option('全部项目','global'))
+         let previous='',request_id=''
+         body.append(make('h3','主动记忆'),make('p','写下想记住、修改或停用的偏好。提交后由 Codex 对照已有规则生成建议，确认后生效。'),note,scope,control('生成建议',async()=>{
+           const text=note.value.trim()
+           if(!text)throw Error('请输入偏好')
+           const signature=JSON.stringify([text,scope.value])
+           if(signature!==previous){request_id=crypto.randomUUID();previous=signature}
+           const res=await fetch(url.replace(/memory$/,'auto-memory/direct'),{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'creator'},body:JSON.stringify({note:text,scope:scope.value,request_id})})
+           if(!res.ok)throw Error((await res.json()).detail||'提交失败')
+           await memoryCenter('auto')
+         },'blue'))
+         for(const a of data.auto){
+           const card=make('article','')
+           for(const k of a.refs||[a.source])card.append(evidenceLine(byId.get(k)))
+           card.append(make('small',({queued:'排队中',running:'提炼中',failed:'提炼未完成',noop:'没有新增长期经验',ready:'已提炼'})[a.state]))
+           if(a.skip_reason)card.append(make('p',a.skip_reason))
+           if(a.error)card.append(make('small',' · '+a.error))
+           if(['failed','queued'].includes(a.state))card.append(control('重新调度',()=>autoAction(a.source,'retry')))
+           for(const x of a.items||[]){
+             const r=x.cmd,old=data.rules.find(q=>q.id===r.id)
+             card.append(make('h3',({ADD:'新增',UPDATE:'更新',MERGE:'合并',DEPRECATE:'暂停'})[x.op]+' · '+scopes[r.scope]),make('p',x.reason))
+             if(x.quote)card.append(make('small',({preference:'偏好',feedback:'反馈',technique:'手法',reference:'参考'})[r.kind]+' · 原话「'+x.quote+'」'))
+             if(old)card.append(make('small','现有偏好 · '+old.desired))
+             if(r.op!=='pause')card.append(make('p',[...r.topics.map(t=>memoryTopics[t]),targets[r.target],r.problem,r.condition,r.desired,r.exception&&'例外 · '+r.exception].filter(Boolean).join(' · ')))
+             if(x.decision)card.append(make('small',x.decision==='accept'?'已确认':'已忽略'))
+             else card.append(control(r.op==='pause'?'确认暂停':'确认并启用',()=>autoAction(a.source,'accept',x.key),'blue'),control('忽略',()=>autoAction(a.source,'dismiss',x.key)))
+           }
+           body.append(card)
+         }
+         if(!data.auto.length)body.append(make('p','暂无记录。可从本期来源手动发起提炼。'))
+       }else if(which==='rules'){
          body.append(make('p','确认后对后续任务生效。跨项目表现来自三项评测的最新人审，按规则版本单独统计。改票和撤销会更新统计。'))
          if(data.evaluations_available===false)body.append(make('p','暂时无法读取评测库，规则仍可管理。','warn'))
+         const filter=make('select',''),cards=make('div','')
+         filter.setAttribute('aria-label','按修改部分查看偏好')
+         for(const [v,label] of Object.entries({all:'全部偏好',general:'通用',...memoryTopics}))filter.add(new Option(label,v))
+         filter.onchange=()=>{for(const c of cards.children)c.hidden=filter.value!=='all'&&!c.dataset.parts.split(',').includes(filter.value)}
+         body.append(filter,cards)
          for(const r of data.rules.slice().reverse()){
            const card=make('article',''),buttons=make('div','','row')
-           card.append(make('small',[states[r.status],targets[r.target],scopes[r.scope],scenes[r.selector],'v'+r.version].filter(Boolean).join(' · ')),make('h3',r.desired))
+           card.append(make('small',[states[r.status],targets[r.target],r.topics?.length?r.topics.map(t=>memoryTopics[t]).join(' / '):'通用',scopes[r.scope],scenes[r.selector],'v'+r.version].filter(Boolean).join(' · ')),make('h3',r.desired))
+           if(r.problem)card.append(make('p','原问题 · '+r.problem))
            if(r.condition)card.append(make('p','适用条件 · '+r.condition))
            if(r.exception)card.append(make('p','例外 · '+r.exception))
            if(r.routing==='material_focus')card.append(make('small','已启用资料聚焦筛选'))
@@ -1373,14 +1435,16 @@ function showProgress(box,s){
              }
              card.append(seen)
            }
-           for(const other of r.opposing||[])card.append(make('p','同范围规则有分歧，匹配时会跳过该目标 · '+other,'warn'))
+           for(const other of r.opposing||[])card.append(make('p','同条件下还有其他偏好，请检查是否兼容 · '+other,'warn'))
            if(r.stale)card.append(make('p','原依据已变化，请复核。已启用的规则仍有效。','warn'))
            const change=op=>post({op,id:r.id,version:r.version})
            if(!r.stale)buttons.append(control(r.status==='candidate'?'审核草稿':'编辑',()=>edit(r.evidence,r)))
            if(r.status==='active')buttons.append(control('暂停',()=>change('pause')))
            if(r.status==='paused'&&!r.stale)buttons.append(control('恢复',()=>change('resume')))
            buttons.append(control('停用并归档',()=>confirm('停止后续使用并保留本地历史？')&&change('delete')))
-           card.append(buttons);body.append(card)
+           if(!r.stale)buttons.append(control('从同一反馈另建偏好',()=>edit(r.evidence)))
+           card.dataset.parts=r.topics?.length?r.topics.join(','):'general'
+           card.append(buttons);cards.append(card)
          }
          if(!data.rules.length)body.append(control('从卡片和评价中选择',()=>draw('sources'),'blue'))
        }else if(which==='sources'){
@@ -1395,7 +1459,7 @@ function showProgress(box,s){
            list.replaceChildren()
            for(const x of data.evidence){
              if(![x.note,x.group,x.card,x.title,x.kind].join(' ').toLowerCase().includes(input.value.trim().toLowerCase()))continue
-             const card=make('article','');card.append(evidenceLine(x),control('提炼偏好',()=>edit([x])));list.append(card)
+             const card=make('article','');card.append(evidenceLine(x),control('提炼偏好',()=>edit([x])));if(x.workflow===data.job)card.append(control('自动提炼',()=>autoAction(x.id,'retry')));list.append(card)
            }
            if(!list.childElementCount)list.append(make('p','没有匹配记录'))
          };input.oninput()
@@ -1405,8 +1469,9 @@ function showProgress(box,s){
            const card=fold((ctx.key.startsWith('plan.')?'导演规划':'制作 '+ctx.key.slice(0,8))+' · '+new Date(ctx.at).toLocaleString())
            for(const [key,row] of Object.entries(ctx.items)){
              card.append(make('h3',key))
+             if(row.selection_mode)card.append(make('small',(row.selection_mode==='index'?'索引按需读取':row.selection_mode==='direct'?'直接注入':'混合检索')+(row.vector_unavailable?' · 向量不可用，使用本地排序':'')))
              for(const [label,records] of [['选入',row.effective],['冲突，未选入',row.conflicts],['已跳过',row.skipped]]){
-               for(const x of records)card.append(make('p',[label,scopes[x.scope],targets[x.target]||x.target,'v'+x.version,{priority:'具体规则优先',budget:'数量上限',duplicate:'重复',current:'当前指令优先',explicit:'明确限制缩放或裁切',irrelevant:'无素材或仅作背景等用途'}[x.reason],x.desired].filter(Boolean).join(' · ')))
+               for(const x of records)card.append(make('p',[label,scopes[x.scope],targets[x.target]||x.target,'v'+x.version,{priority:'具体规则优先',unread:'索引未读取',retrieval:'未进入检索结果',topic:'类别不匹配',budget:'数量或字节上限',duplicate:'重复',current:'当前指令优先',explicit:'明确限制缩放或裁切',irrelevant:'无素材或仅作背景等用途'}[x.reason],x.desired].filter(Boolean).join(' · ')))
              }
              if(!row.effective.length&&!row.conflicts.length)card.append(make('small','未匹配到生效偏好'))
            }
@@ -1415,7 +1480,7 @@ function showProgress(box,s){
          if(!data.contexts.length)body.append(make('small','旧版本没有记录偏好快照。'))
        }
      }
-     for(const [key,label] of [['rules','我的规则'],['sources','来源 '+data.evidence.length],['log','本期使用记录']]){
+     for(const [key,label] of [['rules','我的规则'],['auto','自动记忆 '+data.auto.flatMap(a=>a.items||[]).filter(x=>!x.decision).length],['sources','来源 '+data.evidence.length],['log','本期使用记录']]){
        const b=control(label,()=>draw(key));b.dataset.page=key;bar.append(b)
      }
      modal('创作记忆',box);draw(tab);$('modal').scrollTop=0
@@ -1619,7 +1684,7 @@ function showProgress(box,s){
         body.review_id=panel.requestId
         msg.textContent='保存中…'
         try{
-          const res=await fetch('/v4/jobs/'+encodeURIComponent(workflow)+'/reviews',{method:'POST',
+          const res=await fetch('/v4/jobs/'+encodeURIComponent(workflow)+'/reviews?learn='+(localStorage.getItem('studioAutoMemory')!=='off'),{method:'POST',
             headers:{'X-Studio':'creator','Content-Type':'application/json'},body:JSON.stringify(body)})
           const data=await res.json()
           if(!res.ok){msg.textContent=typeof data.detail==='string'?data.detail:'保存失败，请核对内容。';return}
@@ -1740,7 +1805,7 @@ function showProgress(box,s){
             const key=JSON.stringify(body)
             if(key!==lastBody){lastBody=key;requestId=crypto.randomUUID().replaceAll('-','')}
             body.review_id=requestId;msg.textContent='保存评价中…'
-            const res=await fetch('/v4/jobs/'+encodeURIComponent(workflow)+'/reviews',{method:'POST',
+            const res=await fetch('/v4/jobs/'+encodeURIComponent(workflow)+'/reviews?learn='+(localStorage.getItem('studioAutoMemory')!=='off'),{method:'POST',
               headers:{'X-Studio':'creator','Content-Type':'application/json'},body:JSON.stringify(body)})
             const data=await res.json()
             if(!res.ok)throw Error(typeof data.detail==='string'?data.detail:'评价保存失败')
@@ -1994,10 +2059,10 @@ function showProgress(box,s){
           notice.textContent='已导出 '+res.files.length+' 个'+(res.include_audio?'含口播':'纯画面')+'片段：'+res.files.map(f=>f.filename).join('、')+'。目录见导出区。'
         }finally{exporting=false}
       }
-     async function send(op,payload={}){
+     async function send(op,payload={},learn=false){
        clearTimeout(timer)
        try{
-       await call(path,{schema:'command.v1',command_id:crypto.randomUUID(),project_id:s.project_id,
+       await call(path+(learn?'?learn=true':''),{schema:'command.v1',command_id:crypto.randomUUID(),project_id:s.project_id,
          workflow_id:workflow,expected_version:latest.version,target_revision_id:latest.revision_id,op,payload})}catch(e){timer=setTimeout(run(refresh),4000);throw e}
        await refresh()
      }
@@ -2322,7 +2387,7 @@ function showProgress(box,s){
            }
            status.textContent='正在提交…'
            try{
-             await send('edit',p)
+             await send('edit',p,!!note.value.trim()&&p.scope==='once'&&localStorage.getItem('studioAutoMemory')!=='off')
              sessionStorage.removeItem(draftKey)
              const current=document.getElementById(box.id)
              if(current){

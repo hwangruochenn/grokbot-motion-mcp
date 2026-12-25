@@ -291,6 +291,9 @@ class Host(StudioV4):
             except Rejected as exc:
                 raise HTTPException(exc.status, exc.detail) from exc
         res = super().command(data, request)
+        if op == "edit" and p["scope"] == "once" and request.query_params.get("learn") == "true":
+            from .auto_memory import learn_edit
+            learn_edit(w, p, res["event_id"])
         self.sync(w)
         if (
             op in ("approve_plan", "edit", "repair_once", "retry", "undo", "unlock", "resume", "parallelize")
@@ -473,6 +476,8 @@ def install(app, root, **kwargs):
     install(app, host)
     from . import memory
     memory.install(app, host, guard)
+    from . import auto_memory
+    auto_memory.install(app, host, guard)
     from . import analytics, experiments
     analytics.install(app, host, guard)
     experiments.install(app, host, guard)
@@ -524,9 +529,13 @@ def install(app, root, **kwargs):
     from .reviews import Review, save_review
 
     @app.post("/v4/jobs/{key}/reviews")
-    def review(key: str, request: Request, body: Review):
+    def review(key: str, request: Request, body: Review, learn: bool = False):
         guard(request)
-        return save_review(host._authorized(key, request), body)
+        w = host._authorized(key, request)
+        result = save_review(w, body)
+        if learn:
+            auto_memory.learn(w, result)
+        return result
 
     @app.get("/v4-setup")
     def setup(request: Request):

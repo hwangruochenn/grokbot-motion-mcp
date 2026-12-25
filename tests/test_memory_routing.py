@@ -278,3 +278,68 @@ def test_local_gate_respects_material_identity(instruction, expected):
     assert (vote and vote["decision"]) == expected
     context["materials"].append({"name": "票据.png"})
     assert memory_routing.local_decision(zoom, context, True) is None
+
+
+def test_topics_before_router_and_priority_after_applicability(tmp_path):
+    w = make(tmp_path)
+    task, _ = cases_for("")
+    first, second = task.inputs["shots"]
+    first["memory_topics"] = ["image", "motion"]
+    second["memory_topics"] = ["font"]
+    cases = memory_routing.shot_cases({"project_id": "p"}, task, direction="", assets=[],
+                                      notes=(), subtitles=())
+    entries = [
+        dict(rule("report"), topics=["image"], condition="读报告"),
+        dict(rule("button"), topics=["image"], condition="软件演示"),
+        dict(rule("local", "project", "p"), topics=["image"], condition="操作教程"),
+        dict(rule("animate", target="motion"), topics=["image", "motion"]),
+        dict(rule("font", target="layout"), topics=["font"]),
+        rule("general", target="color"),
+        rule("other", "project", "q"),
+    ]
+    seen = []
+
+    def propose(payload):
+        seen.append([[r["id"] for r in c["candidate_memories"]] for c in payload["cases"]])
+        return {"decisions": [
+            dict(candidate_id=r["candidate_id"], reason="测试",
+                 decision="skip" if r["id"] in ("local", "button") else "apply")
+            for c in payload["cases"] for r in c["candidate_memories"]]}
+
+    result = memory_routing.resolve(w, "topics", entries, "p", cases, task=task, propose=propose)
+    assert seen == [[["report", "button", "local", "animate", "general"], ["font", "general"]]]
+    assert {r["id"] for r in result["s1"]["effective"]} == {"report", "animate", "general"}
+    assert {r["id"] for r in result["s2"]["effective"]} == {"font", "general"}
+    assert any(r["reason"] == "topic" for r in result["s2"]["skipped"])
+
+
+def test_topic_planning_unknown_and_compatible_actions(tmp_path):
+    w = make(tmp_path)
+    entries = [dict(rule("a", text="放大数字"), topics=["image"]),
+               dict(rule("b", text="加亮数字"), topics=["image"])]
+    cases = memory_routing.segment_cases(
+        [dict(segment_id="s", subtitle_ids=[], memory_topics=["font"]),
+         dict(segment_id="old", subtitle_ids=[])], [], {"s": [], "old": []}, "")
+
+    def propose(payload):
+        (case,) = payload["cases"]
+        assert case["shot_id"] == "old"
+        return {"decisions": [dict(candidate_id=r["candidate_id"], reason="兼容", decision="apply")
+                              for r in case["candidate_memories"]]}
+
+    result = memory_routing.resolve(w, "plan-topics", entries, "p", cases, propose=propose)
+    assert not result["s"]["effective"]
+    assert len(result["old"]["effective"]) == 2
+
+
+def test_topic_storage_and_no_call_on_miss(tmp_path):
+    from test_v41_memory import seed
+
+    evidence = seed(tmp_path)
+    memory.decide(tmp_path, "p", memory.Decision(op="confirm", evidence_ids=[evidence],
+                  topics=["font", "font"], desired="标题用粗体"))
+    entries = memory.catalog(tmp_path, None)
+    assert entries[0]["topics"] == ["font"]
+    cases = {"s": {"match": {"topics": ["image"]}, "context": {}}}
+    result = memory_routing.resolve(object(), "r", entries, "p", cases, propose=lambda _: pytest.fail())
+    assert result["s"]["route_candidates"] == []

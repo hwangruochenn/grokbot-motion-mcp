@@ -327,9 +327,9 @@ def routing_metrics(rows, snapshots):
     def ratio(n, d):
         return round(n / d, 4) if d else None
 
-    def score(arm):
+    def score(arm, samples=paired):
         tp = fp = tn = fn = 0
-        for row in paired:
+        for row in samples:
             expected = row["vote"]["value"] == "applicable"
             predicted = row["prediction"][arm]
             tp += expected and predicted
@@ -337,7 +337,7 @@ def routing_metrics(rows, snapshots):
             tn += not expected and not predicted
             fn += expected and not predicted
         return {"tp": tp, "fp": fp, "tn": tn, "fn": fn,
-                "accuracy": ratio(tp + tn, len(paired)), "precision": ratio(tp, tp + fp),
+                "accuracy": ratio(tp + tn, len(samples)), "precision": ratio(tp, tp + fp),
                 "recall": ratio(tp, tp + fn), "f1": ratio(2 * tp, 2 * tp + fp + fn),
                 "false_positive_rate": ratio(fp, fp + tn)}
 
@@ -349,6 +349,8 @@ def routing_metrics(rows, snapshots):
                        for key in ("inputTokens", "cachedInputTokens", "outputTokens", "reasoningOutputTokens")
                        if any(type(x.get(key)) is int for x in usage)}
     return {"total": len(routes), "judged": len(judged), "paired": len(paired),
+            "selection": {mode: score("selected", [r for r in judged if r["route_status"] == mode])
+                          for mode in ("direct", "hybrid")},
             "local_cases": sum(x["route_status"] == "local" for x in routes),
             "semantic_cases": sum(x["route_status"] == "semantic" for x in routes),
             "fallback_cases": sum(x["route_status"] == "fallback" for x in routes),

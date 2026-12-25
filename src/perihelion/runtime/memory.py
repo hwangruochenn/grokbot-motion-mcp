@@ -11,11 +11,24 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..observability.v4 import clean
 from . import choice_memory, learning, memory_feedback, reviews
+from .contracts import MemoryTopic
 from .store import digest, dump, uid
 
 
 def token(data):
     return digest(dump(data).encode())
+
+
+def review_source(job, v):
+    return dict(kind="评价", source=job, note=v["note"], workflow=job, group=v["group_id"],
+                shot=v["shot_id"], attempt=v["attempt_id"], review=v["review_id"],
+                verdict=v["verdict"], span=v["group_ms"],
+                clip=v.get("clip_ref") if v["adoption"] in ("yes", "partial") else None)
+
+
+def edit_source(job, p, event):
+    return dict(kind="修改", source=job, note=p["instruction"], workflow=job,
+                group=p["group_id"], event=event)
 
 
 def evidence(owner, impacts=None):
@@ -70,14 +83,18 @@ def evidence(owner, impacts=None):
             for event in edits:
                 p = event["payload"]
                 if p.get("scope","once") == "once":
-                    add("修改", job, p["instruction"], workflow=job, group=p["group_id"],
-                        event=event["event_id"])
+                    add(**edit_source(job, p, event["event_id"]))
             if not c.execute("SELECT 1 FROM sqlite_master WHERE name='v41_reviews'").fetchone():
                 continue
             for v in reviews.latest(c,scope).values():
-                add("评价", job, v["note"], workflow=job, group=v["group_id"], shot=v["shot_id"],
-                    attempt=v["attempt_id"], review=v["review_id"], verdict=v["verdict"],
-                    span=v["group_ms"], clip=v.get("clip_ref") if v["adoption"] in ("yes","partial") else None)
+                add(**review_source(job, v))
+    path = owner / "learning.db"
+    if path.exists():
+        with learning.readonly(path) as db:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='auto_explicit'").fetchone():
+                for key, job, note, scope in db.execute("SELECT source,job,note,scope FROM auto_explicit"):
+                    items[key] = dict(id=key, kind="主动记忆", source=job, workflow=job,
+                                      note=note, requested_scope=scope)
     return items
 
 
@@ -92,27 +109,34 @@ def draft(item):
     if re.search("不要|不喜欢|别再|取消",note):
         return result
     if re.search("截图|图片",note) and "放大" in note and re.search(r"数字|数据|倍|数值",note):
-        result.update(target="focus",condition="展示截图中有依据的关键数字时",
+        result.update(target="focus",topics=["image"],condition="展示截图中有依据的关键数字时",
                       desired="先呈现完整截图，再从原位置放大关键数字，留出阅读时间。",
                       exception="无法确认数字位置或要求保留全图时不放大")
     elif "背景" in note and re.search("淡化|变暗|弱化",note) and "结论" in note:
-        result.update(target="entry",condition="由演示转入结论时",desired="弱化背景，让结论在画面中央出现。")
+        result.update(target="entry",topics=["background","copy"],condition="由演示转入结论时",desired="弱化背景，让结论在画面中央出现。")
     elif "进度条" in note and "对比" in note:
-        result.update(target="layout",condition="展示多个可比较数值时",desired="用共同尺度和基线，依次展开横向进度条。",
+        result.update(target="layout",topics=["chart"],condition="展示多个可比较数值时",desired="用共同尺度和基线，依次展开横向进度条。",
                       exception="单位或统计口径不同则分开展示")
     return result
 
 
+MemoryKind = Literal["preference", "feedback", "technique", "reference"]
+
+
 class Decision(BaseModel):
+    kind: MemoryKind | None = None
     model_config = ConfigDict(extra="forbid",strict=True)
     op: Literal["save","confirm","pause","resume","delete"]
     id: str = Field(default="", max_length=64)
     version: int = Field(default=0,ge=0)
     evidence_ids: list[str] = Field(default_factory=list,max_length=12)
-    target: Literal["entry","focus","layout","motion","timing","transition","color"] = "motion"
+    target: Literal["entry","focus","layout","motion","timing","transition","color",
+                    "selection","wording","accuracy","typography","visibility"] = "motion"
+    topics: list[MemoryTopic] = Field(default_factory=list, max_length=12)
     routing: Literal["scope", "material_focus"] = "scope"
     scope: Literal["project","scene","card","clip","global"] = "project"
     scene: Literal["","contrast","demo","composition","selection","steps","hook","summary","pain","general"] = ""
+    problem: str = Field(default="",max_length=240)
     condition: str = Field(default="",max_length=240)
     desired: str = Field(default="",max_length=500)
     exception: str = Field(default="",max_length=240)
@@ -135,45 +159,52 @@ def rules(owner, as_of=None):
 
 def decide(owner, project, cmd):
     pool = evidence(owner)
-    with closing(sqlite3.connect(owner/"learning.db")) as c, c:
-        c.execute("BEGIN IMMEDIATE")
-        c.execute("CREATE TABLE IF NOT EXISTS v41_suggestions(id TEXT, version INTEGER, body TEXT,"
-                  "PRIMARY KEY(id,version))")
-        raw = c.execute("SELECT body FROM v41_suggestions WHERE id=? ORDER BY version DESC LIMIT 1",
-                        (cmd.id,)).fetchone()
-        old = json.loads(raw[0]) if raw else {}
-        if (cmd.version != old.get("version",0) or bool(cmd.id)!=bool(old) or old.get("status")=="deleted"
-                or (old.get("scope")=="project" and old.get("selector")!=project)):
-            raise HTTPException(409,"规则已变化，请刷新")
-        if cmd.op in ("save","confirm"):
-            if cmd.routing == "material_focus" and cmd.target != "focus":
-                raise HTTPException(422, "资料聚焦筛选仅用于视觉焦点偏好")
-            refs = list(dict.fromkeys(cmd.evidence_ids))
-            if not refs or any(k not in pool for k in refs):
-                raise HTTPException(409,"证据缺失或已更新，请重新选择")
-            sources = [pool[k] for k in refs]
-            fields = {k:getattr(cmd,k).strip() for k in ("condition","desired","exception")}
-            if not fields["desired"] or any(clean(v)!=v for v in fields.values() if v):
-                raise HTTPException(422,"请填写偏好并移除敏感内容")
-            selector = {"project":project,"scene":cmd.scene,"global":"*"}.get(cmd.scope)
-            if cmd.scope in ("clip","card"):
-                keys = {x.get(cmd.scope) for x in sources}
-                selector = next(iter(keys)) if len(keys)==1 else None
-            if not selector:
-                raise HTTPException(422,"请选择场景或匹配的来源")
-            row = dict(id=cmd.id or uid(), target=cmd.target, scope=cmd.scope,selector=selector,
-                       evidence=sources, draft=draft(sources[0]), routing=cmd.routing, **fields,
-                       status="active" if cmd.op=="confirm" else "candidate")
-        else:
-            transitions = {"pause":("active","paused"),"resume":("paused","active")}
-            if not old or (cmd.op!="delete" and old["status"]!=transitions[cmd.op][0]):
-                raise HTTPException(409,"状态已变化")
-            if cmd.op=="resume" and any(x["id"] not in pool for x in old["evidence"]):
-                raise HTTPException(409,"证据已变更，请重新选择再确认")
-            row = dict(old,status="deleted" if cmd.op=="delete" else transitions[cmd.op][1])
-        row.update(version=cmd.version+1, at=datetime.now(UTC).isoformat())
-        c.execute("INSERT INTO v41_suggestions VALUES(?,?,?)",(row["id"],row["version"],dump(row)))
-        return row
+    with closing(sqlite3.connect(owner/"learning.db")) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        return commit_decision(db, project, cmd, pool)
+
+
+def commit_decision(c, project, cmd, pool):
+    """Caller holds the learning database write transaction."""
+    c.execute("CREATE TABLE IF NOT EXISTS v41_suggestions(id TEXT, version INTEGER, body TEXT,"
+              "PRIMARY KEY(id,version))")
+    raw = c.execute("SELECT body FROM v41_suggestions WHERE id=? ORDER BY version DESC LIMIT 1",
+                    (cmd.id,)).fetchone()
+    old = json.loads(raw[0]) if raw else {}
+    if (cmd.version != old.get("version",0) or bool(cmd.id)!=bool(old) or old.get("status")=="deleted"
+            or (old.get("scope")=="project" and old.get("selector")!=project)):
+        raise HTTPException(409,"规则已变化，请刷新")
+    if cmd.op in ("save","confirm"):
+        if cmd.routing == "material_focus" and cmd.target != "focus":
+            raise HTTPException(422, "资料聚焦筛选仅用于视觉焦点偏好")
+        refs = list(dict.fromkeys(cmd.evidence_ids))
+        if not refs or any(k not in pool for k in refs):
+            raise HTTPException(409,"证据缺失或已更新，请重新选择")
+        sources = [pool[k] for k in refs]
+        fields = {k:getattr(cmd,k).strip() for k in ("condition","desired","exception")}
+        if cmd.problem.strip():
+            fields["problem"] = cmd.problem.strip()
+        if not fields["desired"] or any(clean(v)!=v for v in fields.values() if v):
+            raise HTTPException(422,"请填写偏好并移除敏感内容")
+        selector = {"project":project,"scene":cmd.scene,"global":"*"}.get(cmd.scope)
+        if cmd.scope in ("clip","card"):
+            keys = {x.get(cmd.scope) for x in sources}
+            selector = next(iter(keys)) if len(keys)==1 else None
+        if not selector:
+            raise HTTPException(422,"请选择场景或匹配的来源")
+        row = dict(kind=cmd.kind or old.get("kind","feedback"), id=cmd.id or uid(), target=cmd.target, scope=cmd.scope,selector=selector,
+                   topics=sorted(set(cmd.topics)), evidence=sources, draft=draft(sources[0]), routing=cmd.routing, **fields,
+                   status="active" if cmd.op=="confirm" else "candidate")
+    else:
+        transitions = {"pause":("active","paused"),"resume":("paused","active")}
+        if not old or (cmd.op!="delete" and old["status"]!=transitions[cmd.op][0]):
+            raise HTTPException(409,"状态已变化")
+        if cmd.op=="resume" and any(x["id"] not in pool for x in old["evidence"]):
+            raise HTTPException(409,"证据已变更，请重新选择再确认")
+        row = dict(old,status="deleted" if cmd.op=="delete" else transitions[cmd.op][1])
+    row.update(version=cmd.version+1, at=datetime.now(UTC).isoformat())
+    c.execute("INSERT INTO v41_suggestions VALUES(?,?,?)",(row["id"],row["version"],dump(row)))
+    return row
 
 
 RANK = {"project":0, "clip":1, "card":2, "pattern":3, "scene":3, "global":4}
@@ -223,7 +254,7 @@ PINNED = {"project", "clip", "card"}
 
 
 def payload_bytes(row):
-    return sum(len(str(row.get(k) or "").encode()) for k in ("condition", "desired", "exception"))
+    return sum(len(str(row.get(k) or "").encode()) for k in ("condition", "desired", "exception", "problem"))
 
 
 def _terms(text):
@@ -232,7 +263,7 @@ def _terms(text):
 
 def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="", current=None,
                     signal="uncertain", action_targets=(), max_soft_rules: int = 3, soft_budget_bytes: int = 720,
-                    max_total_bytes: int = 2400, route_decisions=None, capture=False):
+                    max_total_bytes: int = 2400, route_decisions=None, capture=False, topics=(), legacy_policy=False, budgeted=True):
     support = {}
     valid_targets = {t for t in action_targets if isinstance(t, str) and t in PATTERNS}
     patterns = {k for k,v in PATTERNS.items() if re.search(v,text)}
@@ -252,37 +283,67 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
         if not match:
             continue
         row = {k:rule.get(k,"") for k in ("id","version","scope","selector","target","condition","desired","exception")}
+        if not legacy_policy and rule.get("problem"):
+            row["problem"] = rule["problem"]
+        if not legacy_policy and rule.get("topics"):
+            row["topics"] = rule["topics"]
+            if topics and set(topics).isdisjoint(row["topics"]):
+                skipped.append(dict(row, reason="topic"))
+                continue
         if rule.get("routing") == "material_focus" and row["target"] == "focus":
             row["routing"] = "material_focus"
         support[row["id"], row["target"]] = rule.get("evidence_count", len(rule.get("evidence") or ()))
         candidates.setdefault(row["target"],[]).append(row)
+    def admit(row, blocked=False):
+        route_candidates.append(row)
+        decision = (route_decisions or {}).get(rule_key(row), {})
+        verdict = decision.get("decision", "legacy")
+        reason = None
+        if verdict == "skip":
+            reason = decision.get("guard") or "semantic_skip"
+        elif blocked and not decision:
+            reason = "explicit"
+        elif (verdict != "apply" and row.get("routing") == "material_focus"
+              and signal in ("explicit", "irrelevant")):
+            reason = signal
+        route_outcomes.append({"key": list(rule_key(row)), "apply": reason is None,
+                               "reason": reason, "decision": verdict})
+        if reason:
+            skipped.append(dict(row, reason=reason))
+        return not reason
+
+    # Only frozen v1/v2 snapshots resolve priority before checking applicability.
+    groups = {}
     for target, rows in candidates.items():
         if current and target in current:
-            skipped.extend(dict(x,reason="current") for x in rows)
+            skipped.extend(dict(x, reason="current") for x in rows)
             continue
+        if legacy_policy:
+            groups[target] = rows
+            continue
+        # Without individual decisions protect against falling back to an
+        # unguarded default when the user explicitly prohibited zoom.
+        blocked = (signal == "explicit" and target == "focus"
+                   and any(r.get("routing") == "material_focus" for r in rows))
+        for row in rows:
+            if not admit(row, blocked):
+                continue
+            # Allow compatible actions approved together. Without a verdict,
+            # arbitrate only within the same stated conditions and topics.
+            key = (target, tuple(row.get("topics", ())), row["condition"], row["exception"])
+            if (route_decisions or {}).get(rule_key(row), {}).get("decision") == "apply":
+                key += (row["desired"],)
+            groups.setdefault(key, []).append(row)
+    for rows in groups.values():
         best = min(RANK[x["scope"]] for x in rows)
-        top = [x for x in rows if RANK[x["scope"]]==best]
-        skipped.extend(dict(x,reason="priority") for x in rows if RANK[x["scope"]]!=best)
-        if len({(x["desired"],x["condition"],x["exception"],x.get("routing")) for x in top})>1:
+        top = [x for x in rows if RANK[x["scope"]] == best]
+        skipped.extend(dict(x, reason="priority") for x in rows if RANK[x["scope"]] != best)
+        if len({(x["desired"], x["condition"], x["exception"], x.get("routing")) for x in top}) > 1:
             conflicts.extend(top)
-        else:
-            row = top[0]
-            route_candidates.append(row)
-            legacy_skip = row.get("routing") == "material_focus" and signal in ("explicit", "irrelevant")
-            decision = (route_decisions or {}).get(rule_key(row), {})
-            if decision.get("decision") == "skip":
-                reason = decision.get("guard") or "semantic_skip"
-            elif decision.get("decision") == "apply":
-                reason = None
-            else:
-                reason = signal if legacy_skip else None
-            if reason:
-                skipped.append(dict(row, reason=reason))
-            else:
-                effective.append(row)
-            route_outcomes.append({"key": list(rule_key(row)), "apply": reason is None,
-                                   "reason": reason, "decision": decision.get("decision", "legacy")})
-            skipped.extend(dict(x,reason="duplicate") for x in top[1:])
+            continue
+        if not legacy_policy or admit(top[0]):
+            effective.append(top[0])
+        skipped.extend(dict(x, reason="duplicate") for x in top[1:])
     terms = _terms(text)
 
     def priority(row):
@@ -295,9 +356,9 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
         # One preference ID can supply multiple targets.
         return (RANK[row["scope"]], -relevance, -evidence, token(row["id"]), token(target))
 
-    selected = []
+    selected = [] if budgeted else effective.copy()
     total = soft_bytes = soft_count = 0
-    for row in sorted(effective, key=priority):
+    for row in (sorted(effective, key=priority) if budgeted else ()):
         size = payload_bytes(row)
         soft = row["scope"] not in PINNED
         if total + size > max_total_bytes or (
@@ -315,6 +376,8 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
     result = {"effective": selected,"conflicts": conflicts,"skipped": skipped,
                   "scenes": sorted(values["scene"]), "focus_signal": signal}
     if capture:
+        if topics:
+            result["topics"] = sorted(set(topics))
         result.update(scope_matches=[r for rows in candidates.values() for r in rows],
                       route_candidates=route_candidates, route_outcomes=route_outcomes)
     return dict(result,digest=token(result))
@@ -342,6 +405,7 @@ def shot_inputs(state, task, *, direction="", material=None, notes=()):
         text = " ".join(x.get("action","") for x in shot.get("actions",[]))
         result[sid] = dict(scenes=sorted(tags), cards=cards,
                            clips=[x["clip_ref"] for x in uses], text=text, signal=signal,
+                           **({"topics":shot["memory_topics"]} if shot.get("memory_topics") else {}),
                            action_targets=shot.get("action_targets") or ())
     return result
 
@@ -389,9 +453,12 @@ def panel(w):
                              if other["status"]=="active" and other["id"]!=rule["id"]
                              and (other["scope"],other["selector"],other["target"]) ==
                                  (rule["scope"],rule["selector"],rule["target"])
+                             and other.get("topics", []) == rule.get("topics", [])
+                             and other["condition"] == rule["condition"] and other["exception"] == rule["exception"]
                              and (any(other[k]!=rule[k] for k in ("desired","condition","exception"))
                                   or other.get("routing","scope") != rule.get("routing","scope"))]
-    return {"evidence": list(pool.values()), "rules": visible, "contexts": contexts(w),
+    from . import auto_memory
+    return {"auto": auto_memory.panel(w,pool), "job": w.store.root.name, "evidence": list(pool.values()), "rules": visible, "contexts": contexts(w),
                 "evaluations_available": available, "evaluation_labels": memory_feedback.LABELS,
                 "recurring": [[x["id"] for x in group.values()][:12] for group in clusters.values() if len(group)>1]}
 

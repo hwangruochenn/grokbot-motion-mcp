@@ -24,7 +24,7 @@ from perihelion.projects.intent import (
     check_evidence,
     validate_frame,
 )
-from perihelion.runtime.contracts import ActionTarget, Group, Storyboard, VisualPlan
+from perihelion.runtime.contracts import ActionTarget, Group, MemoryTopic, Storyboard, VisualPlan
 from perihelion.runtime.contracts import Id as ID
 from perihelion.studio_media import resolve_card_media
 
@@ -76,6 +76,7 @@ class Shot(TimeRange):
     shot_id: ID
     segment_ids: list[ID] = Nonempty
     actions: list[Action] = Nonempty
+    memory_topics: list[MemoryTopic] = Field(default_factory=list, max_length=12)
     action_targets: list[ActionTarget] = Field(default_factory=list, max_length=7)
     references: list[Ref] = Field(default_factory=list)
     curated_card_ids: list[ID] = Field(default_factory=list)

@@ -5,10 +5,46 @@ import re
 from datetime import UTC, datetime
 from time import monotonic
 
-from . import memory, work_queue
+from . import memory, memory_search, work_queue
 from .store import dump
 
-POLICY = "memory-router.v2"
+POLICY = "memory-router.v3"
+INDEX = "memory-index.v1"
+DIRECT = "memory-direct.v1"
+HYBRID = "memory-hybrid.v1"
+
+
+def strategy(cfg, route_model):
+    if route_model is not None or cfg.memory_mode == "semantic":
+        return POLICY
+    if cfg.memory_mode == "index":
+        return INDEX
+    return HYBRID if cfg.memory_mode == "hybrid" else DIRECT
+
+
+def inject(index, cases, local, policy, cfg, owner, embedder):
+    pools = {}
+    decisions = {}
+    for key, (sid, row) in index.items():
+        if key in local and local[key]["decision"] == "skip":
+            decisions[key] = local[key]
+            continue
+        hard = guard(row, cases[sid]["context"])
+        if hard:
+            decisions[key] = dict(decision="skip", guard=hard, reason="当前明确限制")
+        else:
+            pools.setdefault(sid, []).append((key, row))
+    trace = {}
+    if policy == HYBRID and pools:
+        trace = memory_search.rank(owner, cfg, cases, pools, embedder=embedder)
+    for sid, rows in pools.items():
+        chosen = set(trace[sid]["selected"]) if sid in trace else None
+        for key, row in rows:
+            if chosen is None or key in chosen:
+                decisions[key] = dict(decision="apply", reason="交给生成模型判断条件与例外")
+            else:
+                decisions[key] = dict(decision="skip", guard="retrieval", reason="未进入检索结果")
+    return decisions, trace
 
 
 def shot_cases(state, task, *, direction, assets, notes, subtitles):
@@ -36,7 +72,8 @@ def shot_cases(state, task, *, direction, assets, notes, subtitles):
 def segment_cases(segments, subtitles, tags, direction):
     by_id = {x["id"]: x for x in subtitles}
     return {seg["segment_id"]: {
-        "match": {"scenes": tags[seg["segment_id"]], "text": seg.get("structure_hint") or "",
+        "match": {**({"topics": seg["memory_topics"]} if seg.get("memory_topics") else {}),
+                  "scenes": tags[seg["segment_id"]], "text": seg.get("structure_hint") or "",
                   "signal": memory.focus_signal(direction)},
         "context": {"narration": " ".join(by_id[k]["text"] for k in seg["subtitle_ids"] if k in by_id),
                     "segment": seg, "project_instruction": direction, "group_instruction": "",
@@ -196,27 +233,44 @@ def write(w, ref, data, task=None, *, insert=False):
                       (dump(data), w.scope, ref))
 
 
-def resolve(w, ref, entries, project, cases, *, propose=None, task=None, parent=None):
+def resolve(w, ref, entries, project, cases, *, propose=None, task=None, parent=None,
+            policy=None, cfg=None, owner=None, embedder=None):
     """Capture before the call. An interrupted call is never blindly repeated."""
-    baseline = {sid: memory.resolve_context(entries, project, capture=True, **case["match"])
-                for sid, case in cases.items()}
-    request, index = request_for(cases, baseline)
-    matched = {memory.rule_key(row) for ctx in baseline.values() for row in ctx["scope_matches"]}
-    catalog = [{k: r[k] for k in ("id", "version", "target", "scope", "selector", "filters", "routing",
-                                  "condition", "desired", "exception") if k in r}
-               | {"evidence_count": r.get("evidence_count", len(r.get("evidence") or ()))}
-               for r in entries if memory.rule_key(r) in matched]
     previous = read(w, ref)
     original = read(w, parent) if parent else None
-    # Reuse the original policy for interrupted attempts and immutable repairs.
-    policy = (previous or original or {}).get("schema", POLICY)
+    policy = (previous or original or {}).get("schema", policy or POLICY)
+    injecting = policy in (DIRECT, HYBRID, INDEX)
+    # Keep old fingerprints and budgets for frozen attempts. New batches share
+    # the total byte cap across categories, without the old 720-byte sublimit.
+    options = (dict(max_soft_rules=10, soft_budget_bytes=2400) if policy == "memory-router.v3"
+               else dict(legacy_policy=True))
+    if injecting:
+        # Parts are descriptive signals, never permission boundaries. Direct
+        # sends all eligible preferences. Hybrid bounds ordinary rows by top K.
+        options = dict(budgeted=False)
+        propose = None
+
+    def context(sid, votes=None):
+        match = dict(cases[sid]["match"])
+        if injecting:
+            match.pop("topics", None)
+        return memory.resolve_context(entries, project, capture=True, route_decisions=votes,
+                                      **options, **match)
+
+    baseline = {sid: context(sid) for sid in cases}
+    request, index = request_for(cases, baseline)
+    matched = {memory.rule_key(row) for ctx in baseline.values() for row in ctx["scope_matches"]}
+    catalog = [{k: r[k] for k in ("id", "version", "target", "scope", "selector", "filters", "routing", "topics",
+                                  "condition", "desired", "exception", "problem") if k in r}
+               | {"evidence_count": r.get("evidence_count", len(r.get("evidence") or ()))}
+               for r in entries if memory.rule_key(r) in matched]
     fingerprint = memory.token([policy, project, cases, baseline, catalog])
     if previous and previous["fingerprint"] != fingerprint:
         raise ValueError("memory route inputs changed within attempt")
     if previous and previous["status"] != "pending":
         return previous["actual"]
 
-    local, pending = prefilter(request, len(cases) == 1) if policy == POLICY else ({}, request)
+    local, pending = prefilter(request, len(cases) == 1) if injecting or policy in ("memory-router.v3", "memory-router.v2") else ({}, request)
     remaining = {k: v for k, v in index.items() if k not in local}
     data = {"schema": policy, "stage": "shot" if task else "segment", "fingerprint": fingerprint,
             "local_ids": list(local), "model_candidate_ids": list(remaining) if propose and not parent else [],
@@ -228,7 +282,6 @@ def resolve(w, ref, entries, project, cases, *, propose=None, task=None, parent=
         data["model_candidate_ids"] = previous.get("model_candidate_ids", [])
     else:
         write(w, ref, data, task, insert=True)
-
     decisions, runtime = {}, {}
     status, error, latency, response_bytes = "no_candidates", None, None, None
     if parent:
@@ -242,6 +295,18 @@ def resolve(w, ref, entries, project, cases, *, propose=None, task=None, parent=
             from .repair import RepairStopped
             raise RepairStopped("memory_context_changed")
         status = "legacy_repair"
+    elif injecting:
+        # An interrupted remote embedding call has unknown outcome. Resume with
+        # local channels only and preserve the recorded selection for repairs.
+        if previous and policy == HYBRID:
+            cfg = cfg.model_copy(update={"embed_api_key": ""})
+            embedder = None
+            error = "interrupted_retrieval"
+        started = monotonic()
+        decisions, data["retrieval"] = inject(index, cases, local, policy, cfg, owner, embedder)
+        status = {DIRECT:"direct", HYBRID:"hybrid", INDEX:"index"}[policy]
+        data["selection_ms"] = round((monotonic() - started) * 1000)
+        local = {}
     elif local and not remaining:
         status = "local"
     elif previous:
@@ -282,9 +347,13 @@ def resolve(w, ref, entries, project, cases, *, propose=None, task=None, parent=
         if decision:
             decisions[key] = decision
             selected[sid][memory.rule_key(row)] = decision
-    actual = {sid: memory.resolve_context(entries, project, capture=True,
-                                         route_decisions=selected[sid], **case["match"])
-              for sid, case in cases.items()}
+    actual = {sid: context(sid, selected[sid]) for sid in cases}
+    if injecting:
+        for sid, item in actual.items():
+            item["selection_mode"] = status
+            if data.get("retrieval", {}).get(sid, {}).get("vector_error"):
+                item["vector_unavailable"] = True
+            item["digest"] = memory.token({k:v for k,v in item.items() if k != "digest"})
     data.update(status=status, error=error, decisions=decisions, actual=actual, latency_ms=latency,
                 input_bytes=len(dump(pending).encode()) if latency is not None else 0, response_bytes=response_bytes,
                 model=runtime.get("model"), runtime=runtime)

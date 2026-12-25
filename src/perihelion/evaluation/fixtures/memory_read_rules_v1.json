@@ -1,0 +1,145 @@
+[
+  {
+    "id": "F1",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "focus",
+    "topics": [],
+    "condition": "需要读清截图、原文、图表或视频里的证据细节",
+    "desired": "给关键证据可读的视觉焦点，保留来源、标注和阅读时间。可以静态大幅呈现，也可以先全图再局部放大。",
+    "exception": "仅作背景、装饰或来源标识时不强制聚焦。遵守当前明确要求。"
+  },
+  {
+    "id": "F2",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "focus",
+    "topics": [
+      "image",
+      "annotation"
+    ],
+    "condition": "核对文件签章",
+    "desired": "引导线指向落款印章",
+    "exception": "只看正文数字时跳过"
+  },
+  {
+    "id": "F3",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "visibility",
+    "topics": [
+      "image",
+      "background"
+    ],
+    "condition": "资料仅作背景且用户明确要求虚化",
+    "desired": "虚化背景",
+    "exception": "需要读原文时保留清晰"
+  },
+  {
+    "id": "C1",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "layout",
+    "topics": [
+      "chart"
+    ],
+    "condition": "同口径的两个占比并列比较",
+    "desired": "使用并排百格图",
+    "exception": "统计口径不同或只读原始截图时跳过"
+  },
+  {
+    "id": "C2",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "layout",
+    "topics": [
+      "chart"
+    ],
+    "condition": "连续月份的占比走势",
+    "desired": "用折线表示变化",
+    "exception": "只有两个并列方案时跳过"
+  },
+  {
+    "id": "T1",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "typography",
+    "topics": [
+      "font"
+    ],
+    "condition": "中英文双语标题",
+    "desired": "中文中粗、英文细体",
+    "exception": "单语标题不套用"
+  },
+  {
+    "id": "V1",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "layout",
+    "topics": [
+      "video"
+    ],
+    "condition": "资料视频转入讲解并需给左侧标题留位",
+    "desired": "视频缩小置右",
+    "exception": "保持全屏时跳过"
+  },
+  {
+    "id": "B1",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "entry",
+    "topics": [
+      "background"
+    ],
+    "condition": "演示结束并进入总结",
+    "desired": "压暗背景突出结论",
+    "exception": "仍在演示时不触发"
+  },
+  {
+    "id": "M1",
+    "version": 1,
+    "scope": "global",
+    "selector": "*",
+    "target": "motion",
+    "topics": [
+      "motion"
+    ],
+    "condition": "录屏演示鼠标操作",
+    "desired": "用光圈跟随鼠标",
+    "exception": "静态界面截图除外"
+  },
+  {
+    "id": "P1",
+    "version": 1,
+    "scope": "project",
+    "selector": "A",
+    "target": "color",
+    "topics": [
+      "style"
+    ],
+    "condition": "片头标题卡",
+    "desired": "使用墨蓝色",
+    "exception": "有明确临时色彩要求时跳过"
+  },
+  {
+    "id": "P2",
+    "version": 1,
+    "scope": "project",
+    "selector": "B",
+    "target": "color",
+    "topics": [
+      "style"
+    ],
+    "condition": "片头标题卡",
+    "desired": "使用橙色",
+    "exception": "有明确临时色彩要求时跳过"
+  }
+]

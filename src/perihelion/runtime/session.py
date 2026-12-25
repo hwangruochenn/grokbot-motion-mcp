@@ -25,15 +25,21 @@ class AppSession:
     def __init__(self, rpc, directory):
         self.rpc = rpc
         self.cwd = str(Path(directory).resolve(strict=True))
-        rpc.call("initialize", {"clientInfo": {"name": "perihelion", "version": "4"}})
+        rpc.call("initialize", {"clientInfo": {"name": "perihelion", "version": "4"},
+                                "capabilities":{"experimentalApi":True}})
         rpc.notify("initialized", {})
 
     def start(self, role, prompt, thread_id=None):
         params = {"cwd": self.cwd, "approvalPolicy": "never", "sandbox": "read-only"}
+        index = getattr(self,"memory_index",None)
+        if index and not thread_id:
+            params["dynamicTools"] = [index.spec]
         if thread_id:
             params["threadId"] = thread_id
         opened = self.rpc.call("thread/resume" if thread_id else "thread/start", params)
         thread = opened["thread"]["id"]
+        if index:
+            self.rpc.memory_access = (thread, index)
         self.model = opened.get("model")
         self.model_provider = opened.get("modelProvider")
         turn = self.rpc.call(
@@ -84,6 +90,7 @@ class StdioRPC:
             encoding="utf8",
         )
         self.lock = Lock()
+        self.memory_access = None
         self.pending = {}
         self.events = Queue()
         Thread(target=self._read, daemon=True).start()
@@ -98,7 +105,10 @@ class StdioRPC:
             for line in self.proc.stdout:
                 msg = json.loads(line)
                 if "id" in msg:
-                    if "method" in msg:
+                    if (msg.get("method")=="item/tool/call" and self.memory_access
+                            and msg.get("params",{}).get("threadId")==self.memory_access[0]):
+                        self._send({"id":msg["id"],"result":self.memory_access[1].respond(msg["params"])})
+                    elif "method" in msg:
                         self._send(
                             {"id": msg["id"], "error": {"code": -32601, "message": "unsupported"}}
                         )
