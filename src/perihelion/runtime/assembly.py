@@ -10,6 +10,8 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+OUTPUT_SIZE = (1920, 1080)
+
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -42,7 +44,7 @@ class Request(Strict):
     workflow_run_id: str
     manifest_revision: int
     assembly_id: str
-    output: dict = {"width": 960, "height": 540, "fps": 30, "format": "mp4"}
+    output: dict = {"width": OUTPUT_SIZE[0], "height": OUTPUT_SIZE[1], "fps": 30, "format": "mp4"}
     segments: list[Segment] = Field(min_length=1)
     audio: File | None
     silent: bool
@@ -198,13 +200,13 @@ def compose(root, m, folder, agent: Agent | None = None, *, preview=False):
             if n <= 0 or abs(float(video["duration"]) * 1000 - s.source_out_ms) > 50:
                 raise ValueError("片段长度异常，请重新渲染")
             idx = add(s)
-            chain = f"[{idx}:v]setpts=PTS-STARTPTS,fps=30,scale=960:540,setsar=1,tpad=stop_mode=clone:stop=2,trim=end_frame={n},setpts=PTS-STARTPTS"
+            chain = f"[{idx}:v]setpts=PTS-STARTPTS,fps=30,scale={OUTPUT_SIZE[0]}:{OUTPUT_SIZE[1]}:flags=lanczos,setsar=1,tpad=stop_mode=clone:stop=2,trim=end_frame={n},setpts=PTS-STARTPTS"
             if s.kind == "transparent_layer":
                 b = add(m.base)
                 filters.extend(
                     [
                         chain + f"[fg{i}]",
-                        f"[{b}:v]fps=30,trim=start_frame={frame(s.start_ms)}:end_frame={frame(s.end_ms)},setpts=PTS-STARTPTS,scale=960:540[bg{i}]",
+                        f"[{b}:v]fps=30,trim=start_frame={frame(s.start_ms)}:end_frame={frame(s.end_ms)},setpts=PTS-STARTPTS,scale={OUTPUT_SIZE[0]}:{OUTPUT_SIZE[1]}:flags=lanczos[bg{i}]",
                     ]
                 )
                 chain = f"[bg{i}][fg{i}]overlay=shortest=1"
@@ -242,6 +244,10 @@ def compose(root, m, folder, agent: Agent | None = None, *, preview=False):
             "-1",
             "-c:v",
             "libx264",
+            "-crf",
+            "17",
+            "-pix_fmt",
+            "yuv420p",
             "-r",
             "30",
             "-movflags",
@@ -294,7 +300,7 @@ def compose(root, m, folder, agent: Agent | None = None, *, preview=False):
         }
         if (
             checks["frames"] != total
-            or checks["size"] != [960, 540]
+            or checks["size"] != list(OUTPUT_SIZE)
             or checks["fps"] != 30
             or len(audio) != int(bool(m.audio))
             or abs(diff or 0) > 50

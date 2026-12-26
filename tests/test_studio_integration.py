@@ -261,7 +261,8 @@ def test_srt_only_and_invalid_timing(tmp_path):
         time.sleep(0.02)
 
 
-def test_offline_browser_render(tmp_path,monkeypatch):
+@pytest.mark.parametrize("backend", ["offline", "hyperframes"])
+def test_offline_browser_render(tmp_path,monkeypatch,backend):
     import os
     from pathlib import Path
 
@@ -273,7 +274,11 @@ def test_offline_browser_render(tmp_path,monkeypatch):
     chrome=Path(os.environ.get("HYPERFRAMES_BROWSER_PATH",Path.home()/"AppData/Local/Google/Chrome/Application/chrome.exe"))
     if not (chrome.is_file() and (base/"node_modules/puppeteer-core/package.json").is_file() and (base/"library/brand-kits/assets/gsap.min.js").is_file()):
         pytest.skip("requires local hyperframes/chrome renderer")
-    monkeypatch.setenv("PERIHELION_RENDER_BACKEND","offline")
+    if backend == "hyperframes" and not (base / "node_modules/hyperframes/bin/hyperframes.mjs").is_file():
+        pytest.skip("requires local hyperframes/chrome renderer")
+    monkeypatch.setenv("PERIHELION_RENDER_BACKEND",backend)
     task,=ready(make(tmp_path))
     result=freeform.render_scene(tmp_path,task,{"html":"<b>Preview</b>","css":"","js":""})
     assert result["status"]=="completed"
+    stream = next(v for v in freeform.assembly.probe(tmp_path / task.attempt_id / "media/preview.mp4") if v["codec_type"] == "video")
+    assert (stream["width"], stream["height"]) == (1920, 1080)

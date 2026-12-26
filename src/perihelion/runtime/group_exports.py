@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, StrictBool
 
-from .assembly import frame, probe, run, sha
+from .assembly import OUTPUT_SIZE, frame, probe, run, sha
 
 
 class ExportRequest(BaseModel):
@@ -97,7 +97,7 @@ def status(root, state, include_audio=False, *, audio=None, audio_digest=None):
         old = records.get(key, {})
         current = result and result.get("preview_artifact_id")
         ready = bool(current)
-        same = ready and current == old.get("source_sha256", old.get("sha256")) and name == old.get("filename")
+        same = ready and current == old.get("source_sha256", old.get("sha256")) and name == old.get("filename") and old.get("size") == list(OUTPUT_SIZE)
         if include_audio:
             try:
                 span = interval(state, key)
@@ -154,6 +154,26 @@ def mux_narration(source, audio, target, span):
         raise ValueError("口播音轨封装失败，请检查 FFmpeg 与原始录音") from exc
 
 
+def normalize_video(source, target):
+    """Reuse native 1080p video; upscale only previously rendered smaller clips."""
+    try:
+        stream = next(v for v in probe(source) if v["codec_type"] == "video")
+        if (stream["width"], stream["height"]) == OUTPUT_SIZE:
+            return source
+        width, height = OUTPUT_SIZE
+        run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-y",
+            "-format_whitelist", "mov", "-protocol_whitelist", "file", "-i", str(source),
+            "-map", "0:v:0", "-an", "-vf", f"scale={width}:{height}:flags=lanczos,setsar=1",
+            "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target))
+        video = next(v for v in probe(target) if v["codec_type"] == "video")
+        if ((video["width"], video["height"]) != OUTPUT_SIZE
+                or video.get("nb_frames") != stream.get("nb_frames")):
+            raise ValueError("1080P 导出视频校验失败，请重新渲染")
+        return target
+    except (subprocess.SubprocessError, StopIteration, KeyError, TypeError, OSError) as exc:
+        raise ValueError("1080P 视频转换失败，请检查 FFmpeg 或重新渲染") from exc
+
+
 def export(root, state, request):
     root = Path(root).resolve(strict=True)
     audio = audio_source(root) if request.include_audio else None
@@ -200,13 +220,17 @@ def export(root, state, request):
             target = staging / entry["filename"]
             if sha(source) != entry["source_sha256"]:
                 raise ValueError(f"{entry['group_id']} 的视频内容与当前版本不一致，请重新渲染")
+            normalized = normalize_video(source, Path(tmp) / entry["filename"])
             if audio:
-                mux_narration(source, audio, target, entry)
-                entry["sha256"] = sha(target)
+                mux_narration(normalized, audio, target, entry)
             else:
-                shutil.copyfile(source, target)
-                if sha(target) != entry["source_sha256"]:
-                    raise ValueError(f"{entry['group_id']} 的视频内容与当前版本不一致，请重新渲染")
+                shutil.copyfile(normalized, target)
+            if sha(source) != entry["source_sha256"]:
+                raise ValueError(f"{entry['group_id']} 的视频内容与当前版本不一致，请重新渲染")
+            entry["size"] = list(OUTPUT_SIZE)
+            entry["sha256"] = sha(target)
+            if not audio and entry["sha256"] != sha(normalized):
+                raise ValueError("视频导出文件校验失败，请重试")
         if audio and sha(audio) != audio_digest:
             raise ValueError("导出期间口播录音发生变化，请重试")
         manifest = {"schema": "group_export.v1", "created_at": now.isoformat(), "mode": request.mode,

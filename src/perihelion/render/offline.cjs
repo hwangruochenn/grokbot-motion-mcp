@@ -11,7 +11,7 @@ async function main(){
   let encoder
   try {
     const page=await browser.newPage()
-    await page.setViewport({width:960,height:540})
+    await page.setViewport({width:960,height:540,deviceScaleFactor:2})
     await page.setOfflineMode(true)
     await page.setRequestInterception(true)
     page.on('request', req=>req.abort())

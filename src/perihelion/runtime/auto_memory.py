@@ -11,6 +11,7 @@ from typing import Literal, get_args
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..config import get_settings
 from ..observability.v4 import clean
 from . import memory, reviews
 from .contracts import MemoryTopic
@@ -21,8 +22,23 @@ lock = threading.Lock()
 running = set()
 
 
+class Fact(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    kind: memory.MemoryKind
+    quote: str = Field(min_length=1, max_length=500)
+    fact: str = Field(min_length=1, max_length=1000)
+    intent: Literal["remember", "forget"]
+
+
+class Extraction(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    items: list[Fact] = Field(max_length=4)
+    skip_reason: str = Field(default="", max_length=400)
+
+
 class Item(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    tier: memory.Tier | None = None
     kind: memory.MemoryKind
     quote: str = Field(min_length=1, max_length=500)
     op: Literal["ADD", "UPDATE", "MERGE", "DEPRECATE"]
@@ -124,19 +140,45 @@ def collect(w, source):
                         refs = [previous, source]
     if clean(dump(context)) != dump(context):
         raise HTTPException(422, "反馈包含敏感信息，请先修改")
+    return context, refs
+
+
+def update_context(w, feedback, facts):
+    owner = w.store.root.parent
+    context = {"facts": [dict(fact.model_dump(), index=i) for i, fact in enumerate(facts)]}
+    if "requested_scope" in feedback:
+        context["requested_scope"] = feedback["requested_scope"]
     project = w.snapshot()["project_id"]
+    all_rules = memory.rules(owner)
+    context["core_limit"] = get_settings().memory_core_chars
+    context["core_used"] = sum(
+        memory.core_size(r) for r in all_rules if r["status"] == "active" and r["tier"] == "core"
+    )
     rules = {
         r["id"]: r
-        for r in memory.rules(owner)
+        for r in all_rules
         if r["status"] == "active"
         and (r["scope"] == "global" or (r["scope"] == "project" and r["selector"] == project))
     }
+    # Bound the archive look-up for the write prompt as well as the read path.
+    archived = [r for r in rules.values() if r["tier"] == "archive"]
+    if len(archived) > get_settings().memory_top_k:
+        from .memory_search import bm25
+
+        scores = bm25(
+            feedback["feedback"] + " " + " ".join(item.fact for item in facts),
+            [" ".join(r.get(k, "") for k in ("problem", "condition", "desired")) for r in archived],
+        )
+        nearest = sorted(zip(scores, archived, strict=True), key=lambda pair: -pair[0])
+        selected = {r["id"] for score, r in nearest[: get_settings().memory_top_k] if score > 0}
+        rules = {k: r for k, r in rules.items() if r["tier"] == "core" or k in selected}
     context["rules"] = [
         {
             k: r.get(k)
             for k in (
                 "id",
                 "kind",
+                "tier",
                 "scope",
                 "target",
                 "topics",
@@ -152,7 +194,28 @@ def collect(w, source):
         raise HTTPException(422, "记忆上下文含敏感信息")
     context["topics"] = list(get_args(MemoryTopic))
     context["targets"] = list(get_args(memory.Decision.model_fields["target"].annotation))
-    return context, refs, rules
+    return context, rules
+
+
+def bind_decisions(result, facts):
+    """Attach original evidence server-side. Each fact can authorize one proposal."""
+    if not isinstance(result, dict) or not isinstance(result.get("items"), list):
+        raise TypeError("invalid update response")
+    remaining = dict(enumerate(facts))
+    items = []
+    for decision in result["items"]:
+        if not isinstance(decision, dict):
+            raise TypeError("invalid decision")
+        row = decision.copy()
+        index = row.pop("index", None)
+        if type(index) is not int or index not in remaining:
+            raise ValueError("unknown or repeated fact")
+        fact = remaining.pop(index)
+        if (fact.intent == "forget") != (row.get("op") == "DEPRECATE"):
+            raise ValueError("incompatible memory intent")
+        row.update(quote=fact.quote, kind=fact.kind)
+        items.append(row)
+    return dict(result, items=items)
 
 
 def proposals(result, refs, rules, context):
@@ -181,6 +244,9 @@ def proposals(result, refs, rules, context):
         base = old or {}
         ids = list(dict.fromkeys([x["id"] for x in base.get("evidence", [])] + refs))
         fields = item.model_dump(exclude={"op", "id", "reason", "quote"})
+        fields["tier"] = (
+            base.get("tier") or item.tier or ("core" if item.kind == "preference" else "archive")
+        )
         if old:
             fields["scope"] = old["scope"]
             fields["routing"] = old.get("routing", "scope")
@@ -231,19 +297,37 @@ def proposals(result, refs, rules, context):
 
 def process(w, source, model=None):
     owner, job = w.store.root.parent, w.store.root.name
-    state, body = "failed", {}
-    try:
-        context, refs, rules = collect(w, source)
-        if model is None:
-            from .studio_engine import ask
+    # Keep nested session paths below Windows path limits. Jobs use the full source ID.
+    directory = w.store.root / "auto-memory" / source[:24]
 
-            result = ask(w, w.store.root / "auto-memory" / source, "auto_memory", context)
+    def call(role, data):
+        if model is not None:
+            return model(data)
+        from .studio_engine import ask
+
+        return ask(w, directory / role, role, data)
+
+    stage = "extract"
+    try:
+        context, refs = collect(w, source)
+        extracted = Extraction.model_validate(call("auto_memory", context))
+        encoded = dump(extracted.model_dump())
+        if clean(encoded) != encoded or any(
+            item.quote not in context["feedback"] for item in extracted.items
+        ):
+            raise ValueError("invalid extraction evidence")
+        if extracted.items:
+            stage = "update"
+            data, rules = update_context(w, context, extracted.items)
+            result = bind_decisions(call("memory_update", data), extracted.items)
         else:
-            result = model(context)
+            rules = {}
+            result = extracted.model_dump()
         body = proposals(result, refs, rules, context)
         state = "ready" if body["items"] else "noop"
     except Exception as exc:  # noqa: BLE001 - isolate failed extraction from production
-        body = {"error": type(exc).__name__}
+        state = "failed"
+        body = {"error": type(exc).__name__, "stage": stage}
     with closing(connect(owner)) as db, db:
         db.execute(
             "UPDATE auto_jobs SET state=?,body=?,stamp=? WHERE job=? AND source=? AND state='running'",
@@ -328,6 +412,7 @@ def panel(w, pool):
 
 
 class Action(BaseModel):
+    tier: memory.Tier | None = None
     source: str
     key: str = ""
     op: Literal["retry", "accept", "dismiss"]
@@ -356,6 +441,8 @@ def act(w, body):
             raise HTTPException(409, "建议或反馈已变化")
         if body.op == "accept":
             cmd = memory.Decision.model_validate(item["cmd"])
+            if body.tier:
+                cmd.tier = body.tier
             if (
                 not cmd.id
                 and db.execute(
@@ -379,11 +466,17 @@ def act(w, body):
                         and sorted(r.get("topics", [])) == sorted(cmd.topics)
                     ):
                         raise HTTPException(409, "同一偏好已经启用，可以忽略本条建议")
-            memory.commit_decision(db, w.snapshot()["project_id"], cmd, pool)
+            committed = memory.commit_decision(db, w.snapshot()["project_id"], cmd, pool)
+            item["cmd"]["tier"] = committed.get("tier", "core")
         item["decision"] = body.op
         db.execute(
             "UPDATE auto_jobs SET body=? WHERE job=? AND source=?", (dump(data), job, body.source)
         )
+
+    if body.op == "accept" and cmd.op == "confirm":
+        from . import consolidation
+
+        consolidation.schedule(w)
 
 
 class Direct(BaseModel):
@@ -416,6 +509,10 @@ def direct(w, body):
 
 
 def install(app, host, guard):
+    from . import consolidation
+
+    consolidation.install(app, host, guard)
+
     @app.post("/v4/jobs/{key}/auto-memory/direct")
     def remember(key: str, request: Request, body: Direct):
         guard(request)

@@ -1271,6 +1271,14 @@ function showProgress(box,s){
      const targets={entry:'入场',focus:'视觉焦点',layout:'布局',motion:'动作',timing:'节奏',transition:'转场',color:'配色',selection:'素材选用',wording:'文案取舍',accuracy:'数据准确性',typography:'字形字号',visibility:'显示与隐藏'}
      const scopes={project:'仅本期',clip:'这个选段版本',card:'这张卡',scene:'同类场景',global:'所有项目',pattern:'同类动作'}
      const scenes={hook:'开场',contrast:'对比',demo:'操作演示',summary:'总结',steps:'步骤',composition:'组成',selection:'选择',pain:'痛点',general:'通用讲解'}
+     const tiers={core:'核心 · 常驻',archive:'归档 · 按需读取'}
+     function tierPicker(value){
+       const input=make('select','')
+       input.setAttribute('aria-label','记忆层级')
+       for(const [k,label] of Object.entries(tiers))input.add(new Option(label,k))
+       input.value=value||'core'
+       return input
+     }
      const states={candidate:'待确认',active:'已启用',paused:'已暂停'}
      const box=make('div','','memory41'),bar=make('div','','row'),body=make('div',''),msg=make('p','','warn')
      box.append(bar,msg,body)
@@ -1311,6 +1319,8 @@ function showProgress(box,s){
        const opts={...scopes};delete opts.pattern
        for(const k of ['card','clip'])if(!src[k]||refs.some(x=>x[k]!==src[k]))delete opts[k]
        const scope=select('应用范围',opts,rule?.scope||(src.clip?'clip':src.card?'card':'project'))
+       body.append(make('small','跨任务稳定复用的偏好选核心。依赖特殊素材、题材或案例的手法选归档。'))
+       const tier=select('记忆层级',tiers,draft.tier||'core')
        const scene=select('选择场景',scenes,rule?.selector||src.scene)
        scope.onchange=()=>scene.parentElement.hidden=scope.value!=='scene';scope.onchange()
 
@@ -1328,7 +1338,7 @@ function showProgress(box,s){
        const condition=field('什么时候用','condition','例如，展示有明确来源的截图时')
        const desired=field('希望怎么做','desired','写下希望下次复用的具体手法')
        const exception=field('什么情况下不用','exception','可留空')
-       const save=op=>post({op,id:rule?.id||'',version:rule?.version||0,evidence_ids:refs.map(x=>x.id),
+       const save=op=>post({op,tier:tier.value,id:rule?.id||'',version:rule?.version||0,evidence_ids:refs.map(x=>x.id),
          topics:checks.filter(x=>x.checked).map(x=>x.value),scope:scope.value,scene:scope.value==='scene'?scene.value:'',target:target.value,
          routing:target.value==='focus'?routing.value:'scope',
          problem:problem.value,condition:condition.value,desired:desired.value,exception:exception.value})
@@ -1338,8 +1348,8 @@ function showProgress(box,s){
        body.append(make('p','启用后对后续规划和制作生效，不会重制现有片段。'),foot)
        $('modal').scrollTop=0
      }
-     async function autoAction(source,op,key=''){
-       const res=await fetch(url.replace(/memory$/,'auto-memory'),{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'creator'},body:JSON.stringify({source,op,key})})
+     async function autoAction(source,op,key='',tier){
+       const res=await fetch(url.replace(/memory$/,'auto-memory'),{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'creator'},body:JSON.stringify({source,op,key,tier})})
        const out=await res.json()
        if(!res.ok)throw Error(out.detail||'操作失败')
        await memoryCenter('auto')
@@ -1347,7 +1357,51 @@ function showProgress(box,s){
      function draw(which){
        body.replaceChildren();msg.textContent=''
        for(const b of bar.children)b.className=b.dataset.page===which?'blue':''
-       if(which==='auto'){
+       if(which==='profile'){
+         const {used,limit}=data.capacity
+         const sweep=data.consolidation
+         const archived=data.rules.filter(r=>r.status==='active'&&r.tier==='archive')
+         body.append(make('h3','核心记忆 · '+used+' / '+limit+' 字符'),
+           make('p','容量按用户所有项目的正文计算。这里显示全局及当前项目可用偏好。点击偏好可编辑内容和层级。'))
+         function entry(r){
+           const row=make('article','')
+           row.append(make('small',scopes[r.scope]+' · '+targets[r.target]+(r.overflow?' · 容量不足，暂按归档读取':'')))
+           row.append(make('p',[r.condition,r.desired,r.exception&&'例外 · '+r.exception].filter(Boolean).join(' · ')))
+           if(!r.stale)row.append(control('编辑',()=>edit(r.evidence,r)))
+           return row
+         }
+         if(!Object.keys(data.profile).length)body.append(make('p','暂无核心偏好。在“我的规则”里编辑偏好，可将稳定的创作习惯设为核心。'))
+         const lookup=new Map(data.rules.map(r=>[r.id,r]))
+         for(const [target,ids] of Object.entries(data.profile)){
+           const section=fold(targets[target]+' · '+ids.length)
+           section.open=true
+           for(const id of ids)section.append(entry(lookup.get(id)))
+           body.append(section)
+         }
+         const archive=fold('归档经验 · '+archived.length)
+         for(const r of archived)archive.append(entry(r))
+         body.append(archive,make('h3','整理建议'))
+         async function consolidate(op,key){
+           const res=await fetch(url+'/consolidate',{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'creator'},body:JSON.stringify({op,key,run:sweep.run})})
+           if(!res.ok)throw Error((await res.json()).detail||'整理失败')
+           await memoryCenter('profile')
+         }
+         body.append(make('p',data.consolidate_every?'每累计 '+data.consolidate_every+' 次启用或更新，后台将可用规则交给 Codex 整理。确认后生效。':'可手动将可用规则交给 Codex 整理，确认后生效。'))
+         body.append(make('p',({idle:'尚未整理',running:'后台整理中',ready:'请核对原规则和建议',failed:'整理失败，可重试',done:'暂无待处理建议'})[sweep.state]))
+         if(!['ready','running'].includes(sweep.state))body.append(control('立即整理',()=>consolidate('run')))
+         body.append(control('刷新',()=>memoryCenter('profile')))
+         for(const item of sweep.items){
+           const card=make('article',''),r=item.cmd
+           card.append(make('h3',item.reason))
+           for(const id of [r.id,...Object.keys(item.pause)]){
+             const old=lookup.get(id)
+             card.append(make('p',(id===r.id?'原规则':'合并后暂停')+' · '+(old?[tiers[old.tier],old.condition,old.desired,old.exception].filter(Boolean).join(' · '):'已变化')))
+           }
+           card.append(make('p',['建议',tiers[r.tier],r.problem,r.condition,r.desired,r.exception&&'例外 · '+r.exception].filter(Boolean).join(' · ')),
+             control('确认整理',()=>consolidate('accept',item.key),'blue'),control('忽略',()=>consolidate('dismiss',item.key)))
+           body.append(card)
+         }
+       }else if(which==='auto'){
          const enabled=make('input',''),label=make('label','评价后自动提炼 · 此浏览器','row')
          enabled.type='checkbox';enabled.checked=localStorage.getItem('studioAutoMemory')!=='off'
          enabled.onchange=()=>localStorage.setItem('studioAutoMemory',enabled.checked?'on':'off')
@@ -1380,8 +1434,10 @@ function showProgress(box,s){
              if(x.quote)card.append(make('small',({preference:'偏好',feedback:'反馈',technique:'手法',reference:'参考'})[r.kind]+' · 原话「'+x.quote+'」'))
              if(old)card.append(make('small','现有偏好 · '+old.desired))
              if(r.op!=='pause')card.append(make('p',[...r.topics.map(t=>memoryTopics[t]),targets[r.target],r.problem,r.condition,r.desired,r.exception&&'例外 · '+r.exception].filter(Boolean).join(' · ')))
+             const tier=tierPicker(r.tier||old?.tier)
+             if(!x.decision&&r.op!=='pause')card.append(tier)
              if(x.decision)card.append(make('small',x.decision==='accept'?'已确认':'已忽略'))
-             else card.append(control(r.op==='pause'?'确认暂停':'确认并启用',()=>autoAction(a.source,'accept',x.key),'blue'),control('忽略',()=>autoAction(a.source,'dismiss',x.key)))
+             else card.append(control(r.op==='pause'?'确认暂停':'确认并启用',()=>autoAction(a.source,'accept',x.key,tier.value),'blue'),control('忽略',()=>autoAction(a.source,'dismiss',x.key)))
            }
            body.append(card)
          }
@@ -1396,7 +1452,7 @@ function showProgress(box,s){
          body.append(filter,cards)
          for(const r of data.rules.slice().reverse()){
            const card=make('article',''),buttons=make('div','','row')
-           card.append(make('small',[states[r.status],targets[r.target],r.topics?.length?r.topics.map(t=>memoryTopics[t]).join(' / '):'通用',scopes[r.scope],scenes[r.selector],'v'+r.version].filter(Boolean).join(' · ')),make('h3',r.desired))
+           card.append(make('small',[states[r.status],tiers[r.tier],targets[r.target],r.topics?.length?r.topics.map(t=>memoryTopics[t]).join(' / '):'通用',scopes[r.scope],scenes[r.selector],'v'+r.version].filter(Boolean).join(' · ')),make('h3',r.desired))
            if(r.problem)card.append(make('p','原问题 · '+r.problem))
            if(r.condition)card.append(make('p','适用条件 · '+r.condition))
            if(r.exception)card.append(make('p','例外 · '+r.exception))
@@ -1440,8 +1496,8 @@ function showProgress(box,s){
            const change=op=>post({op,id:r.id,version:r.version})
            if(!r.stale)buttons.append(control(r.status==='candidate'?'审核草稿':'编辑',()=>edit(r.evidence,r)))
            if(r.status==='active')buttons.append(control('暂停',()=>change('pause')))
-           if(r.status==='paused'&&!r.stale)buttons.append(control('恢复',()=>change('resume')))
-           buttons.append(control('停用并归档',()=>confirm('停止后续使用并保留本地历史？')&&change('delete')))
+           if(r.status==='paused'&&!r.stale)buttons.append(control('恢复',()=>change('resume')),control('恢复为归档',()=>post({op:'resume',id:r.id,version:r.version,tier:'archive'})))
+           buttons.append(control('移除规则并保留历史',()=>confirm('停止后续使用并保留本地历史？')&&change('delete')))
            if(!r.stale)buttons.append(control('从同一反馈另建偏好',()=>edit(r.evidence)))
            card.dataset.parts=r.topics?.length?r.topics.join(','):'general'
            card.append(buttons);cards.append(card)
@@ -1480,7 +1536,7 @@ function showProgress(box,s){
          if(!data.contexts.length)body.append(make('small','旧版本没有记录偏好快照。'))
        }
      }
-     for(const [key,label] of [['rules','我的规则'],['auto','自动记忆 '+data.auto.flatMap(a=>a.items||[]).filter(x=>!x.decision).length],['sources','来源 '+data.evidence.length],['log','本期使用记录']]){
+     for(const [key,label] of [['rules','我的规则'],['profile','创作档案'+(data.consolidation.items.length?' · '+data.consolidation.items.length+' 条待审':'')],['auto','自动记忆 '+data.auto.flatMap(a=>a.items||[]).filter(x=>!x.decision).length],['sources','来源 '+data.evidence.length],['log','本期使用记录']]){
        const b=control(label,()=>draw(key));b.dataset.page=key;bar.append(b)
      }
      modal('创作记忆',box);draw(tab);$('modal').scrollTop=0

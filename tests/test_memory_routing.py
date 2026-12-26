@@ -302,8 +302,8 @@ def test_topics_before_router_and_priority_after_applicability(tmp_path):
     def propose(payload):
         seen.append([[r["id"] for r in c["candidate_memories"]] for c in payload["cases"]])
         return {"decisions": [
-            dict(candidate_id=r["candidate_id"], reason="测试",
-                 decision="skip" if r["id"] in ("local", "button") else "apply")
+            {"candidate_id": r["candidate_id"], "reason": "测试",
+                 "decision": "skip" if r["id"] in ("local", "button") else "apply"}
             for c in payload["cases"] for r in c["candidate_memories"]]}
 
     result = memory_routing.resolve(w, "topics", entries, "p", cases, task=task, propose=propose)
@@ -318,13 +318,13 @@ def test_topic_planning_unknown_and_compatible_actions(tmp_path):
     entries = [dict(rule("a", text="放大数字"), topics=["image"]),
                dict(rule("b", text="加亮数字"), topics=["image"])]
     cases = memory_routing.segment_cases(
-        [dict(segment_id="s", subtitle_ids=[], memory_topics=["font"]),
-         dict(segment_id="old", subtitle_ids=[])], [], {"s": [], "old": []}, "")
+        [{"segment_id": "s", "subtitle_ids": [], "memory_topics": ["font"]},
+         {"segment_id": "old", "subtitle_ids": []}], [], {"s": [], "old": []}, "")
 
     def propose(payload):
         (case,) = payload["cases"]
         assert case["shot_id"] == "old"
-        return {"decisions": [dict(candidate_id=r["candidate_id"], reason="兼容", decision="apply")
+        return {"decisions": [{"candidate_id": r["candidate_id"], "reason": "兼容", "decision": "apply"}
                               for r in case["candidate_memories"]]}
 
     result = memory_routing.resolve(w, "plan-topics", entries, "p", cases, propose=propose)

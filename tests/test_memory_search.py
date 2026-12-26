@@ -142,6 +142,7 @@ def test_problem_is_searchable_without_replaying_entire_feedback(tmp_path):
                 op="confirm",
                 evidence_ids=[evidence],
                 scope="global",
+                tier="archive",
                 problem=problem,
                 desired=desired,
             ),

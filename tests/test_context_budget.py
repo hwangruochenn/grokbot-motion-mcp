@@ -79,11 +79,11 @@ def test_render_cross_group_prefix(tmp_path, monkeypatch, same_catalog):
         studio_engine.render(w, tmp_path, task, None, model)
     (a, x), (b, y) = requests
     assert a["task"]["design_uses"] and not b["task"].get("design_uses")
-    assert a["shot_preference_ids"] and a["preference_catalog"]
+    assert "shot_preference_ids" not in a and a["preference_catalog"]
     if same_catalog:
-        assert b["shot_preference_ids"] and a["preference_catalog"] == b["preference_catalog"]
+        assert "shot_preference_ids" not in b and a["preference_catalog"] == b["preference_catalog"]
     else:
-        assert not b["shot_preference_ids"] and not b["preference_catalog"]
+        assert "shot_preference_ids" not in b and "preference_catalog" not in b
         assert "zoom" not in str(b)
     assert "private" not in str(a)
     assert (x["prefix_digest"] == y["prefix_digest"]) == same_catalog
@@ -108,3 +108,28 @@ def test_render_cross_group_prefix(tmp_path, monkeypatch, same_catalog):
     }
     aggregate = analytics.aggregate([record, record])["context"]
     assert aggregate["prefix_reuse"]["denominator"] == 2 and aggregate["context_bytes"]["n"] == 6
+
+@pytest.mark.parametrize("director", [True, False])
+def test_direct_shared_preferences(director):
+    common = {"id": "a", "scope": "global", "desired": "清晰可读"}
+    limited = {"id": "b", "scope": "global", "desired": "局部放大"}
+    local = {"id": "c", "scope": "card", "desired": "标题留白"}
+    mapping = {"1": [common, limited], "2": [common, limited, local], "3": [common]}
+    inputs = {"confirmed_principles": mapping} if director else {
+        "rules": [{"shot_preferences": mapping}, {"other": True}],
+        "catalog": [common, limited, local],
+    }
+    data = context_budget.RequestData(trimming={}, direct_units=mapping.keys(), **inputs)
+    prompt, _ = context_budget.pack("skill", data)
+    payload = json.loads(prompt[prompt.index("{"):])
+    assert prompt.count("清晰可读") == prompt.count("局部放大") == 1
+    rows = {r["id"]: r for r in payload["preference_catalog"]}
+    assert rows["a"] == common
+    assert rows["b"]["except_for"] == ["3"]
+    assert rows["c"]["only_for"] == ["2"]
+    if not director:
+        assert payload["rules"] == [{"other": True}]
+    assert "except_for" not in limited
+    data = context_budget.RequestData(trimming={}, direct_units=["1", "2"], confirmed_principles={"1": [common]})
+    prompt, _ = context_budget.pack("skill", data)
+    assert json.loads(prompt[prompt.index("{"):])["preference_catalog"][0]["only_for"] == ["1"]

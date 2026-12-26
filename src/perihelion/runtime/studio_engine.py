@@ -162,7 +162,8 @@ def _ask(w, directory, role, data, task, images, emit):
         from .context_budget import pack
         prompt, metrics = pack(skill,data,**getattr(data,"trimming",{}))
         emit("context", metrics=metrics)
-        if role in ("composer", "memory_router", "auto_memory"):
+        memory_job = role in ("auto_memory", "memory_update", "memory_consolidate")
+        if memory_job or role in ("composer", "memory_router"):
             receipt = session.start(role, prompt)
         else:
             if task:
@@ -171,12 +172,12 @@ def _ask(w, directory, role, data, task, images, emit):
                         [x["shot_preferences"] for x in data.get("rules", [])
                          if isinstance(x, dict) and "shot_preferences" in x]]
             if session.memory_index:
-                snapshot = ["index", session.memory_index.directory, session.memory_index.rows]
+                snapshot = ["index", session.memory_index.directory, session.memory_index.rows, snapshot]
             receipt = w.run_turn(session, prompt, task, memory_digest=digest(snapshot))
             if task:
                 work_queue.checkpoint(w, task, "waiting", receipt)
         emit('receipt')
-        if role == "auto_memory":
+        if memory_job:
             return answer(rpc, receipt, timeout=90)
         if role == "memory_router":
             usage = {}
@@ -330,6 +331,7 @@ def plan(w, root, lines, brief, prefs, model, retriever=None, *, route_model=Non
     plan_data = RequestData(
             trimming={"trimmed_candidates":sum(max(0,len(q["candidates"])-5) for q in queries),"trimmed_rules":sum(len(entries)-len(x["effective"]) for x in planning.values())},
             indexed=policy == memory_routing.INDEX,
+            direct_units=planning.keys() if policy in (memory_routing.DIRECT, memory_routing.INDEX, memory_routing.HYBRID) else (),
             curated_cards=curated,
             confirmed_principles={k:v["effective"] for k,v in planning.items() if v["effective"]},
             principle_policy="仅用于相符场景，* 表示通用。当前明确要求优先。仅在条件满足且例外未触发时参考。不同部分可同时采用，互斥时优先适用的项目或绑定偏好。规则是设计偏好，不得从中构造引用。",
@@ -494,6 +496,10 @@ def render(w, root, task, prefs, model, *, direction="", timed_subtitles=(), rou
         cache_key = digest([task.input_digest, context, previous, catalog if not task.inputs.get("retry_render_attempt") else []])
         indexed = not task.inputs.get("retry_render_attempt") and any(
             v.get("selection_mode")=="index" for v in resolved.values())
+        shared = not task.inputs.get("retry_render_attempt") and any(
+            v.get("selection_mode") in ("direct","index","hybrid") for v in resolved.values())
+        if shared and catalog:
+            cache_key = digest(["shared-preferences-v2", cache_key])
         if indexed:
             cache_key = digest(["index",cache_key])
         cache = root / ("producer-" + cache_key + ".json")
@@ -523,6 +529,7 @@ def render(w, root, task, prefs, model, *, direction="", timed_subtitles=(), rou
                 "producer",
                 producer_data := RequestData(
                     catalog=catalog, indexed=indexed,
+                    direct_units=resolved.keys() if shared else (),
                     trimming={"trimmed_rules":sum(len(entries)-len(x["effective"]) for x in resolved.values())},
                     request="本轮使用自由 HTML + GSAP 制作，忽略之前 motion.v1 和组件限制。返回 html、css、js 三个字符串。绝对时间减去组起点后转换为秒。"
                             "若 task 含 design_uses，另附 design_report 数组。每条含原样 use_id、status（used、partial 或 skipped）、group_ms（本组内实际起止毫秒数组，跳过时省略）和 reason（简述实际改编或跳过原因）。只报告最终源码中本次保留的设计。无 design_uses 时省略 design_report。",

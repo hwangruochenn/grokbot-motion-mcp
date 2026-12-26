@@ -21,7 +21,7 @@ from ..runtime.contracts import MemoryTopic
 
 FIX = Path(__file__).with_name("fixtures")
 DATA = FIX / "memory_write_v1.jsonl"
-PROMPTS = {"v1": FIX / "auto_memory_v1.md", "v2": engine.ROOT / "skills/auto_memory/SKILL.md"}
+PROMPTS = {"v1": FIX / "auto_memory_v1.md", "v2": FIX / "auto_memory_v2.md"}
 TARGETS = get_args(memory.Decision.model_fields["target"].annotation)
 
 

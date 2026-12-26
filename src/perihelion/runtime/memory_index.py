@@ -19,6 +19,7 @@ class MemoryIndex:
         },
     }
     policy = (
+        "以下读取要求仅适用于索引条目，已提供正文的核心偏好直接参考。"
         "先按 memory_index 中的用途及适用段/镜头选择，再调用 read_memory({ids:[...]}) "
         "批量取正文。必须读过正文且符合条件与例外才能采用。索引只供查找。当前要求优先。"
     )
@@ -52,9 +53,13 @@ class MemoryIndex:
         result = {}
         for sid, info in contexts.items():
             view = {k: v for k, v in info.items() if k != "digest"}
-            view["effective"] = [r for r in info["effective"] if rule_key(r) in fetched]
+            view["effective"] = [
+                r for r in info["effective"] if r.get("tier") == "core" or rule_key(r) in fetched
+            ]
             view["skipped"] = info["skipped"] + [
-                dict(r, reason="unread") for r in info["effective"] if rule_key(r) not in fetched
+                dict(r, reason="unread")
+                for r in info["effective"]
+                if r.get("tier") != "core" and rule_key(r) not in fetched
             ]
             view["digest"] = token(view)
             result[sid] = view

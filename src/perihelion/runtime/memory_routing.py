@@ -5,6 +5,7 @@ import re
 from datetime import UTC, datetime
 from time import monotonic
 
+from ..config import get_settings
 from . import memory, memory_search, work_queue
 from .store import dump
 
@@ -31,19 +32,30 @@ def inject(index, cases, local, policy, cfg, owner, embedder):
             continue
         hard = guard(row, cases[sid]["context"])
         if hard:
-            decisions[key] = dict(decision="skip", guard=hard, reason="当前明确限制")
+            decisions[key] = {"decision": "skip", "guard": hard, "reason": "当前明确限制"}
         else:
             pools.setdefault(sid, []).append((key, row))
     trace = {}
     if policy == HYBRID and pools:
         trace = memory_search.rank(owner, cfg, cases, pools, embedder=embedder)
+    if policy == DIRECT:
+        archives = {
+            sid: [(key, row) for key, row in rows if row.get("tier") == "archive"]
+            for sid, rows in pools.items()
+        }
+        archives = {sid: rows for sid, rows in archives.items() if rows}
+        if archives:
+            trace = memory_search.rank(owner, cfg or get_settings(), cases, archives, archive_only=True)
+            for sid, result in trace.items():
+                result["pinned"] = [k for k,r in pools[sid] if r.get("tier") != "archive"]
+                result["selected"] = result["pinned"] + result["selected"]
     for sid, rows in pools.items():
         chosen = set(trace[sid]["selected"]) if sid in trace else None
         for key, row in rows:
             if chosen is None or key in chosen:
-                decisions[key] = dict(decision="apply", reason="交给生成模型判断条件与例外")
+                decisions[key] = {"decision": "apply", "reason": "交给生成模型判断条件与例外"}
             else:
-                decisions[key] = dict(decision="skip", guard="retrieval", reason="未进入检索结果")
+                decisions[key] = {"decision": "skip", "guard": "retrieval", "reason": "未进入检索结果"}
     return decisions, trace
 
 
@@ -239,15 +251,19 @@ def resolve(w, ref, entries, project, cases, *, propose=None, task=None, parent=
     previous = read(w, ref)
     original = read(w, parent) if parent else None
     policy = (previous or original or {}).get("schema", policy or POLICY)
+    frozen = previous or original
+    if frozen and not any("tier" in r for r in frozen.get("matched_catalog", [])):
+        # A resumed pre-tier attempt fingerprints the original row schema.
+        entries = [{k:v for k,v in r.items() if k != "tier"} for r in entries]
     injecting = policy in (DIRECT, HYBRID, INDEX)
     # Keep old fingerprints and budgets for frozen attempts. New batches share
     # the total byte cap across categories, without the old 720-byte sublimit.
-    options = (dict(max_soft_rules=10, soft_budget_bytes=2400) if policy == "memory-router.v3"
-               else dict(legacy_policy=True))
+    options = ({"max_soft_rules": 10, "soft_budget_bytes": 2400} if policy == "memory-router.v3"
+               else {"legacy_policy": True})
     if injecting:
         # Parts are descriptive signals, never permission boundaries. Direct
         # sends all eligible preferences. Hybrid bounds ordinary rows by top K.
-        options = dict(budgeted=False)
+        options = {"budgeted": False}
         propose = None
 
     def context(sid, votes=None):
@@ -260,7 +276,7 @@ def resolve(w, ref, entries, project, cases, *, propose=None, task=None, parent=
     baseline = {sid: context(sid) for sid in cases}
     request, index = request_for(cases, baseline)
     matched = {memory.rule_key(row) for ctx in baseline.values() for row in ctx["scope_matches"]}
-    catalog = [{k: r[k] for k in ("id", "version", "target", "scope", "selector", "filters", "routing", "topics",
+    catalog = [{k: r[k] for k in ("id", "version", "target", "scope", "selector", "filters", "routing", "topics", "tier",
                                   "condition", "desired", "exception", "problem") if k in r}
                | {"evidence_count": r.get("evidence_count", len(r.get("evidence") or ()))}
                for r in entries if memory.rule_key(r) in matched]

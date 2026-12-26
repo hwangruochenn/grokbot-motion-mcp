@@ -106,6 +106,7 @@ def run(folder, mode, cfg, producer=False):
     data = RequestData(
         trimming={},
         indexed=mode == "index",
+        direct_units=cases.keys() if mode in ("direct", "hybrid", "index") else (),
         **inputs,
         shots={k: c["context"]["narration"] for k, c in cases.items()},
     )

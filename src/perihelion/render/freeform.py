@@ -91,7 +91,7 @@ tl.to({{}},{{duration:{frames / 30:.8f}}},0);window.__timelines["main"]=tl;</scr
         str(video.resolve()),
     ]
     if assets or os.environ.get("PERIHELION_RENDER_BACKEND", "hyperframes") == "hyperframes":
-        cmd = ["node", str(cli), "render", ".", "--fps", "30", "-o", str(video.resolve())]
+        cmd = ["node", str(cli), "render", ".", "--fps", "30", "--resolution", "1080p", "-o", str(video.resolve())]
     with (folder / "render.log").open("wb") as log:
         subprocess.run(
             cmd,
@@ -103,7 +103,7 @@ tl.to({{}},{{duration:{frames / 30:.8f}}},0);window.__timelines["main"]=tl;</scr
             check=True,
         )
     stream = next(v for v in assembly.probe(video) if v["codec_type"] == "video")
-    if (stream["width"], stream["height"]) != (960, 540) or abs(
+    if (stream["width"], stream["height"]) != assembly.OUTPUT_SIZE or abs(
         int(stream["nb_frames"]) - frames
     ) > 1:
         raise ValueError("Unexpected dimensions or duration")

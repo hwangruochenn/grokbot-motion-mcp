@@ -1,5 +1,7 @@
 import hashlib
+import json
 import time
+from unittest.mock import Mock
 
 import pytest
 import test_v4_a
@@ -45,21 +47,29 @@ def wait(w):
     pytest.fail("worker stuck")
 
 
+def extraction(quote, fact, kind="feedback", intent="remember"):
+    return {"items": [{"quote": quote, "fact": fact, "kind": kind, "intent": intent}]}
+
+
 def test_learn_edit_pair(studio_auto, monkeypatch):
     w, owner, client, url = studio_auto
     calls = []
 
     def ask(worker, directory, role, data):
-        assert role == "auto_memory"
         calls.append(data)
-        if data["verdict"] == "revise":
-            return {"items": []}
+        if role == "auto_memory":
+            assert "rules" not in data and "core_used" not in data
+            if data["verdict"] == "revise":
+                return {"items": []}
+            return extraction("这样放大很好", "放大数字")
+        assert role == "memory_update"
+        assert data["facts"][0]["fact"] == "放大数字"
+        assert data["rules"] == [] and "revision" not in data
         return {
             "items": [
                 {
                     "op": "ADD",
-                    "kind": "feedback",
-                    "quote": "这样放大很好",
+                    "index": 0,
                     "reason": "认可修改",
                     "desired": "放大数字",
                     "topics": ["image"],
@@ -84,8 +94,9 @@ def test_learn_edit_pair(studio_auto, monkeypatch):
     )
     assert client.post(url + "reviews?learn=true", json=new).status_code == 200
     wait(w)
-    assert calls[-1]["prior_problem"] == "数字太小了"
-    assert "放大数字" in calls[-1]["revision"]
+    assert len(calls) == 3
+    assert calls[-2]["prior_problem"] == "数字太小了"
+    assert "放大数字" in calls[-2]["revision"]
     assert not memory.catalog(owner, None)
     entry = client.get(url + "memory").json()["auto"][0]
     proposal = entry["items"][0]
@@ -124,22 +135,25 @@ def test_invalid_source_and_noop(studio_auto, monkeypatch):
     monkeypatch.setattr(
         studio_engine,
         "ask",
-        lambda *a: {
-            "items": [
-                {
-                    "kind": "feedback",
-                    "quote": "文字节奏很好",
-                    "op": "DEPRECATE",
-                    "id": "fake",
-                    "reason": "bad",
-                }
-            ]
-        },
+        lambda worker, folder, role, data: (
+            extraction("文字节奏很好", "停用节奏", intent="forget")
+            if role == "auto_memory"
+            else {
+                "items": [
+                    {
+                        "index": 0,
+                        "op": "DEPRECATE",
+                        "id": "fake",
+                        "reason": "bad",
+                    }
+                ]
+            }
+        ),
     )
     client.post(url + "reviews?learn=true", json=payload).raise_for_status()
     wait(w)
     record = client.get(url + "memory").json()["auto"][0]
-    assert record["state"] == "failed"
+    assert record["state"] == "failed" and record["stage"] == "update"
     assert (
         client.post(url + "auto-memory", json={"source": "fake", "op": "retry"}).status_code == 409
     )
@@ -160,11 +174,12 @@ def test_edit_and_undo(studio_auto, monkeypatch):
 
     def ask(worker, folder, role, data):
         seen.append(data)
+        if role == "auto_memory":
+            return extraction("标题别挡住数据", "标题避开数字", "preference")
         return {
             "items": [
                 {
-                    "kind": "preference",
-                    "quote": "标题别挡住数据",
+                    "index": 0,
                     "op": "ADD",
                     "desired": "标题避开数字",
                     "reason": "明确要求",
@@ -201,22 +216,26 @@ def test_existing_rule_requires_acceptance(studio_auto, monkeypatch, op):
         w.store.root.name,
         memory.Decision(op="confirm", evidence_ids=[source], desired="字号大点"),
     )
-    monkeypatch.setattr(
-        studio_engine,
-        "ask",
-        lambda *args: {
+
+    def ask(worker, folder, role, data):
+        if role == "auto_memory":
+            assert "rules" not in data
+            intent = "forget" if op == "DEPRECATE" else "remember"
+            return extraction("字号大点", "调整字号", intent=intent)
+        assert data["rules"][0]["id"] == original["id"]
+        return {
             "items": [
                 {
-                    "kind": "feedback",
-                    "quote": "字号大点",
+                    "index": 0,
                     "op": op,
                     "id": original["id"],
                     "desired": "标题加粗",
                     "reason": "调整",
                 }
             ]
-        },
-    )
+        }
+
+    monkeypatch.setattr(studio_engine, "ask", ask)
     client.post(url + "auto-memory", json={"op": "retry", "source": source}).raise_for_status()
     wait(w)
     record = client.get(url + "memory").json()["auto"][0]
@@ -235,13 +254,17 @@ def test_direct_preview(studio_auto, monkeypatch):
     produce(w)
     calls = []
 
-    def ask(worker, folder, role, data):
-        calls.append(data)
+    def start(role, prompt):
+        calls.append((role, json.loads(prompt.splitlines()[-1])))
+        return {"role": role}
+
+    def answer(rpc, receipt, timeout):
+        if receipt["role"] == "auto_memory":
+            return extraction("标题用黑体", "标题用黑体", "preference")
         return {
             "items": [
                 {
-                    "kind": "preference",
-                    "quote": "标题用黑体",
+                    "index": 0,
                     "op": "ADD",
                     "target": "typography",
                     "scope": "project",
@@ -251,11 +274,19 @@ def test_direct_preview(studio_auto, monkeypatch):
             ]
         }
 
-    monkeypatch.setattr(studio_engine, "ask", ask)
+    monkeypatch.setattr(studio_engine, "binary", lambda: "mock")
+    monkeypatch.setattr(studio_engine, "StdioRPC", Mock())
+    sessions = Mock(side_effect=lambda *args: Mock(start=start))
+    monkeypatch.setattr(studio_engine, "AppSession", sessions)
+    monkeypatch.setattr(studio_engine, "answer", answer)
     payload = {"note": "以后标题用黑体", "scope": "project", "request_id": "test"}
     for _ in range(2):
         client.post(url + "auto-memory/direct", json=payload).raise_for_status()
-    assert len(calls) == 1 and calls[0]["direct"] and calls[0]["requested_scope"] == "project"
+    assert sessions.call_count == 2, client.get(url + "memory").json()["auto"]
+    assert [role for role, _ in calls] == ["auto_memory", "memory_update"]
+    assert calls[0][1]["direct"] and "rules" not in calls[0][1]
+    assert calls[1][1]["facts"][0]["quote"] == "标题用黑体"
+    assert all(data["requested_scope"] == "project" for _, data in calls)
     assert (
         client.post(url + "auto-memory/direct", json=dict(payload, scope="global")).status_code
         == 409
@@ -269,6 +300,38 @@ def test_direct_preview(studio_auto, monkeypatch):
     ).raise_for_status()
     (rule,) = memory.rules(owner)
     assert rule["kind"] == "preference" and rule["selector"] == w.store.root.name
+
+
+def test_bad_quote_stops_before_update(studio_auto, monkeypatch):
+    w, owner, client, url = studio_auto
+    produce(w)
+    roles = []
+
+    def ask(worker, folder, role, data):
+        roles.append(role)
+        return extraction("不存在的原话", "标题加粗")
+
+    monkeypatch.setattr(studio_engine, "ask", ask)
+    client.post(
+        url + "auto-memory/direct",
+        json={"note": "以后标题用黑体", "scope": "project", "request_id": "bad-quote"},
+    ).raise_for_status()
+    entry = client.get(url + "memory").json()["auto"][0]
+    assert roles == ["auto_memory"]
+    assert entry["state"] == "failed" and entry["stage"] == "extract"
+    assert not memory.rules(owner)
+
+
+def test_update_cannot_reuse_or_invent_facts():
+    facts = auto.Extraction.model_validate(extraction("原话", "标题加粗")).items
+    decision = {"index": 0, "op": "ADD"}
+    for invalid in (
+        [decision, decision],
+        [dict(decision, index=1)],
+        [dict(decision, op="DEPRECATE")],
+    ):
+        with pytest.raises(ValueError):
+            auto.bind_decisions({"items": invalid}, facts)
 
 
 @pytest.mark.parametrize(

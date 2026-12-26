@@ -56,18 +56,24 @@ def query_text(case):
     ).strip()
 
 
-def rank(owner, cfg, cases, pools, *, embedder=None):
+def pinned_rule(row):
+    if "tier" in row:
+        return row["tier"] == "core"
+    return row["scope"] in memory.PINNED
+
+
+def rank(owner, cfg, cases, pools, *, embedder=None, archive_only=False):
     """One embedding batch across shots. Return traceable selections by candidate ID."""
     queries = {sid: query_text(cases[sid]) for sid in pools}
     docs = {
         key: " ".join(filter(None, [row.get("problem"), row["condition"]])) or str(row["desired"])
         for rows in pools.values()
         for key, row in rows
-        if row["scope"] not in memory.PINNED
+        if not pinned_rule(row)
     }
     texts = list(dict.fromkeys(x for x in [*docs.values(), *queries.values()] if x))
     vectors, error = {}, None
-    if docs and any(queries.values()):
+    if not archive_only and docs and any(queries.values()):
         try:
             matrix = clip_search.embeddings(
                 owner, cfg, texts, embedder, cache_name="memory_vectors.db"
@@ -79,7 +85,7 @@ def rank(owner, cfg, cases, pools, *, embedder=None):
             error = type(exc).__name__
     trace = {}
     for sid, pool in pools.items():
-        pinned = [k for k, r in pool if r["scope"] in memory.PINNED]
+        pinned = [k for k, r in pool if pinned_rule(r)]
         rows = {k: r for k, r in pool if k not in pinned}
         match = cases[sid]["match"]
         topics = set(match.get("topics", ()))
@@ -124,9 +130,9 @@ def rank(owner, cfg, cases, pools, *, embedder=None):
                 chosen.append(key)
                 covered.update(hit)
         chosen.extend(k for k in ranked if k not in chosen)
-        if not chosen:
+        if not chosen and not archive_only:
             # No usable signal: let the downstream agent see the eligible defaults.
-            chosen = sorted(rows, key=order)
+            chosen = sorted((k for k, r in rows.items() if r.get("tier") != "archive"), key=order)
         trace[sid] = {
             "pinned": pinned,
             "selected": pinned + chosen[: cfg.memory_top_k],

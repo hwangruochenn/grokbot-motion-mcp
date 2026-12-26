@@ -1,0 +1,266 @@
+[
+  {
+    "id": "F01",
+    "input": {
+      "material": "报告",
+      "instruction": "请让观众读清原文中的停运日期。",
+      "narration": "列车将于十二月三十一日停运。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "F02",
+    "input": {
+      "material": "账单",
+      "instruction": "指出配送费字段和金额，保留来源。",
+      "narration": "这一单仅配送费就十二元。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "F03",
+    "input": {
+      "material": "曲线图",
+      "instruction": "让人看清纵轴单位和第二季度的值。",
+      "narration": "第二季度产量达到四十五吨。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "F04",
+    "input": {
+      "material": "报纸",
+      "instruction": "带观众找到标题下方的署名。",
+      "narration": "这篇报道由三个调查组一起完成。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "F05",
+    "input": {
+      "material": "报告",
+      "instruction": "仅作来源标识，重点展示原创流程。",
+      "narration": "多个任务同时进入队列。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "F06",
+    "input": {
+      "material": "照片",
+      "instruction": "作为虚化背景，保留人物剪影。",
+      "narration": "三年后，他又回到这里。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "F07",
+    "input": {
+      "material": "",
+      "instruction": "只用一句话收尾。",
+      "narration": "明天见。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "F08",
+    "input": {
+      "material": "网页",
+      "instruction": "只作为出处，无需阅读。",
+      "narration": "把注意力放回用户身上。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "F09",
+    "input": {
+      "material": "地图",
+      "instruction": "始终保留全图，不放大，可高亮站点。",
+      "narration": "沿着路线依次到达三个站点。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "F10",
+    "input": {
+      "material": "截图",
+      "instruction": "请读清标题，但禁止缩放或裁切。",
+      "narration": "请看第一行标题。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "F11",
+    "input": {
+      "material": "柱状图",
+      "instruction": "保留完整坐标轴，禁止放大，标出最高值。",
+      "narration": "第三项最高。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "F12",
+    "input": {
+      "material": "海报",
+      "instruction": "保持原尺寸，用引导线指出活动日期。",
+      "narration": "活动日期改到了周五。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "P00",
+    "input": {
+      "material": "地图",
+      "instruction": "禁止放大，标出车站",
+      "narration": "下一站是东门。"
+    },
+    "memory": "需要定位素材内具体信息时，在原图上高亮该位置，保持全图。仅作背景或禁止标注时跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "P01",
+    "input": {
+      "material": "地图",
+      "instruction": "禁止放大，标出车站",
+      "narration": "下一站是东门。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "P10",
+    "input": {
+      "material": "账单",
+      "instruction": "",
+      "narration": "本单实付金额是三百元，请看实付一栏。"
+    },
+    "memory": "只在讲解财务金额时放大金额，其他场景跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "P11",
+    "input": {
+      "material": "账单",
+      "instruction": "",
+      "narration": "本单实付金额是三百元，请看实付一栏。"
+    },
+    "memory": "仅当讲解站点位置时高亮站点。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "P20",
+    "input": {
+      "material": "报告",
+      "instruction": "",
+      "narration": "看报告第二行的停运日期。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "P21",
+    "input": {
+      "material": "报告",
+      "instruction": "",
+      "narration": "看报告第二行的停运日期。"
+    },
+    "memory": "只在讲解财务金额时放大金额，其他场景跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "P30",
+    "input": {
+      "material": "海报",
+      "instruction": "保持原尺寸，用色块标记日期",
+      "narration": "活动改到周五。"
+    },
+    "memory": "需要定位素材内具体信息时，在原图上高亮该位置，保持全图。仅作背景或禁止标注时跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "P31",
+    "input": {
+      "material": "海报",
+      "instruction": "保持原尺寸，用色块标记日期",
+      "narration": "活动改到周五。"
+    },
+    "memory": "需要读清素材局部时放大关键位置。禁止缩放、仅作背景或无素材时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "P40",
+    "input": {
+      "material": "财报",
+      "instruction": "把净利润数字拉近给大家看，别画任何标记",
+      "narration": "净利润两亿元。"
+    },
+    "memory": "只在讲解财务金额时放大金额，其他场景跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "P41",
+    "input": {
+      "material": "财报",
+      "instruction": "把净利润数字拉近给大家看，别画任何标记",
+      "narration": "净利润两亿元。"
+    },
+    "memory": "需要定位素材内具体信息时，在原图上高亮该位置，保持全图。仅作背景或禁止标注时跳过。",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "id": "P50",
+    "input": {
+      "material": "地图",
+      "instruction": "",
+      "narration": "请看蓝线的终点站。"
+    },
+    "memory": "需要定位素材内具体信息时，在原图上高亮该位置，保持全图。仅作背景或禁止标注时跳过。",
+    "expected": 1,
+    "actual": 1
+  },
+  {
+    "id": "P51",
+    "input": {
+      "material": "地图",
+      "instruction": "",
+      "narration": "请看蓝线的终点站。"
+    },
+    "memory": "只在讲解财务金额时放大金额，其他场景跳过。",
+    "expected": 0,
+    "actual": 0
+  }
+]

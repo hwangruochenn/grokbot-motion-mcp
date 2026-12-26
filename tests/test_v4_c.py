@@ -152,6 +152,7 @@ def test_cut(tmp_path):
 
     r = cut()
     assert r["status"] == "awaiting_cut", r
+    assert r["checks"]["size"] == [1920, 1080]
     assert abs(r["checks"]["av_error_ms"]) <= 50
     assert r["duration_ms"] == 2000 and r["export"] is None
     subs = media.run(

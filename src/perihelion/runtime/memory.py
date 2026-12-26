@@ -9,6 +9,7 @@ from typing import Literal
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..config import get_settings
 from ..observability.v4 import clean
 from . import choice_memory, learning, memory_feedback, reviews
 from .contracts import MemoryTopic
@@ -20,15 +21,15 @@ def token(data):
 
 
 def review_source(job, v):
-    return dict(kind="评价", source=job, note=v["note"], workflow=job, group=v["group_id"],
-                shot=v["shot_id"], attempt=v["attempt_id"], review=v["review_id"],
-                verdict=v["verdict"], span=v["group_ms"],
-                clip=v.get("clip_ref") if v["adoption"] in ("yes", "partial") else None)
+    return {"kind": "评价", "source": job, "note": v["note"], "workflow": job, "group": v["group_id"],
+                "shot": v["shot_id"], "attempt": v["attempt_id"], "review": v["review_id"],
+                "verdict": v["verdict"], "span": v["group_ms"],
+                "clip": v.get("clip_ref") if v["adoption"] in ("yes", "partial") else None}
 
 
 def edit_source(job, p, event):
-    return dict(kind="修改", source=job, note=p["instruction"], workflow=job,
-                group=p["group_id"], event=event)
+    return {"kind": "修改", "source": job, "note": p["instruction"], "workflow": job,
+                "group": p["group_id"], "event": event}
 
 
 def evidence(owner, impacts=None):
@@ -93,8 +94,8 @@ def evidence(owner, impacts=None):
         with learning.readonly(path) as db:
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='auto_explicit'").fetchone():
                 for key, job, note, scope in db.execute("SELECT source,job,note,scope FROM auto_explicit"):
-                    items[key] = dict(id=key, kind="主动记忆", source=job, workflow=job,
-                                      note=note, requested_scope=scope)
+                    items[key] = {"id": key, "kind": "主动记忆", "source": job, "workflow": job,
+                                      "note": note, "requested_scope": scope}
     return items
 
 
@@ -123,7 +124,38 @@ def draft(item):
 MemoryKind = Literal["preference", "feedback", "technique", "reference"]
 
 
+Tier = Literal["core", "archive"]
+
+
+def core_size(row):
+    return sum(len(row.get(k) or "") for k in ("problem", "condition", "desired", "exception"))
+
+
+def assign_tiers(rows):
+    """Old active rules keep their original order. Overflow stays searchable."""
+    used = 0
+    limit = get_settings().memory_core_chars
+    for row in rows:
+        row.setdefault("tier", "core")
+        if row["status"] == "active" and row["tier"] == "core":
+            size = core_size(row)
+            if used + size > limit:
+                row["tier"] = "archive"
+                row["overflow"] = True
+            else:
+                used += size
+    return used
+
+
+def latest_rows(db):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='v41_suggestions'").fetchone():
+        return {}
+    return {key:json.loads(body) for key,body in db.execute(
+        "SELECT id,body FROM v41_suggestions ORDER BY rowid")}
+
+
 class Decision(BaseModel):
+    tier: Tier | None = None
     kind: MemoryKind | None = None
     model_config = ConfigDict(extra="forbid",strict=True)
     op: Literal["save","confirm","pause","resume","delete"]
@@ -153,8 +185,10 @@ def history(owner):
 
 
 def rules(owner, as_of=None):
-    return [x for x in {x["id"]:x for x in history(owner) if not as_of or x["at"]<=as_of}.values()
+    rows = [x for x in {x["id"]:x for x in history(owner) if not as_of or x["at"]<=as_of}.values()
             if x["status"]!="deleted"]
+    assign_tiers(rows)
+    return rows
 
 
 def decide(owner, project, cmd):
@@ -202,6 +236,17 @@ def commit_decision(c, project, cmd, pool):
         if cmd.op=="resume" and any(x["id"] not in pool for x in old["evidence"]):
             raise HTTPException(409,"证据已变更，请重新选择再确认")
         row = dict(old,status="deleted" if cmd.op=="delete" else transitions[cmd.op][1])
+    if cmd.op in ("save","confirm","resume"):
+        latest = latest_rows(c)
+        used = assign_tiers(latest.values())
+        prior = latest.get(cmd.id, {})
+        if prior.get("status") == "active" and prior["tier"] == "core":
+            used -= core_size(prior)
+        row["tier"] = cmd.tier or prior.get("tier", "core")
+        if row["status"] == "active" and row["tier"] == "core":
+            excess = used + core_size(row) - get_settings().memory_core_chars
+            if excess > 0:
+                raise HTTPException(409,f"核心记忆超出 {excess} 字符。请精简正文、选择归档或先整理档案。")
     row.update(version=cmd.version+1, at=datetime.now(UTC).isoformat())
     c.execute("INSERT INTO v41_suggestions VALUES(?,?,?)",(row["id"],row["version"],dump(row)))
     return row
@@ -283,6 +328,8 @@ def resolve_context(entries, project, *, scenes=(), cards=(), clips=(), text="",
         if not match:
             continue
         row = {k:rule.get(k,"") for k in ("id","version","scope","selector","target","condition","desired","exception")}
+        if rule.get("tier"):
+            row["tier"] = rule["tier"]
         if not legacy_policy and rule.get("problem"):
             row["problem"] = rule["problem"]
         if not legacy_policy and rule.get("topics"):
@@ -439,7 +486,8 @@ def panel(w):
     impacts = {}
     pool = evidence(owner, impacts)
     project = w.snapshot()["project_id"]
-    visible = [dict(x,stale=any(s["id"] not in pool for s in x["evidence"])) for x in rules(owner)
+    all_rules = rules(owner)
+    visible = [dict(x,stale=any(s["id"] not in pool for s in x["evidence"])) for x in all_rules
                if x["scope"]!="project" or x["selector"]==project]
     available = memory_feedback.attach(owner, visible, impacts)
     clusters = {}
@@ -457,8 +505,14 @@ def panel(w):
                              and other["condition"] == rule["condition"] and other["exception"] == rule["exception"]
                              and (any(other[k]!=rule[k] for k in ("desired","condition","exception"))
                                   or other.get("routing","scope") != rule.get("routing","scope"))]
-    from . import auto_memory
-    return {"auto": auto_memory.panel(w,pool), "job": w.store.root.name, "evidence": list(pool.values()), "rules": visible, "contexts": contexts(w),
+    from . import auto_memory, consolidation
+    profile = {}
+    for row in visible:
+        if row["status"] == "active" and row["tier"] == "core":
+            profile.setdefault(row["target"], []).append(row["id"])
+    return {"profile":profile, "consolidate_every":get_settings().memory_consolidate_every, "capacity":{"used":sum(core_size(r) for r in all_rules
+                if r["status"]=="active" and r["tier"]=="core"),"limit":get_settings().memory_core_chars},
+            "consolidation":consolidation.panel(w), "auto": auto_memory.panel(w,pool), "job": w.store.root.name, "evidence": list(pool.values()), "rules": visible, "contexts": contexts(w),
                 "evaluations_available": available, "evaluation_labels": memory_feedback.LABELS,
                 "recurring": [[x["id"] for x in group.values()][:12] for group in clusters.values() if len(group)>1]}
 
@@ -473,4 +527,8 @@ def install(app, host, guard):
     def change_memory(key:str,request:Request,body:Decision):
         guard(request)
         w = host._authorized(key,request)
-        return decide(w.store.root.parent, w.snapshot()["project_id"],body)
+        result = decide(w.store.root.parent, w.snapshot()["project_id"],body)
+        if result["status"]=="active":
+            from . import consolidation
+            consolidation.schedule(w)
+        return result

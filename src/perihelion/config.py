@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     studio_media_root: Path = Field(default=PROJECT_ROOT / "自媒体动效库")
     m1_project_dir: Path | None = None
     memory_mode: Literal["direct", "hybrid", "semantic", "index"] = "direct"
+    memory_core_chars: int = Field(default=3000, ge=1)
+    memory_consolidate_every: int = Field(default=8, ge=0)
     memory_top_k: int = Field(default=8, ge=1, le=100)
     api_token: str = ""
     embed_dim: int = Field(default=64, ge=8, le=4096)

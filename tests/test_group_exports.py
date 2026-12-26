@@ -12,6 +12,8 @@ from fastapi.testclient import TestClient
 from perihelion.runtime import group_exports as ex
 from perihelion.runtime.studio_host import install
 
+normalize_video = ex.normalize_video
+
 
 def complete(root, state, key, content):
     attempt = uuid4().hex
@@ -23,7 +25,9 @@ def complete(root, state, key, content):
 
 
 @pytest.fixture
-def project(tmp_path):
+def project(tmp_path, monkeypatch):
+    # Byte-only fixtures exercise the version ledger, independent of encoding.
+    monkeypatch.setattr(ex, "normalize_video", lambda source, target: source)
     keys = ["group_02", "group_01"]
     state = {"workflow_id": "job", "state": "awaiting_cut", "groups": {},
              "board": {"groups": [{"group_id": k} for k in reversed(keys)]}}
@@ -92,7 +96,7 @@ def test_export_route_guard_and_receipt(project, monkeypatch):
     assert client.post(url, json={"mode": "changed"}, headers=headers).status_code == 409
 
 
-def test_voice_exports_are_aligned_and_independent(project):
+def test_voice_exports_are_aligned_and_independent(project, monkeypatch):
     import array
     import json
     import math
@@ -103,6 +107,7 @@ def test_voice_exports_are_aligned_and_independent(project):
 
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         pytest.skip("FFmpeg required")
+    monkeypatch.setattr(ex, "normalize_video", normalize_video)
     root, state = project
     # A different tone in each second makes a wrong audio offset detectable.
     audio = root / "narration.wav"
@@ -139,7 +144,8 @@ def test_voice_exports_are_aligned_and_independent(project):
         # Compare copied compressed video stream, independent of MP4 metadata.
         def video_hash(path):
             return run("ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "hash", "-")
-        assert video_hash(target) == video_hash(clip)
+        assert (streams[0]["width"], streams[0]["height"]) == (1920, 1080)
+        assert video_hash(target) == video_hash(Path(silent["directory"]) / entry["filename"])
         pcm = array.array("h")
         pcm.frombytes(run("ffmpeg", "-v", "error", "-i", str(target), "-map", "0:a:0",
                           "-ac", "1", "-ar", "48000", "-f", "s16le", "-"))
